@@ -1,0 +1,6 @@
+{
+  "name": "The Birthday Keepsake",
+  "description": "An interactive birthday scrapbook with subtle Hogwarts charm, basketball courtside memories, Italian fine dining, and Indian chaat spreads, complete with photo attachments and instant local backups.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
