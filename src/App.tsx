@@ -45,7 +45,6 @@ import {
 } from './components/ScrapbookStickers';
 import {
   PhotoLightboxModal,
-  PopupBouquetModal,
   PopupCakeModal,
   SecretModalPayload,
   SecretRevealModal,
@@ -71,6 +70,49 @@ import {
   TicketMachineModal,
 } from './components/HarryPotterModals';
 import { VintageScrapbookBackdrop } from './components/VintageScrapbookBackdrop';
+
+const SEED_BACKUP_URL =
+  '/assets/aistudio/for-shreshtha-scrapbook-backup-2026-12-27__2__d3729726.json';
+const SEED_BACKUP_VERSION = '2026-12-27T09:38:29.179Z';
+const SEED_MARKER_KEY = 'birthday_keepsake_seed_version';
+
+function stripButterflyPopup(book: ScrapbookBook): ScrapbookBook {
+  return {
+    ...book,
+    spreads: book.spreads.map((sp) => {
+      if (sp.popupCake && sp.popupCake.variant !== 'cake') {
+        const { popupCake: _removedPopup, ...restSpread } = sp;
+        const nextPositions = sp.itemPositions ? { ...sp.itemPositions } : undefined;
+        if (nextPositions && 'popupCake' in nextPositions) {
+          delete nextPositions.popupCake;
+        }
+        return {
+          ...restSpread,
+          itemPositions: nextPositions,
+        };
+      }
+      return sp;
+    }),
+  };
+}
+
+async function fetchSeedBackup(): Promise<ScrapbookBook> {
+  const res = await fetch(SEED_BACKUP_URL);
+  if (!res.ok) {
+    throw new Error(`Failed to fetch backup JSON: ${res.status}`);
+  }
+  const parsed = await res.json();
+  const candidate = (parsed?.book ? parsed.book : parsed) as ScrapbookBook;
+  if (
+    !candidate ||
+    typeof candidate !== 'object' ||
+    !Array.isArray(candidate.spreads) ||
+    candidate.spreads.length === 0
+  ) {
+    throw new Error('Seed backup JSON is invalid.');
+  }
+  return stripButterflyPopup(candidate);
+}
 
 function normalizeBook(candidate: ScrapbookBook): ScrapbookBook {
   const isOlderV3 = !candidate.version || candidate.version < 3;
@@ -579,27 +621,30 @@ function normalizeBook(candidate: ScrapbookBook): ScrapbookBook {
       foodMenu: mergedFoodMenu,
       easterEgg: migratedEasterEggV23,
       finalEnvelope: sp.finalEnvelope
-        ? {
-            ...sp.finalEnvelope,
-            fromLabel:
-              typeof sp.finalEnvelope.fromLabel === 'string'
-                ? sp.finalEnvelope.fromLabel.replace(/Best Friend/gi, 'Your Friend')
-                : sp.finalEnvelope.fromLabel,
-            signOff:
-              typeof sp.finalEnvelope.signOff === 'string'
-                ? sp.finalEnvelope.signOff.replace(/Bestie/gi, 'Shreshtha')
-                : sp.finalEnvelope.signOff,
-          }
+        ? isOlderV27
+          ? {
+              ...sp.finalEnvelope,
+              fromLabel:
+                typeof sp.finalEnvelope.fromLabel === 'string'
+                  ? sp.finalEnvelope.fromLabel.replace(/Best Friend/gi, 'Your Friend')
+                  : sp.finalEnvelope.fromLabel,
+              signOff:
+                typeof sp.finalEnvelope.signOff === 'string'
+                  ? sp.finalEnvelope.signOff.replace(/Bestie/gi, 'Shreshtha')
+                  : sp.finalEnvelope.signOff,
+            }
+          : sp.finalEnvelope
         : fallback?.finalEnvelope,
       letterSignOff:
-        typeof sp.letterSignOff === 'string'
+        isOlderV27 && typeof sp.letterSignOff === 'string'
           ? sp.letterSignOff.replace(/Bestie/gi, 'Your Friend')
-          : fallback?.letterSignOff,
+          : (sp.letterSignOff ?? fallback?.letterSignOff),
       friendshipQuiz: undefined,
       houseQuizEnabled: sp.houseQuizEnabled ?? fallback?.houseQuizEnabled,
       customTexts: (() => {
         const raw = sp.customTexts ?? fallback?.customTexts;
         if (!raw || typeof raw !== 'object') return raw;
+        if (!isOlderV27) return raw;
         const cleaned: Record<string, string> = {};
         for (const [k, v] of Object.entries(raw)) {
           cleaned[k] = typeof v === 'string' ? v.replace(/Bestie\s*/gi, '') : v;
@@ -608,36 +653,9 @@ function normalizeBook(candidate: ScrapbookBook): ScrapbookBook {
       })(),
       popupCake: (() => {
         const rawCake = sp.popupCake ?? fallback?.popupCake;
-        if (isOlderV21 && sp.id === 'spread-memories' && rawCake) {
-          const isDefaultOldTitle =
-            rawCake.cardTitle === 'Sweet 16 Pop-Up Cake' ||
-            rawCake.cardTitle === 'Sweet 16 Mini Wish';
-          const isDefaultOldHeadline =
-            rawCake.cakeHeadline === 'Make a Sweet 16 Wish, Shreshtha!';
-          const isDefaultOldWish =
-            rawCake.wishMessage ===
-            'Sixteen candles, zero limits—here is to our wildest, happiest chapter yet!';
-          return {
-            ...rawCake,
-            variant: 'bouquet' as const,
-            cardTitle: isDefaultOldTitle ? 'Blooming Lily Bouquet' : rawCake.cardTitle,
-            cakeHeadline: isDefaultOldHeadline
-              ? 'A Sweet 16 Lily Bouquet for Shreshtha!'
-              : rawCake.cakeHeadline,
-            wishMessage: isDefaultOldWish
-              ? 'Seven blooming lilies tucked inside—may Year 16 blossom brighter than every chapter before!'
-              : rawCake.wishMessage,
-            candlesCount: 7,
-          };
-        }
-        if (isOlderV27 && sp.id === 'spread-memories' && rawCake) {
-          return {
-            ...rawCake,
-            cakeHeadline:
-              rawCake.cakeHeadline === 'A Sweet 16 Bouquet for Shreshtha!'
-                ? 'A Sweet 16 Pop-Up Bouquet!'
-                : rawCake.cakeHeadline,
-          };
+        // Butterfly/bouquet pop-up has been removed
+        if (!rawCake || rawCake.variant !== 'cake') {
+          return undefined;
         }
         return rawCake;
       })(),
@@ -836,21 +854,53 @@ export default function App() {
     let active = true;
     async function init() {
       try {
-        const saved = await loadScrapbook();
         const cps = await listCheckpoints();
-        if (!active) return;
-        if (saved && Array.isArray(saved.spreads) && saved.spreads.length > 0) {
+        let seededVersion: string | null = null;
+        try {
+          seededVersion = localStorage.getItem(SEED_MARKER_KEY);
+        } catch {
+          seededVersion = null;
+        }
+
+        if (seededVersion === SEED_BACKUP_VERSION) {
+          const saved = await loadScrapbook();
+          if (!active) return;
+          if (saved && Array.isArray(saved.spreads) && saved.spreads.length > 0) {
+            try {
+              setBook(stripButterflyPopup(normalizeBook(saved)));
+              setCheckpoints(Array.isArray(cps) ? cps : []);
+              return;
+            } catch {
+              // Fall through to re-seed from exact backup JSON
+            }
+          }
+        }
+
+        // Load exact attached backup JSON (with butterfly pop-up removed)
+        try {
+          const seeded = await fetchSeedBackup();
+          if (!active) return;
+          setBook(seeded);
+          await saveScrapbook(seeded);
           try {
-            setBook(normalizeBook(saved));
+            localStorage.setItem(SEED_MARKER_KEY, SEED_BACKUP_VERSION);
           } catch {
-            setBook(DEFAULT_SCRAPBOOK);
+            // Ignore localStorage quota issues
+          }
+        } catch {
+          // Fallback to existing IndexedDB or default template if fetch fails
+          const saved = await loadScrapbook();
+          if (!active) return;
+          if (saved && Array.isArray(saved.spreads) && saved.spreads.length > 0) {
+            setBook(stripButterflyPopup(normalizeBook(saved)));
+          } else {
+            setBook(stripButterflyPopup(DEFAULT_SCRAPBOOK));
           }
         }
         setCheckpoints(Array.isArray(cps) ? cps : []);
       } catch {
-        // Fallback to default scrapbook if local browser storage is unavailable or corrupted
         if (active) {
-          setBook(DEFAULT_SCRAPBOOK);
+          setBook(stripButterflyPopup(DEFAULT_SCRAPBOOK));
         }
       } finally {
         if (active) {
@@ -1501,7 +1551,7 @@ export default function App() {
 
   const handleImportBackup = async (file: File) => {
     const raw = await parseBackupFile(file);
-    const restored = normalizeBook(raw);
+    const restored = stripButterflyPopup(normalizeBook(raw));
     setBook(restored);
     await saveScrapbook(restored);
     setOpenSheet(1);
@@ -1509,16 +1559,41 @@ export default function App() {
   };
 
   const handleResetDefault = async () => {
-    const fresh = structuredClone(DEFAULT_SCRAPBOOK);
-    setBook(fresh);
-    await saveScrapbook(fresh);
-    setOpenSheet(1);
-    showToast('Starter book restored');
+    try {
+      const seeded = await fetchSeedBackup();
+      setBook(seeded);
+      await saveScrapbook(seeded);
+      try {
+        localStorage.setItem(SEED_MARKER_KEY, SEED_BACKUP_VERSION);
+      } catch {
+        // ignore
+      }
+      setOpenSheet(1);
+      showToast('Original scrapbook backup restored');
+    } catch {
+      const fresh = stripButterflyPopup(structuredClone(DEFAULT_SCRAPBOOK));
+      setBook(fresh);
+      await saveScrapbook(fresh);
+      setOpenSheet(1);
+      showToast('Starter book restored');
+    }
   };
 
   return (
     <div className="min-h-screen desk-wood text-[#221f1b] flex flex-col justify-center relative overflow-hidden">
       <VintageScrapbookBackdrop />
+      {!isLoaded && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-[#1c1612]/65 backdrop-blur-[2px]">
+          <div className="px-6 py-4 bg-[#fbf8f1] border border-[#cfc3ad] shadow-2xl rounded-xs text-center">
+            <p className="font-handwriting text-2xl font-bold text-[#221f1b]">
+              Opening Keepsake...
+            </p>
+            <p className="font-mono-tabular text-[10px] uppercase tracking-[0.16em] text-[#695e4f] mt-1">
+              Loading scrapbook photos
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Top Edit Mode Helper Banner */}
       {isEditMode && (
@@ -1867,43 +1942,6 @@ export default function App() {
           const target =
             book.spreads.find((s) => s.popupCake?.enabled && s.popupCake?.variant === 'cake') ||
             activeSpread;
-          if (!target?.popupCake) return;
-          updateSpread(target.id, {
-            popupCake: {
-              ...target.popupCake,
-              ...patch,
-            },
-          });
-        }}
-        onClose={() => setPlayableModal(null)}
-      />
-      <PopupBouquetModal
-        isOpen={playableModal === 'popup_bouquet'}
-        recipientName={book.recipientName}
-        isEditMode={isEditMode}
-        headline={
-          (activeSpread?.popupCake?.variant !== 'cake'
-            ? activeSpread?.popupCake
-            : undefined) ?.cakeHeadline ||
-          book.spreads.find((s) => s.id === 'spread-memories')?.popupCake?.cakeHeadline ||
-          DEFAULT_SCRAPBOOK.spreads.find((s) => s.id === 'spread-memories')?.popupCake
-            ?.cakeHeadline ||
-          'A Sweet 16 Pop-Up Bouquet!'
-        }
-        wishMessage={
-          (activeSpread?.popupCake?.variant !== 'cake'
-            ? activeSpread?.popupCake
-            : undefined)?.wishMessage ||
-          book.spreads.find((s) => s.id === 'spread-memories')?.popupCake?.wishMessage ||
-          DEFAULT_SCRAPBOOK.spreads.find((s) => s.id === 'spread-memories')?.popupCake
-            ?.wishMessage ||
-          'Seven blooming wishes tucked inside—may Year 16 blossom brighter than every chapter before!'
-        }
-        onSave={(patch) => {
-          const target =
-            activeSpread?.popupCake?.enabled && activeSpread.popupCake.variant !== 'cake'
-              ? activeSpread
-              : book.spreads.find((s) => s.id === 'spread-memories') || activeSpread;
           if (!target?.popupCake) return;
           updateSpread(target.id, {
             popupCake: {

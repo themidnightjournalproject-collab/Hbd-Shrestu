@@ -3924,7 +3924,7 @@ export const RightPageFace: React.FC<RightPageFaceProps> = ({
       spread.finalEnvelope ||
       false ||
       spread.houseQuizEnabled ||
-      spread.popupCake?.enabled
+      (spread.popupCake?.enabled && spread.popupCake?.variant === 'cake')
   );
 
   const rightPolaroids = spread.polaroids.filter((p) => p.side === 'right');
@@ -5733,8 +5733,8 @@ export const RightPageFace: React.FC<RightPageFaceProps> = ({
         </DraggableScrap>
       )}
 
-      {/* Simple Inline Mini Fold-Out Wish Card (Memories Spread) */}
-      {!isFinaleSpread && spread.popupCake?.enabled && (
+      {/* Simple Inline Mini Fold-Out Wish Card (Cake variant only; butterfly pop-up removed) */}
+      {!isFinaleSpread && spread.popupCake?.enabled && spread.popupCake?.variant === 'cake' && (
         <DraggableScrap
           id="popupCake"
           defaultPos={{ x: 54, y: 50, rotation: -2 }}
@@ -5764,11 +5764,7 @@ export const RightPageFace: React.FC<RightPageFaceProps> = ({
                 popupCake: { ...spread.popupCake!, ...patch },
               })
             }
-            onOpen={() =>
-              onOpenPlayableModal?.(
-                spread.popupCake?.variant === 'cake' ? 'popup_cake' : 'popup_bouquet'
-              )
-            }
+            onOpen={() => onOpenPlayableModal?.('popup_cake')}
           />
         </DraggableScrap>
       )}

@@ -908,16 +908,7 @@ export const DEFAULT_SCRAPBOOK: ScrapbookBook = {
         },
       ],
       itemPositions: {
-        popupCake: { x: 53, y: 38, rotation: -2 },
         easterEgg: { x: 0, y: 86, rotation: 0 },
-      },
-      popupCake: {
-        enabled: true,
-        variant: 'bouquet',
-        cardTitle: 'Blooming Pop-Up Bouquet',
-        cakeHeadline: 'A Sweet 16 Pop-Up Bouquet!',
-        wishMessage: 'Seven blooming wishes tucked inside—may Year 16 blossom brighter than every chapter before!',
-        candlesCount: 7,
       },
       extraHiddenNotes: [
         {

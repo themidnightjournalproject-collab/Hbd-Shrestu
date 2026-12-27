@@ -8,11 +8,15 @@ import {
   ChevronUp,
   Gift,
   Mail,
+  Move,
   Pencil,
   Plus,
+  RotateCcw,
   StickyNote,
   Trash2,
   X,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react';
 import {
   BasketballCardData,
@@ -2962,7 +2966,211 @@ export const JeanPocketPhotoStrip: React.FC<JeanPocketPhotoStripProps> = ({
 }) => {
   const [stripPulled, setStripPulled] = useState(false);
   const [dragFrameId, setDragFrameId] = useState<string | null>(null);
+  const [activePanId, setActivePanId] = useState<string | null>(null);
+  const [livePanFit, setLivePanFit] = useState<Record<string, MediaFitConfig>>({});
   const inputRefs = useRef<Record<string, HTMLInputElement | null>>({});
+  const frameRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const imgRefs = useRef<Record<string, HTMLImageElement | null>>({});
+  const latestPanFitRef = useRef<Record<string, MediaFitConfig>>({});
+  const didPanRef = useRef<boolean>(false);
+  const panStateRef = useRef<{
+    frameId: string;
+    pointerId: number;
+    startClientX: number;
+    startClientY: number;
+    startOffsetX: number;
+    startOffsetY: number;
+    zoom: number;
+    fitMode: 'cover' | 'contain' | 'smart';
+    scaleX: number;
+    scaleY: number;
+    frameW: number;
+    frameH: number;
+    natW: number;
+    natH: number;
+  } | null>(null);
+
+  const clamp = (val: number, min: number, max: number) =>
+    Math.max(min, Math.min(max, val));
+
+  const getEffectiveFit = (frame: FilmFrame): MediaFitConfig => {
+    const base = frame.photoFit || {};
+    const live = livePanFit[frame.id];
+    const src = live || base;
+    return {
+      fitMode: src.fitMode || 'cover',
+      zoom: clamp(src.zoom ?? 1, 1, 2.5),
+      offsetX: src.offsetX ?? 0,
+      offsetY: src.offsetY ?? 0,
+    };
+  };
+
+  const handleFramePointerDown = (
+    e: React.PointerEvent<HTMLButtonElement>,
+    frame: FilmFrame
+  ) => {
+    if (!frame.imageSrc || isVideoSrc(frame.imageSrc, frame.mediaType)) return;
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    if (!onUpdateFrameFit) return;
+
+    e.stopPropagation();
+    const frameEl = frameRefs.current[frame.id] || e.currentTarget;
+    const imgEl = imgRefs.current[frame.id];
+    const rect = frameEl.getBoundingClientRect();
+    const frameW = frameEl.offsetWidth || rect.width || 196;
+    const frameH = frameEl.offsetHeight || rect.height || 56;
+    const scaleX = rect.width / frameW || 1;
+    const scaleY = rect.height / frameH || 1;
+    const natW = imgEl?.naturalWidth || frameW;
+    const natH = imgEl?.naturalHeight || frameH;
+    const fit = getEffectiveFit(frame);
+
+    didPanRef.current = false;
+    panStateRef.current = {
+      frameId: frame.id,
+      pointerId: e.pointerId,
+      startClientX: e.clientX,
+      startClientY: e.clientY,
+      startOffsetX: fit.offsetX ?? 0,
+      startOffsetY: fit.offsetY ?? 0,
+      zoom: fit.zoom ?? 1,
+      fitMode: fit.fitMode || 'cover',
+      scaleX,
+      scaleY,
+      frameW,
+      frameH,
+      natW,
+      natH,
+    };
+
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // ignore if capture unavailable
+    }
+    setActivePanId(frame.id);
+  };
+
+  const handleFramePointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const state = panStateRef.current;
+    if (!state || state.pointerId !== e.pointerId) return;
+
+    const rawDx = e.clientX - state.startClientX;
+    const rawDy = e.clientY - state.startClientY;
+    if (Math.abs(rawDx) > 3 || Math.abs(rawDy) > 3) {
+      didPanRef.current = true;
+    }
+    if (!didPanRef.current) return;
+
+    e.stopPropagation();
+    const dx = rawDx / state.scaleX;
+    const dy = rawDy / state.scaleY;
+
+    let nextOffsetX = state.startOffsetX;
+    let nextOffsetY = state.startOffsetY;
+
+    const isContain = state.fitMode === 'contain' || state.fitMode === 'smart';
+    if (isContain) {
+      nextOffsetX = clamp(
+        state.startOffsetX + (dx / Math.max(state.frameW, 1)) * 100,
+        -45,
+        45
+      );
+      nextOffsetY = clamp(
+        state.startOffsetY + (dy / Math.max(state.frameH, 1)) * 100,
+        -45,
+        45
+      );
+    } else {
+      const coverScale = Math.max(
+        state.frameW / Math.max(state.natW, 1),
+        state.frameH / Math.max(state.natH, 1)
+      );
+      const dispW = state.natW * coverScale * state.zoom;
+      const dispH = state.natH * coverScale * state.zoom;
+      const overflowX = dispW - state.frameW;
+      const overflowY = dispH - state.frameH;
+
+      const startPosX = clamp(50 - state.startOffsetX, 0, 100);
+      const startPosY = clamp(50 - state.startOffsetY, 0, 100);
+
+      if (overflowX > 1) {
+        const nextPosX = clamp(startPosX - (dx / overflowX) * 100, 0, 100);
+        nextOffsetX = Math.round((50 - nextPosX) * 10) / 10;
+      }
+      if (overflowY > 1) {
+        const nextPosY = clamp(startPosY - (dy / overflowY) * 100, 0, 100);
+        nextOffsetY = Math.round((50 - nextPosY) * 10) / 10;
+      }
+    }
+
+    const nextFit: MediaFitConfig = {
+      fitMode: state.fitMode,
+      zoom: state.zoom,
+      offsetX: Math.round(nextOffsetX * 10) / 10,
+      offsetY: Math.round(nextOffsetY * 10) / 10,
+    };
+    latestPanFitRef.current[state.frameId] = nextFit;
+    setLivePanFit((prev) => ({
+      ...prev,
+      [state.frameId]: nextFit,
+    }));
+  };
+
+  const finishFramePan = (e: React.PointerEvent<HTMLButtonElement>) => {
+    const state = panStateRef.current;
+    if (!state || state.pointerId !== e.pointerId) return;
+
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    } catch {
+      // ignore
+    }
+
+    const committed = latestPanFitRef.current[state.frameId];
+    delete latestPanFitRef.current[state.frameId];
+    panStateRef.current = null;
+    setActivePanId(null);
+
+    if (didPanRef.current && committed && onUpdateFrameFit) {
+      onUpdateFrameFit(state.frameId, committed);
+      window.setTimeout(() => {
+        didPanRef.current = false;
+      }, 60);
+    } else {
+      didPanRef.current = false;
+    }
+
+    setLivePanFit((prev) => {
+      if (!(state.frameId in prev)) return prev;
+      const next = { ...prev };
+      delete next[state.frameId];
+      return next;
+    });
+  };
+
+  const adjustFrameZoom = (frame: FilmFrame, delta: number) => {
+    if (!onUpdateFrameFit) return;
+    const fit = getEffectiveFit(frame);
+    const nextZoom = Math.round(clamp((fit.zoom ?? 1) + delta, 1, 2.5) * 100) / 100;
+    onUpdateFrameFit(frame.id, {
+      ...fit,
+      zoom: nextZoom,
+    });
+  };
+
+  const resetFrameFit = (frame: FilmFrame) => {
+    if (!onUpdateFrameFit) return;
+    const fit = getEffectiveFit(frame);
+    onUpdateFrameFit(frame.id, {
+      fitMode: fit.fitMode || 'cover',
+      zoom: 1,
+      offsetX: 0,
+      offsetY: 0,
+    });
+  };
+
+  const stripStayRaised = stripPulled || Boolean(activePanId);
 
   return (
     <div
@@ -2973,7 +3181,7 @@ export const JeanPocketPhotoStrip: React.FC<JeanPocketPhotoStripProps> = ({
       {/* Enlarged Pullable 4-Frame Photo Booth Strip — Comfortably Centered Inside the Pocket Sleeve */}
       <div
         className={`relative z-10 mx-auto w-[216px] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          stripPulled
+          stripStayRaised
             ? '-translate-y-3 rotate-[-1deg] scale-[1.03] z-30'
             : 'translate-y-[118px] rotate-[-1.5deg] hover:translate-y-[84px]'
         }`}
@@ -3001,8 +3209,17 @@ export const JeanPocketPhotoStrip: React.FC<JeanPocketPhotoStripProps> = ({
           <div className="flex flex-col gap-1.5">
             {frames.map((frame, idx) => {
               const hasImg = Boolean(frame.imageSrc);
-              const fitMode = frame.photoFit?.fitMode || 'cover';
+              const isVid = hasImg && isVideoSrc(frame.imageSrc, frame.mediaType);
+              const effFit = getEffectiveFit(frame);
+              const fitMode = effFit.fitMode || 'cover';
               const isContain = fitMode === 'contain' || fitMode === 'smart';
+              const zoom = effFit.zoom ?? 1;
+              const offsetX = effFit.offsetX ?? 0;
+              const offsetY = effFit.offsetY ?? 0;
+              const posX = clamp(50 - offsetX, 0, 100);
+              const posY = clamp(50 - offsetY, 0, 100);
+              const isRepositioned = offsetX !== 0 || offsetY !== 0 || zoom !== 1;
+              const isPanning = activePanId === frame.id;
               const isMono = Boolean(globalMonochrome || frame.monochrome);
               const isDragTarget = dragFrameId === frame.id;
 
@@ -3030,10 +3247,18 @@ export const JeanPocketPhotoStrip: React.FC<JeanPocketPhotoStripProps> = ({
                   className={`relative group ${isDragTarget ? 'ring-2 ring-[#4f367a]' : ''}`}
                 >
                   <button
+                    ref={(el) => {
+                      frameRefs.current[frame.id] = el;
+                    }}
                     type="button"
                     data-no-drag="true"
+                    onPointerDown={(e) => handleFramePointerDown(e, frame)}
+                    onPointerMove={handleFramePointerMove}
+                    onPointerUp={finishFramePan}
+                    onPointerCancel={finishFramePan}
                     onClick={(e) => {
                       e.stopPropagation();
+                      if (didPanRef.current) return;
                       if (isEditMode || !hasImg) {
                         inputRefs.current[frame.id]?.click();
                       } else {
@@ -3041,14 +3266,24 @@ export const JeanPocketPhotoStrip: React.FC<JeanPocketPhotoStripProps> = ({
                       }
                     }}
                     title={
-                      isEditMode || !hasImg
-                        ? `Upload photo for strip frame #${idx + 1}`
-                        : `Open strip frame #${idx + 1}`
+                      hasImg && !isVid
+                        ? `Drag inside frame to position · Click to ${isEditMode ? 'swap' : 'view'}`
+                        : isEditMode || !hasImg
+                          ? `Upload photo for strip frame #${idx + 1}`
+                          : `Open strip frame #${idx + 1}`
                     }
-                    className="relative w-full h-[56px] overflow-hidden bg-[#dfe5f5] border border-[#9eb0d9] flex items-center justify-center cursor-pointer focus:outline-none"
+                    className={`relative w-full h-[56px] overflow-hidden bg-[#dfe5f5] border flex items-center justify-center focus:outline-none ${
+                      hasImg && !isVid ? 'touch-none' : ''
+                    } ${
+                      isPanning
+                        ? 'cursor-grabbing border-[#4f367a] ring-2 ring-[#4f367a]/55'
+                        : hasImg && !isVid
+                          ? 'cursor-grab border-[#9eb0d9]'
+                          : 'cursor-pointer border-[#9eb0d9]'
+                    }`}
                   >
                     {hasImg ? (
-                      isVideoSrc(frame.imageSrc, frame.mediaType) ? (
+                      isVid ? (
                         <ScrapbookVideoFrame
                           src={frame.imageSrc}
                           alt={frame.label || `Video strip frame ${idx + 1}`}
@@ -3070,16 +3305,37 @@ export const JeanPocketPhotoStrip: React.FC<JeanPocketPhotoStripProps> = ({
                             />
                           )}
                           <img
+                            ref={(el) => {
+                              imgRefs.current[frame.id] = el;
+                            }}
                             src={frame.imageSrc}
                             alt={frame.label || `Photo strip frame ${idx + 1}`}
                             referrerPolicy="no-referrer"
                             draggable={false}
-                            className={`relative z-[1] w-full h-full transition-transform select-none ${
+                            style={
+                              isContain
+                                ? {
+                                    transform: `translate(${offsetX}%, ${offsetY}%) scale(${zoom})`,
+                                  }
+                                : {
+                                    objectPosition: `${posX}% ${posY}%`,
+                                    transform: zoom !== 1 ? `scale(${zoom})` : undefined,
+                                    transformOrigin: `${posX}% ${posY}%`,
+                                  }
+                            }
+                            className={`relative z-[1] w-full h-full select-none pointer-events-none ${
                               isMono ? 'grayscale contrast-[1.08]' : ''
-                            } ${
-                              isContain ? 'object-contain' : 'object-cover group-hover:scale-105'
-                            }`}
+                            } ${isContain ? 'object-contain' : 'object-cover'}`}
                           />
+                          {/* Subtle top-left drag hint badge */}
+                          <span
+                            className={`pointer-events-none absolute top-1 left-1 z-10 inline-flex items-center gap-0.5 px-1 py-0.5 bg-[#141838]/78 text-white font-mono-tabular text-[5.5px] uppercase tracking-wider rounded-xs transition-opacity ${
+                              isPanning ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+                            }`}
+                          >
+                            <Move className="w-2 h-2" />
+                            {isPanning ? 'Moving' : 'Drag'}
+                          </span>
                         </>
                       )
                     ) : (
@@ -3092,18 +3348,68 @@ export const JeanPocketPhotoStrip: React.FC<JeanPocketPhotoStripProps> = ({
                     )}
                   </button>
 
-                  {/* B&W / Fit / Swap Mini Controls */}
-                  <div className="opacity-0 group-hover:opacity-100 absolute bottom-1 right-1 z-10 flex items-center gap-1 transition-opacity">
+                  {/* Zoom / Reset / B&W / Fit / Swap Mini Controls */}
+                  <div
+                    className={`${
+                      isPanning ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+                    } absolute bottom-1 right-1 z-10 flex items-center gap-0.5 transition-opacity`}
+                  >
+                    {hasImg && !isVid && onUpdateFrameFit && (
+                      <>
+                        <button
+                          type="button"
+                          data-no-drag="true"
+                          onPointerDown={(e) => e.stopPropagation()}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            adjustFrameZoom(frame, -0.2);
+                          }}
+                          title="Zoom out"
+                          className="p-0.5 bg-[#141838]/88 hover:bg-[#4f367a] text-white rounded-xs cursor-pointer"
+                        >
+                          <ZoomOut className="w-2.5 h-2.5" />
+                        </button>
+                        <button
+                          type="button"
+                          data-no-drag="true"
+                          onPointerDown={(e) => e.stopPropagation()}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            adjustFrameZoom(frame, 0.2);
+                          }}
+                          title="Zoom in"
+                          className="p-0.5 bg-[#141838]/88 hover:bg-[#4f367a] text-white rounded-xs cursor-pointer"
+                        >
+                          <ZoomIn className="w-2.5 h-2.5" />
+                        </button>
+                        {isRepositioned && (
+                          <button
+                            type="button"
+                            data-no-drag="true"
+                            onPointerDown={(e) => e.stopPropagation()}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              resetFrameFit(frame);
+                            }}
+                            title="Reset position & zoom"
+                            className="p-0.5 bg-[#141838]/88 hover:bg-[#4f367a] text-white rounded-xs cursor-pointer"
+                          >
+                            <RotateCcw className="w-2.5 h-2.5" />
+                          </button>
+                        )}
+                      </>
+                    )}
                     {hasImg && onToggleFrameMonochrome && (
                       <button
                         type="button"
                         data-no-drag="true"
+                        onPointerDown={(e) => e.stopPropagation()}
                         onClick={(e) => {
                           e.stopPropagation();
                           onToggleFrameMonochrome(frame.id);
                         }}
                         title="Toggle monochrome B&W look"
-                        className={`px-1.5 py-0.5 font-mono-tabular text-[6px] font-bold uppercase rounded-xs cursor-pointer ${
+                        className={`px-1 py-0.5 font-mono-tabular text-[6px] font-bold uppercase rounded-xs cursor-pointer ${
                           isMono
                             ? 'bg-white text-[#141728]'
                             : 'bg-[#1c2036]/90 text-white'
@@ -3112,19 +3418,22 @@ export const JeanPocketPhotoStrip: React.FC<JeanPocketPhotoStripProps> = ({
                         B&amp;W
                       </button>
                     )}
-                    {hasImg && onUpdateFrameFit && !isVideoSrc(frame.imageSrc, frame.mediaType) && (
+                    {hasImg && onUpdateFrameFit && !isVid && (
                       <button
                         type="button"
                         data-no-drag="true"
+                        onPointerDown={(e) => e.stopPropagation()}
                         onClick={(e) => {
                           e.stopPropagation();
                           onUpdateFrameFit(frame.id, {
-                            ...(frame.photoFit || { zoom: 1, offsetX: 0, offsetY: 0 }),
+                            zoom: 1,
+                            offsetX: 0,
+                            offsetY: 0,
                             fitMode: isContain ? 'cover' : 'contain',
                           });
                         }}
                         title={isContain ? 'Switch to Full Fill Crop' : 'Fit Entire Photo'}
-                        className="px-1.5 py-0.5 bg-[#233c73]/90 text-white font-mono-tabular text-[6px] uppercase rounded-xs cursor-pointer"
+                        className="px-1 py-0.5 bg-[#233c73]/90 text-white font-mono-tabular text-[6px] uppercase rounded-xs cursor-pointer"
                       >
                         {isContain ? 'Full' : 'Fit'}
                       </button>
@@ -3133,12 +3442,13 @@ export const JeanPocketPhotoStrip: React.FC<JeanPocketPhotoStripProps> = ({
                       <button
                         type="button"
                         data-no-drag="true"
+                        onPointerDown={(e) => e.stopPropagation()}
                         onClick={(e) => {
                           e.stopPropagation();
                           inputRefs.current[frame.id]?.click();
                         }}
                         title="Swap this photo"
-                        className="px-1.5 py-0.5 bg-[#192342]/88 text-white font-mono-tabular text-[6px] uppercase rounded-xs cursor-pointer"
+                        className="px-1 py-0.5 bg-[#192342]/88 text-white font-mono-tabular text-[6px] uppercase rounded-xs cursor-pointer"
                       >
                         Swap
                       </button>
