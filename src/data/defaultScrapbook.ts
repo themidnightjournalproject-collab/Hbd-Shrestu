@@ -1,7 +1,7 @@
 import { ScrapbookBook } from '../types/scrapbook';
 
 export const DEFAULT_SCRAPBOOK: ScrapbookBook = {
-  version: 25,
+  version: 26,
   recipientName: 'For Shreshtha',
   coverLabel: 'A Handmade Birthday Keepsake',
   coverYear: 'December 28 · Vol. I',
@@ -228,12 +228,12 @@ export const DEFAULT_SCRAPBOOK: ScrapbookBook = {
       },
       polaroids: [],
       stickers: [
-        { id: 'st-hog-1', kind: 'hp_crest', side: 'left', x: 74, y: 4, rotation: 5, scale: 1.04 },
+        { id: 'st-hog-1', kind: 'hp_crest', side: 'left', x: 46.6, y: 21.1, rotation: 5, scale: 1.04 },
         { id: 'st-hog-2', kind: 'hp_sorting_hat', side: 'left', x: 4, y: 6, rotation: -6, scale: 1.02 },
         { id: 'st-hog-3', kind: 'hp_phoenix', side: 'right', x: 4, y: 4, rotation: -4, scale: 1.05 },
         { id: 'st-hog-4', kind: 'hp_snitch', side: 'right', x: 74, y: 6, rotation: 8, scale: 0.96 },
-        { id: 'st-hog-5', kind: 'hp_map', side: 'right', x: 56, y: 71, rotation: -4, scale: 1.08 },
-        { id: 'st-hog-6', kind: 'hp_key', side: 'right', x: 6, y: 71, rotation: 10, scale: 0.94 },
+        { id: 'st-hog-5', kind: 'hp_map', side: 'right', x: 45.1, y: 36.6, rotation: -4, scale: 1.08 },
+        { id: 'st-hog-6', kind: 'hp_key', side: 'right', x: 14.9, y: 65, rotation: 10, scale: 0.94 },
       ],
       filmStrip: {
         enabled: true,
@@ -264,6 +264,9 @@ export const DEFAULT_SCRAPBOOK: ScrapbookBook = {
         hogwartsLetter: { x: 22, y: 62, rotation: -2 },
         houseSorting: { x: 61, y: 64, rotation: 2 },
         easterEgg: { x: 0, y: 86, rotation: 0 },
+        hpMap: { x: 36.2, y: 52.8, rotation: 0 },
+        hpTitle: { x: 62.7, y: 74, rotation: -2 },
+        hpHarry: { x: 24, y: 56, rotation: 0 },
       },
       hogwartsLetter: {
         recipientLine: 'Dear Ms. Shreshtha,',
@@ -365,14 +368,11 @@ export const DEFAULT_SCRAPBOOK: ScrapbookBook = {
         },
       ],
       stickers: [
-        { id: 'st-bb-1', kind: 'bb_swish', side: 'left', x: 35, y: 2, rotation: -4, scale: 1.28 },
-        { id: 'st-bb-2', kind: 'puffy_star', side: 'left', x: 79, y: 14, rotation: -8, scale: 1.15 },
+        { id: 'st-bb-1', kind: 'bb_swish', side: 'left', x: 35.9, y: 6.2, rotation: -4, scale: 1.28 },
         { id: 'st-bb-3', kind: 'bb_af1', side: 'left', x: 31, y: 74, rotation: -6, scale: 1.38 },
-        { id: 'st-bb-4', kind: 'puffy_ribbon_blue', side: 'left', x: 2, y: 76, rotation: 10, scale: 1.12 },
-        { id: 'st-bb-5', kind: 'bb_jordan', side: 'right', x: 2, y: 69, rotation: -6, scale: 1.36 },
+        { id: 'st-bb-5', kind: 'bb_jordan', side: 'right', x: 3.6, y: 44.4, rotation: 10, scale: 1.12 },
         { id: 'st-bb-6', kind: 'bb_mvp', side: 'right', x: 40, y: 42, rotation: 4, scale: 1.24 },
         { id: 'st-bb-7', kind: 'bb_slamdunk', side: 'right', x: 75, y: 34, rotation: -5, scale: 1.22 },
-        { id: 'st-bb-8', kind: 'puffy_bow', side: 'right', x: 3, y: 3, rotation: 10, scale: 1.12 },
       ],
       filmStrip: {
         enabled: true,
@@ -410,6 +410,7 @@ export const DEFAULT_SCRAPBOOK: ScrapbookBook = {
       itemPositions: {
         bballCourt: { x: 67, y: 56, rotation: 2 },
         easterEgg: { x: 0, y: 86, rotation: 0 },
+        bballHoop: { x: 5.2, y: 46.7, rotation: 0 },
       },
       basketballCard: {
         playerName: 'SHRESHTHA',
@@ -523,16 +524,16 @@ export const DEFAULT_SCRAPBOOK: ScrapbookBook = {
         },
       ],
       stickers: [
-        { id: 'st-it-1', kind: 'food_cheesecake', side: 'left', x: 74, y: 44, rotation: -5, scale: 1.24 },
-        { id: 'st-it-2', kind: 'food_gelato', side: 'left', x: 39, y: 2, rotation: 6, scale: 1.2 },
+        { id: 'st-it-1', kind: 'food_cheesecake', side: 'left', x: 74, y: 44, rotation: 11, scale: 1.12 },
+        { id: 'st-it-2', kind: 'food_gelato', side: 'left', x: 4.1, y: 34.3, rotation: -18, scale: 1.2 },
         { id: 'st-it-3', kind: 'food_focaccia', side: 'left', x: 2, y: 67, rotation: -6, scale: 1.16 },
         { id: 'st-it-4', kind: 'puffy_ribbon_purple', side: 'left', x: 79, y: 12, rotation: 12, scale: 1.08 },
-        { id: 'st-it-5', kind: 'food_pasta', side: 'right', x: 20, y: 63, rotation: -6, scale: 1.24 },
+        { id: 'st-it-5', kind: 'food_pasta', side: 'right', x: 20.1, y: 54.1, rotation: -6, scale: 1.24 },
         { id: 'st-it-6', kind: 'food_pizza', side: 'right', x: 34, y: 73, rotation: 6, scale: 1.22 },
-        { id: 'st-it-7', kind: 'food_tiramisu', side: 'right', x: 3, y: 3, rotation: -8, scale: 1.2 },
-        { id: 'st-it-8', kind: 'food_bruschetta', side: 'left', x: 33, y: 73, rotation: -4, scale: 1.18 },
+        { id: 'st-it-7', kind: 'food_tiramisu', side: 'right', x: 3, y: 3, rotation: -8, scale: 0.96 },
+        { id: 'st-it-8', kind: 'food_bruschetta', side: 'left', x: 36.1, y: 75.3, rotation: -4, scale: 1.18 },
         { id: 'st-it-9', kind: 'food_ravioli', side: 'right', x: 4, y: 72, rotation: 5, scale: 1.18 },
-        { id: 'st-it-10', kind: 'food_arancini', side: 'right', x: 33, y: 2, rotation: 8, scale: 1.16 },
+        { id: 'st-it-10', kind: 'food_arancini', side: 'right', x: 77, y: 72.2, rotation: 8, scale: 1.04 },
       ],
       filmStrip: {
         enabled: true,
@@ -703,16 +704,15 @@ export const DEFAULT_SCRAPBOOK: ScrapbookBook = {
         },
       ],
       stickers: [
-        { id: 'st-in-1', kind: 'food_pani_puri', side: 'left', x: 73, y: 45, rotation: -5, scale: 1.24 },
-        { id: 'st-in-2', kind: 'food_mango_lassi', side: 'left', x: 39, y: 2, rotation: 7, scale: 1.2 },
-        { id: 'st-in-3', kind: 'food_samosa', side: 'left', x: 3, y: 67, rotation: 6, scale: 1.18 },
-        { id: 'st-in-4', kind: 'food_dahi_chaat', side: 'left', x: 32, y: 72, rotation: -6, scale: 1.2 },
-        { id: 'st-in-5', kind: 'food_chai', side: 'right', x: 21, y: 63, rotation: 5, scale: 1.22 },
-        { id: 'st-in-6', kind: 'food_naan_dal', side: 'right', x: 34, y: 73, rotation: -6, scale: 1.2 },
+        { id: 'st-in-1', kind: 'food_pani_puri', side: 'left', x: 43.9, y: 4.3, rotation: -5, scale: 1.12 },
+        { id: 'st-in-3', kind: 'food_samosa', side: 'left', x: 43.4, y: 65.8, rotation: 6, scale: 1.06 },
+        { id: 'st-in-4', kind: 'food_dahi_chaat', side: 'left', x: 3.9, y: 45.2, rotation: -6, scale: 1.08 },
+        { id: 'st-in-5', kind: 'food_chai', side: 'right', x: 19.3, y: 41.7, rotation: 5, scale: 1.1 },
+        { id: 'st-in-6', kind: 'food_naan_dal', side: 'right', x: 34, y: 73, rotation: -6, scale: 1.32 },
         { id: 'st-in-7', kind: 'puffy_ribbon_purple', side: 'right', x: 4, y: 4, rotation: -12, scale: 1.08 },
-        { id: 'st-in-8', kind: 'food_butter_chicken', side: 'left', x: 54, y: 75, rotation: 4, scale: 1.18 },
-        { id: 'st-in-9', kind: 'food_aloo_tikki', side: 'right', x: 4, y: 72, rotation: -5, scale: 1.18 },
-        { id: 'st-in-10', kind: 'food_gulab_jamun', side: 'right', x: 33, y: 2, rotation: 7, scale: 1.16 },
+        { id: 'st-in-8', kind: 'food_butter_chicken', side: 'left', x: 35.2, y: 85.4, rotation: 4, scale: 1.18 },
+        { id: 'st-in-9', kind: 'food_aloo_tikki', side: 'right', x: 3.9, y: 61.3, rotation: -5, scale: 1.3 },
+        { id: 'st-in-10', kind: 'food_gulab_jamun', side: 'right', x: 71.1, y: 4.7, rotation: 7, scale: 1.04 },
       ],
       filmStrip: {
         enabled: true,
@@ -867,12 +867,10 @@ export const DEFAULT_SCRAPBOOK: ScrapbookBook = {
         },
       ],
       stickers: [
-        { id: 'st-mem-1', kind: 'puffy_bow', side: 'left', x: 41, y: 4, rotation: -6, scale: 0.94 },
-        { id: 'st-mem-2', kind: 'puffy_moon', side: 'left', x: 80, y: 15, rotation: 8, scale: 0.9 },
         { id: 'st-mem-3', kind: 'puffy_ribbon_purple', side: 'left', x: 3, y: 78, rotation: -8, scale: 0.88 },
         { id: 'st-mem-4', kind: 'craft_marbled_star', side: 'left', x: 80, y: 50, rotation: 6, scale: 0.9 },
-        { id: 'st-mem-5', kind: 'puffy_cake', side: 'right', x: 24, y: 66, rotation: -4, scale: 0.94 },
-        { id: 'st-mem-6', kind: 'puffy_ribbon_blue', side: 'right', x: 37, y: 74, rotation: 8, scale: 0.86 },
+        { id: 'st-mem-5', kind: 'puffy_cake', side: 'right', x: 10.5, y: 51.9, rotation: -4, scale: 0.94 },
+        { id: 'st-mem-6', kind: 'puffy_ribbon_blue', side: 'right', x: 71.1, y: 58.7, rotation: 8, scale: 0.86 },
         { id: 'st-mem-7', kind: 'craft_holo_stars', side: 'right', x: 4, y: 4, rotation: -10, scale: 0.9 },
       ],
       filmStrip: {
@@ -1016,11 +1014,8 @@ export const DEFAULT_SCRAPBOOK: ScrapbookBook = {
       ],
       stickers: [
         { id: 'st-fin-1', kind: 'puffy_ribbon_blue', side: 'left', x: 42, y: 4, rotation: -6, scale: 0.92 },
-        { id: 'st-fin-2', kind: 'puffy_moon', side: 'left', x: 80, y: 10, rotation: 6, scale: 0.88 },
-        { id: 'st-fin-3', kind: 'craft_holo_stars', side: 'left', x: 5, y: 76, rotation: -6, scale: 0.9 },
-        { id: 'st-fin-4', kind: 'puffy_bow', side: 'right', x: 4, y: 4, rotation: -4, scale: 0.9 },
-        { id: 'st-fin-5', kind: 'craft_marbled_star', side: 'right', x: 78, y: 72, rotation: 8, scale: 0.88 },
-        { id: 'st-fin-6', kind: 'puffy_ribbon_purple', side: 'right', x: 18, y: 74, rotation: -8, scale: 0.88 },
+        { id: 'st-fin-5', kind: 'craft_marbled_star', side: 'right', x: 76.5, y: 22.9, rotation: 8, scale: 0.88 },
+        { id: 'st-fin-6', kind: 'puffy_ribbon_purple', side: 'right', x: 7.3, y: 46.2, rotation: -8, scale: 0.88 },
       ],
       filmStrip: {
         enabled: true,
@@ -1148,11 +1143,10 @@ export const DEFAULT_SCRAPBOOK: ScrapbookBook = {
         },
       ],
       stickers: [
-        { id: 'st-den-1', kind: 'puffy_star', side: 'left', x: 78, y: 8, rotation: 8, scale: 0.9 },
         { id: 'st-den-2', kind: 'puffy_ribbon_blue', side: 'left', x: 4, y: 12, rotation: -10, scale: 0.88 },
-        { id: 'st-den-3', kind: 'craft_holo_stars', side: 'left', x: 80, y: 76, rotation: 12, scale: 0.9 },
-        { id: 'st-den-4', kind: 'puffy_ribbon_purple', side: 'right', x: 5, y: 4, rotation: -8, scale: 0.9 },
-        { id: 'st-den-5', kind: 'craft_marbled_star', side: 'right', x: 78, y: 74, rotation: 10, scale: 0.88 },
+        { id: 'st-den-5', kind: 'craft_marbled_star', side: 'right', x: 43.3, y: 61.9, rotation: 10, scale: 0.88 },
+        { id: 'st-1798354124522-884', kind: 'craft_button', side: 'left', x: 46, y: 52, rotation: -16, scale: 1 },
+        { id: 'st-1798354146551-60', kind: 'puffy_ribbon_purple', side: 'left', x: 60, y: 16, rotation: 4, scale: 1 },
       ],
       filmStrip: {
         enabled: false,
@@ -1189,6 +1183,7 @@ export const DEFAULT_SCRAPBOOK: ScrapbookBook = {
         letter: { x: 8, y: 12, rotation: 0.5 },
         calendar: { x: 64, y: 65, rotation: 3 },
         easterEgg: { x: 2, y: 87, rotation: 0 },
+        jeanPocket: { x: 3.1, y: 10, rotation: -0.5 },
       },
       easterEgg: {
         id: 'egg-denim',

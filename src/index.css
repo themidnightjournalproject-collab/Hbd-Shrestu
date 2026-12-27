@@ -1460,3 +1460,80 @@
   background-repeat: repeat-x;
 }
 
+@keyframes potionVialPour {
+  0% {
+    transform: translate(-18px, -10px) rotate(0deg) scale(0.9);
+    opacity: 0;
+  }
+  18% {
+    transform: translate(0, 0) rotate(-32deg) scale(1);
+    opacity: 1;
+  }
+  72% {
+    transform: translate(0, 2px) rotate(-54deg) scale(1.04);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-8px, -12px) rotate(-18deg) scale(0.85);
+    opacity: 0;
+  }
+}
+
+.animate-potion-vial-pour {
+  animation: potionVialPour 0.78s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes potionStreamFlow {
+  0% {
+    transform: scaleY(0);
+    opacity: 0.2;
+  }
+  22% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+  78% {
+    transform: scaleY(1);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scaleY(0.15);
+    opacity: 0;
+  }
+}
+
+.animate-potion-stream {
+  transform-origin: top center;
+  animation: potionStreamFlow 0.76s ease-out forwards;
+}
+
+@keyframes bottleLiquidRise {
+  0% {
+    height: 6%;
+  }
+  60% {
+    height: 82%;
+  }
+  100% {
+    height: 78%;
+  }
+}
+
+.animate-bottle-liquid-fill {
+  animation: bottleLiquidRise 1.05s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes butterflyFloat3D {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-5px) scale(1.025);
+  }
+}
+
+.animate-butterfly-float {
+  animation: butterflyFloat3D 3.4s ease-in-out infinite;
+}
+
+

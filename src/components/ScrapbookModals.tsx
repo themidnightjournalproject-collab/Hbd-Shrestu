@@ -1750,12 +1750,14 @@ interface PopupBouquetModalProps {
 }
 
 const GARDEN_WISH_CHARMS = [
-  { id: 0, left: '24%', top: '34%', badge: '01', wishTag: 'Main Character Energy ✨' },
-  { id: 1, left: '76%', top: '34%', badge: '02', wishTag: 'Endless Inside Jokes 😂' },
-  { id: 2, left: '50%', top: '26%', badge: '03', wishTag: 'Iconic Year 16 🌟' },
-  { id: 3, left: '28%', top: '68%', badge: '04', wishTag: 'Unstoppable Hustle 🏀' },
-  { id: 4, left: '72%', top: '68%', badge: '05', wishTag: 'Everyday Magic 🪄' },
+  { id: 0, left: '20%', top: '34%', badge: '01', wishTag: 'Main Character Energy ✨' },
+  { id: 1, left: '80%', top: '34%', badge: '02', wishTag: 'Endless Inside Jokes 😂' },
+  { id: 2, left: '50%', top: '18%', badge: '03', wishTag: 'Iconic Year 16 🌟' },
+  { id: 3, left: '25%', top: '72%', badge: '04', wishTag: 'Unstoppable Hustle 🏀' },
+  { id: 4, left: '75%', top: '72%', badge: '05', wishTag: 'Everyday Magic 🪄' },
 ] as const;
+
+const BUTTERFLY_POPUP_CARD_IMG = '/assets/aistudio/71RD_qvt5XL_8f561f79.webp';
 
 export const PopupBouquetModal: React.FC<PopupBouquetModalProps> = ({
   isOpen,
@@ -1771,7 +1773,7 @@ export const PopupBouquetModal: React.FC<PopupBouquetModalProps> = ({
   const [popSeed, setPopSeed] = useState(0);
   const [runId, setRunId] = useState(0);
   const [modalEditing, setModalEditing] = useState<boolean>(isEditMode);
-  const [lastWishTag, setLastWishTag] = useState<string>('Unfold the gatefold card to reveal Sweet 16 wishes!');
+  const [lastWishTag, setLastWishTag] = useState<string>('Open the floral pop-up card to reveal Sweet 16 wishes!');
 
   const cleanName = recipientName.replace(/^For\s+/i, '').trim() || 'Shreshtha';
   const effectiveEdit = isEditMode || modalEditing;
@@ -1786,7 +1788,7 @@ export const PopupBouquetModal: React.FC<PopupBouquetModalProps> = ({
     setCardStage(isEditMode ? 'open' : 'envelope');
     setPopSeed((s) => s + 1);
     setRunId((r) => r + 1);
-    setLastWishTag('Awakening the Enchanted Botanical Storybook Pop-Up...');
+    setLastWishTag('Ready to pop open your 3D butterfly & flower card...');
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
@@ -1800,20 +1802,20 @@ export const PopupBouquetModal: React.FC<PopupBouquetModalProps> = ({
   useEffect(() => {
     if (!isOpen || cardStage !== 'open') return;
     setLitCharms(Array(5).fill(false));
-    setLastWishTag('Unfolding Botanical Storybook Keepsake...');
+    setLastWishTag('Springing open 3D butterflies & blooms...');
     const timers: number[] = [];
 
     GARDEN_WISH_CHARMS.forEach((charm, idx) => {
       const t = window.setTimeout(() => {
         setLitCharms((prev) => prev.map((v, i) => (i === idx ? true : v)));
         if (idx === GARDEN_WISH_CHARMS.length - 1) {
-          setLastWishTag('All 5 Botanical Charms Glowing · Happy Sweet 16! 🦋✨');
+          setLastWishTag('All 5 Pop-Up Wishes Glowing · Happy Sweet 16! 🦋✨');
           playKirigamiSound('celebrate');
         } else {
           setLastWishTag(charm.wishTag);
           if (idx % 2 === 0) playKirigamiSound('blow');
         }
-      }, 300 + idx * 240);
+      }, 320 + idx * 240);
       timers.push(t);
     });
 
@@ -1848,16 +1850,16 @@ export const PopupBouquetModal: React.FC<PopupBouquetModalProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Enchanted Botanical & Butterfly 3D Gatefold Pop-Up Card"
+      aria-label="3D Butterfly and Floral Pop-Up Birthday Card"
       onClick={onClose}
-      className="no-print fixed inset-0 z-[85] flex items-center justify-center bg-[#141921]/84 backdrop-blur-xs p-3 sm:p-5"
+      className="no-print fixed inset-0 z-[85] flex items-center justify-center bg-[#1c131d]/82 backdrop-blur-xs p-3 sm:p-5"
     >
       <div
         key={popSeed}
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-2xl paper-parchment border-2 border-[#7b82b5] shadow-2xl rounded-[4px] overflow-hidden max-h-[92vh] overflow-y-auto"
+        className="relative w-full max-w-2xl bg-[#fdf6f8] border-2 border-[#d496ad] shadow-2xl rounded-[6px] overflow-hidden max-h-[92vh] overflow-y-auto"
       >
-        <div className="h-2 w-full bg-gradient-to-r from-[#233c73] via-[#5e4494] to-[#2c52a3]" />
+        <div className="h-2 w-full bg-gradient-to-r from-[#d88aa4] via-[#c79ce0] to-[#98b4ea]" />
 
         <div className="absolute top-3 right-3.5 flex items-center gap-1.5 z-30">
           {onSave && (
@@ -1869,8 +1871,8 @@ export const PopupBouquetModal: React.FC<PopupBouquetModalProps> = ({
               }}
               className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xs text-[10px] font-mono-tabular uppercase tracking-wider border transition-colors cursor-pointer ${
                 effectiveEdit
-                  ? 'bg-[#233c73] text-white border-[#1b2e59]'
-                  : 'bg-[#ebe6f6]/95 text-[#332752] border-[#9687bf] hover:bg-[#ded6f0]'
+                  ? 'bg-[#8f3d5d] text-white border-[#6b2944]'
+                  : 'bg-[#f8eaf0]/95 text-[#4f2639] border-[#cf94ab] hover:bg-[#f0d8e2]'
               }`}
             >
               {effectiveEdit ? (
@@ -1889,87 +1891,84 @@ export const PopupBouquetModal: React.FC<PopupBouquetModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close pop-up garden card"
-            className="p-1.5 text-[#352b54] hover:bg-[#e5dff2] rounded-xs transition-colors cursor-pointer"
+            aria-label="Close pop-up butterfly card"
+            className="p-1.5 text-[#542a3d] hover:bg-[#f3dfe7] rounded-xs transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="p-5 sm:p-7 text-[#242038]">
-          <div className="text-center border-b border-dashed border-[#a69ec9] pb-3 pr-14 pl-4">
-            <p className="font-mono-tabular text-[10px] uppercase tracking-[0.2em] text-[#453a6e]">
-              Enchanted Botanical 3D Gatefold · {litCount} / 5 Charms Glowing
+        <div className="p-5 sm:p-7 text-[#2d1a28]">
+          <div className="text-center border-b border-dashed border-[#cfa3b6] pb-3 pr-14 pl-4">
+            <p className="font-mono-tabular text-[10px] uppercase tracking-[0.2em] text-[#7a3f57]">
+              3D Butterfly &amp; Rose Pop-Up Card · {litCount} / 5 Wishes Glowing
             </p>
             {effectiveEdit && onSave ? (
               <input
                 type="text"
                 value={headline}
                 onChange={(e) => onSave({ cakeHeadline: e.target.value })}
-                className="mt-1 w-full bg-[#faf7ef] border border-[#b2a9cf] px-2.5 py-1 font-display font-bold text-xl text-center text-[#24203d] focus:outline-none"
+                className="mt-1 w-full bg-white border border-[#cfa3b6] px-2.5 py-1 font-display font-bold text-xl text-center text-[#2d1a28] focus:outline-none"
               />
             ) : (
-              <h2 className="font-display font-bold text-2xl text-[#221d3b] mt-0.5">
-                {headline || `A Sweet 16 Botanical Keepsake for ${cleanName}!`}
+              <h2 className="font-display font-bold text-2xl text-[#2d1a28] mt-0.5">
+                {headline || `A Sweet 16 Butterfly Pop-Up for ${cleanName}!`}
               </h2>
             )}
           </div>
 
           {cardStage === 'envelope' ? (
-            /* ================= STAGE 1: EMBOSSED STORYBOOK GATEFOLD COVER ================= */
+            /* ================= STAGE 1: BLUSH-ROSE EMBOSSED POP-UP COVER ================= */
             <div className="mt-5 flex flex-col items-center">
               <button
                 type="button"
                 onClick={openBouquetCard}
-                className="group relative w-full max-w-md aspect-[5/4] rounded-[6px] border-2 border-[#6e80b5] shadow-[0_20px_40px_-10px_rgba(16,18,44,0.55)] overflow-hidden cursor-pointer transition-transform duration-300 hover:-translate-y-1 focus:outline-none bg-gradient-to-br from-[#233c73] via-[#3d3073] to-[#1e2d5c]"
+                className="group relative w-full max-w-md aspect-[5/4] rounded-[8px] border-2 border-[#d496ad] shadow-[0_20px_42px_-10px_rgba(88,36,64,0.38)] overflow-hidden cursor-pointer transition-transform duration-300 hover:-translate-y-1 focus:outline-none bg-gradient-to-br from-[#fae8ee] via-[#f2cedc] to-[#e7bacb]"
               >
-                <div className="pointer-events-none absolute inset-3.5 border border-[#d6def8]/55" />
+                <div className="pointer-events-none absolute inset-3 border border-[#c78f5c]/55 rounded-[4px]" />
+                <div className="pointer-events-none absolute inset-4 border border-dashed border-white/80 rounded-[3px]" />
                 <div className="relative z-10 flex flex-col items-center justify-between h-full p-5">
-                  <span className="font-mono-tabular text-[9px] uppercase tracking-[0.22em] text-[#dde5ff]">
-                    Botanical &amp; Butterfly Keepsake
+                  <span className="font-mono-tabular text-[9px] uppercase tracking-[0.22em] text-[#6d324c] font-bold">
+                    Handcrafted 3D Floral Keepsake
                   </span>
 
-                  {/* Framed Storybook Botanical Arch Vignette */}
-                  <div className="relative w-36 h-36 rounded-t-full rounded-b-[12px] overflow-hidden border-2 border-[#f2dca4]/85 shadow-[0_12px_28px_rgba(10,12,32,0.55)] group-hover:scale-105 transition-transform duration-300">
+                  {/* Circular Framed Vignette of the Butterfly Pop-Up */}
+                  <div className="relative w-36 h-36 rounded-full overflow-hidden border-[3px] border-white shadow-[0_12px_28px_rgba(92,38,66,0.28)] group-hover:scale-105 transition-transform duration-300 bg-white">
                     <img
-                      src={storybookPopupGardenImg}
-                      alt="Enchanted botanical storybook pop-up"
+                      src={BUTTERFLY_POPUP_CARD_IMG}
+                      alt="3D Butterfly and Flower Pop-Up"
                       referrerPolicy="no-referrer"
                       draggable={false}
                       className="w-full h-full object-cover"
                     />
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#191d42]/65 via-transparent to-transparent"
-                    />
-                    <Sparkles className="absolute bottom-2 right-2 w-4 h-4 text-[#f9e49e]" />
+                    <Sparkles className="absolute bottom-2 right-2 w-4 h-4 text-[#d6963a]" />
                   </div>
 
                   <div className="text-center space-y-2">
-                    <p className="font-display font-bold text-xl tracking-[0.16em] text-white">
+                    <p className="font-display font-bold text-xl tracking-[0.14em] text-[#4a1e33]">
                       FOR {cleanName.toUpperCase()}
                     </p>
-                    <span className="inline-flex items-center gap-2 px-4 py-1.5 bg-[#f6f4fb] border border-[#8e9ec7] text-[#1e2d5c] font-mono-tabular text-[11px] font-bold uppercase tracking-wider shadow-md group-hover:bg-white">
-                      Tap to Unfold Garden Pop-Up →
+                    <span className="inline-flex items-center gap-2 px-4 py-1.5 bg-[#7a3451] border border-[#592138] text-white font-mono-tabular text-[11px] font-bold uppercase tracking-wider shadow-md group-hover:bg-[#5e243d]">
+                      Tap to Unfold 3D Pop-Up →
                     </span>
                   </div>
                 </div>
               </button>
-              <p className="mt-3 font-handwriting text-xl text-[#2d3866]">
-                Illustrated storybook sanctuary · unfold to reveal all 5 birthday wish charms!
+              <p className="mt-3 font-handwriting text-xl text-[#6e354e]">
+                Press the card cover to spring open the 3D butterflies &amp; blossoms!
               </p>
             </div>
           ) : (
-            /* ================= STAGE 2: 3D GATEFOLD BOTANICAL STORYBOOK POP-UP ================= */
+            /* ================= STAGE 2: 3D HINGED BUTTERFLY & ROSE POP-UP STAGE ================= */
             <div className="mt-4 space-y-4">
-              <div className="animate-card-unfold-3d relative mx-auto max-w-xl bg-gradient-to-b from-[#202754]/10 via-[#e8e4f7]/55 to-[#d4d8ee]/65 p-3 border border-[#8a98c9] rounded-[4px] shadow-inner overflow-hidden">
+              <div className="animate-card-unfold-3d relative mx-auto max-w-xl bg-gradient-to-b from-[#faeef2] via-[#f6e3ea] to-[#eed3de] p-3 sm:p-4 border border-[#d6a3b7] rounded-[6px] shadow-inner overflow-hidden [perspective:1200px]">
                 {allLit && (
                   <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-30">
                     {[
-                      { left: '8%', top: '12%' },
-                      { left: '86%', top: '14%' },
-                      { left: '12%', top: '66%' },
-                      { left: '84%', top: '64%' },
+                      { left: '8%', top: '10%' },
+                      { left: '88%', top: '12%' },
+                      { left: '10%', top: '66%' },
+                      { left: '86%', top: '64%' },
                     ].map((dot, idx) => (
                       <img
                         key={idx}
@@ -1983,35 +1982,41 @@ export const PopupBouquetModal: React.FC<PopupBouquetModalProps> = ({
                   </div>
                 )}
 
-                {/* Gatefold Storybook Arch Backdrop */}
-                <div className="relative w-full max-w-lg mx-auto h-[356px] rounded-[6px] overflow-hidden border-2 border-[#7b8fd1] bg-[#171836] shadow-xl">
-                  <img
-                    src={storybookPopupGardenImg}
-                    alt="Enchanted botanical garden pop-up scene"
-                    referrerPolicy="no-referrer"
-                    draggable={false}
-                    className="w-full h-full object-cover"
-                  />
-                  {/* Soft Storybook Vignette & Sunbeam Overlay */}
+                {/* Open 3D Card Stage Styled After Upright Blush Backboard + Angled Fold Mat */}
+                <div className="relative w-full max-w-lg mx-auto h-[370px] rounded-[6px] overflow-hidden border-2 border-[#d496ad] bg-white shadow-xl flex flex-col">
+                  {/* Upright Rose Back Card Panel with Subtle Center Crease */}
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#171936]/55 via-transparent to-[#181633]/75"
+                    className="pointer-events-none absolute top-0 inset-x-0 h-[36%] bg-gradient-to-b from-[#eec3d2] via-[#f2ccd9] to-[#e9bdcd] border-b border-[#d49cb1] z-0"
                   />
-                  {/* Symmetrical Open Gatefold Edge Panels */}
+                  {/* Lower Cream-Blush Fold Mat */}
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-y-0 left-0 w-7 bg-gradient-to-r from-[#232c5c]/80 via-[#3f3273]/30 to-transparent border-r border-white/25"
+                    className="pointer-events-none absolute bottom-0 inset-x-0 h-[64%] bg-gradient-to-b from-[#fdf7f9] to-[#f4e0e8] z-0"
                   />
+                  {/* Central Fold Crease Shadow Line */}
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-y-0 right-0 w-7 bg-gradient-to-l from-[#232c5c]/80 via-[#3f3273]/30 to-transparent border-l border-white/25"
+                    className="pointer-events-none absolute inset-y-0 left-1/2 -translate-x-1/2 w-px bg-gradient-to-b from-[#9c5a74]/25 via-[#9c5a74]/45 to-[#9c5a74]/30 z-[1]"
                   />
 
-                  <p className="relative z-10 pt-3 inset-x-0 text-center font-display font-bold text-xs tracking-[0.22em] text-[#f5f0ff] drop-shadow-[0_2px_6px_rgba(12,10,28,0.85)]">
-                    SWEET SIXTEEN · ENCHANTED GARDEN
-                  </p>
+                  {/* Springing 3D Pop-Up Floral & Butterfly Sculpture */}
+                  <div
+                    key={`sculpt-${runId}`}
+                    className="animate-kirigami-rise relative z-10 flex-1 flex items-center justify-center px-3 pt-4 pb-6"
+                  >
+                    <div className="animate-butterfly-float relative w-full h-[306px] flex items-center justify-center">
+                      <img
+                        src={BUTTERFLY_POPUP_CARD_IMG}
+                        alt="3D Butterfly and Flower Pop-Up Diorama"
+                        referrerPolicy="no-referrer"
+                        draggable={false}
+                        className="max-h-full w-auto max-w-full object-contain drop-shadow-[0_14px_24px_rgba(92,38,68,0.28)] select-none"
+                      />
+                    </div>
+                  </div>
 
-                  {/* 5 Interactive Glowing Wish Charms (Outer Anchor + Inner Interactive Button) */}
+                  {/* 5 Interactive Glowing Wish Charms Positioned Around the Blooms */}
                   {GARDEN_WISH_CHARMS.map((charm, idx) => {
                     const isLit = litCharms[idx];
                     return (
@@ -2028,21 +2033,21 @@ export const PopupBouquetModal: React.FC<PopupBouquetModalProps> = ({
                           }}
                           aria-label={`Reveal birthday wish charm ${idx + 1}: ${charm.wishTag}`}
                           className={`group flex flex-col items-center cursor-pointer transition-all duration-500 hover:scale-110 focus:outline-none ${
-                            isLit ? 'opacity-100 scale-100' : 'opacity-65 scale-90'
+                            isLit ? 'opacity-100 scale-100' : 'opacity-70 scale-90'
                           }`}
                         >
                           <span
-                            className={`w-10 h-10 rounded-full border-2 flex items-center justify-center shadow-lg transition-all ${
+                            className={`w-9 h-9 rounded-full border-2 flex items-center justify-center shadow-lg transition-all ${
                               isLit
-                                ? 'bg-gradient-to-br from-[#f8e7ac] via-[#dfbdf7] to-[#7c9be8] border-white shadow-[0_0_20px_rgba(244,218,148,0.85)]'
-                                : 'bg-[#232a54]/85 border-[#c3cff5]/70'
+                                ? 'bg-gradient-to-br from-[#ffe6c4] via-[#f5bfe0] to-[#c3d0fa] border-white shadow-[0_0_18px_rgba(216,120,164,0.75)]'
+                                : 'bg-[#6e3550]/85 border-[#f4d7e3]'
                             }`}
                           >
                             <Sparkles
-                              className={`w-4 h-4 ${isLit ? 'text-[#2b1e4d]' : 'text-[#dfe7ff]'}`}
+                              className={`w-4 h-4 ${isLit ? 'text-[#541e39]' : 'text-[#ffeef5]'}`}
                             />
                           </span>
-                          <span className="mt-1 px-2 py-0.5 rounded-[2px] bg-[#191d3b]/85 border border-[#c5cef5]/60 font-mono-tabular text-[8px] font-bold uppercase tracking-wider text-[#f3f0ff] whitespace-nowrap shadow-sm">
+                          <span className="mt-1 px-2 py-0.5 rounded-[2px] bg-[#59233c]/90 border border-[#f2d0de]/80 font-mono-tabular text-[8px] font-bold uppercase tracking-wider text-white whitespace-nowrap shadow-sm">
                             {isLit ? charm.wishTag.split(' ')[0] : `Wish ${charm.badge}`}
                           </span>
                         </button>
@@ -2051,9 +2056,9 @@ export const PopupBouquetModal: React.FC<PopupBouquetModalProps> = ({
                   })}
 
                   {/* Bottom Arch Banner */}
-                  <div className="pointer-events-none absolute bottom-3 inset-x-0 flex justify-center z-20">
-                    <div className="px-4 py-1 bg-[#f7f4fc]/92 border border-[#7c84bd] shadow-md rounded-[2px]">
-                      <span className="font-handwriting font-bold text-lg text-[#1f2647]">
+                  <div className="pointer-events-none absolute bottom-2.5 inset-x-0 flex justify-center z-20">
+                    <div className="px-4 py-1 bg-white/94 border border-[#cf93aa] shadow-md rounded-[3px]">
+                      <span className="font-handwriting font-bold text-lg text-[#59233c]">
                         Happy Sweet 16, {cleanName} 🦋
                       </span>
                     </div>
@@ -2062,26 +2067,26 @@ export const PopupBouquetModal: React.FC<PopupBouquetModalProps> = ({
 
                 {/* Live Wish Tag Display */}
                 <div className="mt-2.5 text-center">
-                  <span className="inline-block px-3.5 py-1 bg-[#f6f4fb] border border-[#7282b5] font-handwriting text-lg text-[#1e2d5c] shadow-xs">
+                  <span className="inline-block px-3.5 py-1 bg-white border border-[#cf96ac] font-handwriting text-lg text-[#59233c] shadow-xs">
                     {lastWishTag}
                   </span>
                 </div>
 
-                {/* Action Bar Inside Garden Card */}
+                {/* Action Bar Inside Card */}
                 <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2 relative z-20">
                   <button
                     type="button"
                     onClick={replayGardenAnimation}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#1e2d5c] hover:bg-[#4f367a] text-white text-xs font-bold uppercase tracking-wider cursor-pointer shadow-sm transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#7a3451] hover:bg-[#5e243d] text-white text-xs font-bold uppercase tracking-wider cursor-pointer shadow-sm transition-colors"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
-                    Replay Wishes
+                    Replay Pop-Up
                   </button>
                   {!effectiveEdit && (
                     <button
                       type="button"
                       onClick={() => setCardStage('envelope')}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#e7e4f5] hover:bg-[#dad4ef] text-[#352b54] border border-[#8e86b8] text-xs font-medium cursor-pointer"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#f7e7ed] hover:bg-[#efd4de] text-[#54223a] border border-[#c98ea5] text-xs font-medium cursor-pointer"
                     >
                       Fold Back Into Cover
                     </button>
@@ -2090,17 +2095,17 @@ export const PopupBouquetModal: React.FC<PopupBouquetModalProps> = ({
               </div>
 
               {/* Revealed Keepsake Note */}
-              <div className="bg-[#faf6ea] border border-[#a8a4c2] p-3.5 text-center paper-fibers">
+              <div className="bg-white border border-[#d6a3b7] p-3.5 text-center rounded-[4px]">
                 {effectiveEdit && onSave ? (
                   <textarea
                     value={wishMessage}
                     onChange={(e) => onSave({ wishMessage: e.target.value })}
                     rows={2}
-                    className="w-full bg-[#fffdf7] border border-[#b4b0cc] px-2.5 py-1.5 font-handwriting text-xl text-center text-[#242038] focus:outline-none"
+                    className="w-full bg-[#fdf6f8] border border-[#cf96ac] px-2.5 py-1.5 font-handwriting text-xl text-center text-[#2d1a28] focus:outline-none"
                   />
                 ) : (
-                  <p className="font-handwriting text-2xl leading-snug text-[#26223b]">
-                    {allLit ? `All 5 Charms Glowing! “${wishMessage}”` : wishMessage}
+                  <p className="font-handwriting text-2xl leading-snug text-[#2d1a28]">
+                    {allLit ? `All 5 Wishes Glowing! “${wishMessage}”` : wishMessage}
                   </p>
                 )}
               </div>

@@ -918,9 +918,10 @@ function getHogwartsStickerAction(kind: StickerItem['kind']): HogwartsStickerAct
     case 'hp_platform':
       return { type: 'playable', modal: 'hogwarts_ticket_machine', hint: 'Platform 9¾ · Tap for ticket' };
     case 'hp_office':
+      return { type: 'playable', modal: 'hogwarts_castle', hint: 'Hogwarts Castle · Tap to explore' };
     case 'hp_phoenix':
     case 'hp_flame':
-      return { type: 'playable', modal: 'hogwarts_phoenix', hint: 'Dumbledore’s Office · Summon Fawkes' };
+      return null;
     case 'hp_crest':
       return { type: 'playable', modal: 'hogwarts_castle', hint: 'Hogwarts Castle · Tap to explore' };
     case 'hp_harry':
@@ -1132,10 +1133,8 @@ const GoodieBagSticker: React.FC<{
   className?: string;
 }> = ({ label, subLabel = 'special', isEditMode, onChangeLabel, onChangeSubLabel, className = '' }) => (
   <div
-    data-interactive-item={isEditMode ? 'true' : undefined}
-    className={`bg-[#fbf8f2] border-2 border-white shadow-[0_4px_10px_rgba(45,24,10,0.26)] p-1.5 pb-2 rounded-xs flex flex-col items-center ${
-      isEditMode ? 'pointer-events-auto' : 'pointer-events-none'
-    } ${className}`}
+    data-interactive-item="true"
+    className={`bg-[#fbf8f2] border-2 border-white shadow-[0_4px_10px_rgba(45,24,10,0.26)] p-1.5 pb-2 rounded-xs flex flex-col items-center pointer-events-auto ${className}`}
   >
     <div className="w-5 h-2.5 border-2 border-b-0 border-[#b5946e] rounded-t-full -mb-0.5" />
     <div className="w-full bg-[#f5eee1] border border-[#d6c2a3] px-2 py-2.5 text-center rounded-[2px]">
@@ -1203,6 +1202,7 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
 }) => {
   const pageRef = useRef<HTMLElement>(null);
   const [dragOver, setDragOver] = useState(false);
+  const [editingPulledKey, setEditingPulledKey] = useState<string | null>(null);
 
   const isFirstSpread = spread.theme === 'cover';
   const isHogwartsSpread = spread.theme === 'hogwarts';
@@ -1411,31 +1411,131 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
             )}
           </div>
 
-          {/* Curled Metallic Foil Streamers, Marbled Star & Holographic Silver Stars */}
-          <MetallicRibbonSticker tone="blue" className="absolute top-[29%] left-[4%] w-12 h-18 -rotate-12 z-20" />
-          <img
-            src="/assets/stickers/marbled_star.png"
-            alt=""
-            aria-hidden="true"
-            referrerPolicy="no-referrer"
-            draggable={false}
-            className="pointer-events-none absolute bottom-[3%] left-[21%] w-12 h-12 rotate-[18deg] object-contain sticker-cutout-shadow z-20 select-none"
-          />
-          <SilverHoloStarSticker className="absolute bottom-[25%] left-[3%] w-10 h-10 -rotate-12 z-20" />
-          <SilverHoloStarSticker className="absolute bottom-[6%] left-[38%] w-9 h-9 rotate-12 z-20" />
+          {/* Curled Metallic Foil Streamers, Marbled Star & Holographic Silver Stars (All Freely Movable) */}
+          <DraggableScrap
+            id="coverRibbonL"
+            defaultPos={{ x: 4, y: 29, rotation: -12 }}
+            pos={spread.itemPositions?.coverRibbonL}
+            isEditMode={isEditMode}
+            alwaysDraggable
+            isSelected={isItemSelected('scrap', 'coverRibbonL')}
+            hasAnySelection={hasAnySelection}
+            containerRef={pageRef}
+            onSelect={(id) => onSelectItem?.({ type: 'scrap', id })}
+            onMove={updateItemPos}
+            maxX={86}
+            maxY={82}
+            zIndexClass="z-20"
+            className="w-12 h-18 cursor-grab active:cursor-grabbing"
+          >
+            <MetallicRibbonSticker tone="blue" className="w-full h-full" />
+          </DraggableScrap>
+          <DraggableScrap
+            id="coverMarbledL"
+            defaultPos={{ x: 21, y: 84, rotation: 18 }}
+            pos={spread.itemPositions?.coverMarbledL}
+            isEditMode={isEditMode}
+            alwaysDraggable
+            isSelected={isItemSelected('scrap', 'coverMarbledL')}
+            hasAnySelection={hasAnySelection}
+            containerRef={pageRef}
+            onSelect={(id) => onSelectItem?.({ type: 'scrap', id })}
+            onMove={updateItemPos}
+            maxX={88}
+            maxY={88}
+            zIndexClass="z-20"
+            className="w-12 h-12 cursor-grab active:cursor-grabbing"
+          >
+            <img
+              src="/assets/stickers/marbled_star.png"
+              alt="Marbled star sticker"
+              referrerPolicy="no-referrer"
+              draggable={false}
+              className="w-full h-full object-contain sticker-cutout-shadow select-none"
+            />
+          </DraggableScrap>
+          <DraggableScrap
+            id="coverHolo1"
+            defaultPos={{ x: 3, y: 65, rotation: -12 }}
+            pos={spread.itemPositions?.coverHolo1}
+            isEditMode={isEditMode}
+            alwaysDraggable
+            isSelected={isItemSelected('scrap', 'coverHolo1')}
+            hasAnySelection={hasAnySelection}
+            containerRef={pageRef}
+            onSelect={(id) => onSelectItem?.({ type: 'scrap', id })}
+            onMove={updateItemPos}
+            maxX={88}
+            maxY={88}
+            zIndexClass="z-20"
+            className="w-10 h-10 cursor-grab active:cursor-grabbing"
+          >
+            <SilverHoloStarSticker className="w-full h-full" />
+          </DraggableScrap>
+          <DraggableScrap
+            id="coverHolo2"
+            defaultPos={{ x: 38, y: 84, rotation: 12 }}
+            pos={spread.itemPositions?.coverHolo2}
+            isEditMode={isEditMode}
+            alwaysDraggable
+            isSelected={isItemSelected('scrap', 'coverHolo2')}
+            hasAnySelection={hasAnySelection}
+            containerRef={pageRef}
+            onSelect={(id) => onSelectItem?.({ type: 'scrap', id })}
+            onMove={updateItemPos}
+            maxX={88}
+            maxY={88}
+            zIndexClass="z-20"
+            className="w-9 h-9 cursor-grab active:cursor-grabbing"
+          >
+            <SilverHoloStarSticker className="w-full h-full" />
+          </DraggableScrap>
           <InkStarAccent className="absolute top-[42%] left-[52%] z-10" />
           <InkStarAccent className="absolute top-[22%] left-[60%] rotate-12 z-10" />
 
           {/* Stamped Kiss Mark & Blueberry Drink Sticker */}
-          <img
-            src="/assets/stickers/lipstick_kiss.png"
-            alt=""
-            aria-hidden="true"
-            referrerPolicy="no-referrer"
-            draggable={false}
-            className="pointer-events-none absolute top-[17%] left-[54%] w-10 h-8 object-contain sticker-cutout-shadow -rotate-6 z-20 select-none"
-          />
-          <PartyDrinkSticker className="absolute left-[43%] top-[53%] w-16 h-24 -rotate-3 z-20" />
+          <DraggableScrap
+            id="coverKiss"
+            defaultPos={{ x: 54, y: 17, rotation: -6 }}
+            pos={spread.itemPositions?.coverKiss}
+            isEditMode={isEditMode}
+            alwaysDraggable
+            isSelected={isItemSelected('scrap', 'coverKiss')}
+            hasAnySelection={hasAnySelection}
+            containerRef={pageRef}
+            onSelect={(id) => onSelectItem?.({ type: 'scrap', id })}
+            onMove={updateItemPos}
+            maxX={88}
+            maxY={88}
+            zIndexClass="z-20"
+            className="w-10 h-8 cursor-grab active:cursor-grabbing"
+          >
+            <img
+              src="/assets/stickers/lipstick_kiss.png"
+              alt="Lipstick kiss sticker"
+              referrerPolicy="no-referrer"
+              draggable={false}
+              className="w-full h-full object-contain sticker-cutout-shadow select-none"
+            />
+          </DraggableScrap>
+          <DraggableScrap
+            id="coverDrink"
+            defaultPos={{ x: 43, y: 53, rotation: -3 }}
+            pos={spread.itemPositions?.coverDrink}
+            isEditMode={isEditMode}
+            alwaysDraggable
+            isSelected={isItemSelected('scrap', 'coverDrink')}
+            hasAnySelection={hasAnySelection}
+            containerRef={pageRef}
+            onSelect={(id) => onSelectItem?.({ type: 'scrap', id })}
+            onMove={updateItemPos}
+            maxX={82}
+            maxY={78}
+            zIndexClass="z-20"
+            className="w-16 h-24 cursor-grab active:cursor-grabbing"
+          >
+            <PartyDrinkSticker className="w-full h-full" />
+          </DraggableScrap>
 
           {/* Handwritten Doodle Annotations on Dot Grid (Editable in Edit Mode) */}
           {isEditMode ? (
@@ -1548,31 +1648,79 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
             </div>
           </div>
 
-          {/* Crisp Illustrated Die-Cut Accents Sitting Directly on the Visible Tile Grid */}
-          <img
-            src="/assets/stickers/hp_envelope_sticker.png"
-            alt=""
-            aria-hidden="true"
-            referrerPolicy="no-referrer"
-            draggable={false}
-            className="pointer-events-none absolute bottom-[6%] left-[5%] w-22 h-22 object-contain sticker-cutout-shadow -rotate-6 z-10 select-none"
-          />
-          <img
-            src="/assets/stickers/hp_wand_sticker.png"
-            alt=""
-            aria-hidden="true"
-            referrerPolicy="no-referrer"
-            draggable={false}
-            className="pointer-events-none absolute top-[40%] right-[4%] w-20 h-20 object-contain sticker-cutout-shadow -rotate-12 z-10 select-none"
-          />
-          <img
-            src="/assets/stickers/hp_wax_seal.png"
-            alt=""
-            aria-hidden="true"
-            referrerPolicy="no-referrer"
-            draggable={false}
-            className="pointer-events-none absolute bottom-[4%] right-[4%] w-12 h-12 object-contain sticker-cutout-shadow rotate-6 z-10 select-none"
-          />
+          {/* Crisp Illustrated Die-Cut Accents Sitting Directly on the Visible Tile Grid (Movable) */}
+          <DraggableScrap
+            id="hpDecorEnvL"
+            defaultPos={{ x: 5, y: 74, rotation: -6 }}
+            pos={spread.itemPositions?.hpDecorEnvL}
+            isEditMode={isEditMode}
+            alwaysDraggable
+            isSelected={isItemSelected('scrap', 'hpDecorEnvL')}
+            hasAnySelection={hasAnySelection}
+            containerRef={pageRef}
+            onSelect={(id) => onSelectItem?.({ type: 'scrap', id })}
+            onMove={updateItemPos}
+            maxX={82}
+            maxY={82}
+            zIndexClass="z-10"
+            className="w-22 h-22 cursor-grab active:cursor-grabbing"
+          >
+            <img
+              src="/assets/stickers/hp_envelope_sticker.png"
+              alt="Hogwarts wax-sealed envelope accent"
+              referrerPolicy="no-referrer"
+              draggable={false}
+              className="w-full h-full object-contain sticker-cutout-shadow select-none"
+            />
+          </DraggableScrap>
+          <DraggableScrap
+            id="hpDecorWandL"
+            defaultPos={{ x: 76, y: 40, rotation: -12 }}
+            pos={spread.itemPositions?.hpDecorWandL}
+            isEditMode={isEditMode}
+            alwaysDraggable
+            isSelected={isItemSelected('scrap', 'hpDecorWandL')}
+            hasAnySelection={hasAnySelection}
+            containerRef={pageRef}
+            onSelect={(id) => onSelectItem?.({ type: 'scrap', id })}
+            onMove={updateItemPos}
+            maxX={82}
+            maxY={82}
+            zIndexClass="z-10"
+            className="w-20 h-20 cursor-grab active:cursor-grabbing"
+          >
+            <img
+              src="/assets/stickers/hp_wand_sticker.png"
+              alt="Magic wand accent"
+              referrerPolicy="no-referrer"
+              draggable={false}
+              className="w-full h-full object-contain sticker-cutout-shadow select-none"
+            />
+          </DraggableScrap>
+          <DraggableScrap
+            id="hpDecorSealL"
+            defaultPos={{ x: 82, y: 84, rotation: 6 }}
+            pos={spread.itemPositions?.hpDecorSealL}
+            isEditMode={isEditMode}
+            alwaysDraggable
+            isSelected={isItemSelected('scrap', 'hpDecorSealL')}
+            hasAnySelection={hasAnySelection}
+            containerRef={pageRef}
+            onSelect={(id) => onSelectItem?.({ type: 'scrap', id })}
+            onMove={updateItemPos}
+            maxX={88}
+            maxY={88}
+            zIndexClass="z-10"
+            className="w-12 h-12 cursor-grab active:cursor-grabbing"
+          >
+            <img
+              src="/assets/stickers/hp_wax_seal.png"
+              alt="Wax seal sticker"
+              referrerPolicy="no-referrer"
+              draggable={false}
+              className="w-full h-full object-contain sticker-cutout-shadow select-none"
+            />
+          </DraggableScrap>
           {/* Subtle Washi Tape Holding Top Corner */}
           <div
             aria-hidden="true"
@@ -1906,61 +2054,10 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
             )}
           </div>
 
-          {/* Clickable Dumbledore's Office Plaque -> Animated Phoenix Fly-In Modal */}
-          <DraggableScrap
-            id="hpOffice"
-            defaultPos={{ x: 71, y: 43, rotation: 0 }}
-            pos={spread.itemPositions?.hpOffice}
-            isEditMode={isEditMode}
-            alwaysDraggable
-            allowButtonDrag
-            isSelected={isItemSelected('scrap', 'hpOffice')}
-            hasAnySelection={hasAnySelection}
-            containerRef={pageRef}
-            onSelect={(id) => onSelectItem?.({ type: 'scrap', id })}
-            onMove={updateItemPos}
-            maxX={76}
-            maxY={80}
-            zIndexClass="z-20"
-          >
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                const target = e.target as HTMLElement;
-                if (target.closest('input')) return;
-                onOpenPlayableModal?.('hogwarts_phoenix');
-              }}
-              title="Click Dumbledore's Office to see Fawkes the Phoenix fly in! · Drag to move"
-              className="group flex flex-col items-center cursor-grab active:cursor-grabbing hover:scale-105 transition-all focus:outline-none"
-            >
-              <img
-                src="/assets/stickers/hp_dumbledores_office.png"
-                alt="Dumbledore's Office parchment plaque"
-                referrerPolicy="no-referrer"
-                draggable={false}
-                className="w-28 h-22 object-contain sticker-cutout-shadow -rotate-3 group-hover:rotate-1 transition-transform select-none"
-              />
-              {isEditMode ? (
-                <input
-                  type="text"
-                  value={getTxt('hpPhoenixBadge', "Dumbledore's Office")}
-                  onChange={(e) => setTxt('hpPhoenixBadge', e.target.value)}
-                  onClick={(e) => e.stopPropagation()}
-                  className="-mt-1 w-28 bg-[#faf4e4] border border-[#7c6038] text-center font-mono-tabular text-[7.5px] uppercase text-[#3b291d] focus:outline-none"
-                />
-              ) : (
-                <span className="-mt-1 px-2 py-0.5 bg-[#e8d5ae] border border-[#7c6038] font-mono-tabular text-[7.5px] uppercase tracking-wider text-[#3b291d] shadow-sm group-hover:bg-[#7a2936] group-hover:text-[#ffe294] transition-colors">
-                  {getTxt('hpPhoenixBadge', "Dumbledore's Office")}
-                </span>
-              )}
-            </button>
-          </DraggableScrap>
-
           {/* Bubbling Potions Cauldron Sticker (Bottom-Left -> Opens Potions Brewing Game!) */}
           <DraggableScrap
             id="hpCauldron"
-            defaultPos={{ x: 3, y: 74, rotation: 0 }}
+            defaultPos={{ x: 3, y: 69, rotation: 0 }}
             pos={spread.itemPositions?.hpCauldron}
             isEditMode={isEditMode}
             alwaysDraggable
@@ -1971,7 +2068,7 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
             onSelect={(id) => onSelectItem?.({ type: 'scrap', id })}
             onMove={updateItemPos}
             maxX={78}
-            maxY={80}
+            maxY={72}
             zIndexClass="z-20"
           >
             <button
@@ -1983,7 +2080,7 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
                 onOpenPlayableModal?.('hogwarts_potions');
               }}
               title="Click Cauldron to brew a Sweet 16 Potion! · Drag to move"
-              className="group flex flex-col items-center cursor-grab active:cursor-grabbing hover:scale-105 transition-transform focus:outline-none"
+              className="group flex flex-col items-center cursor-grab active:cursor-grabbing p-1 transition-transform duration-150 group-hover:scale-[1.03] focus:outline-none"
             >
               <img
                 src="/assets/stickers/hp_cauldron_sticker.png"
@@ -2011,7 +2108,7 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
           {/* Harry Potter Sticker Positioned Inside Safe Page Bounds -> Click for Live Wand Happy Birthday Spell! */}
           <DraggableScrap
             id="hpHarry"
-            defaultPos={{ x: 24, y: 62, rotation: 0 }}
+            defaultPos={{ x: 24, y: 56, rotation: 0 }}
             pos={spread.itemPositions?.hpHarry}
             isEditMode={isEditMode}
             alwaysDraggable
@@ -2022,7 +2119,7 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
             onSelect={(id) => onSelectItem?.({ type: 'scrap', id })}
             onMove={updateItemPos}
             maxX={72}
-            maxY={64}
+            maxY={58}
             zIndexClass="z-25"
           >
             <button
@@ -2034,14 +2131,14 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
                 onTriggerHarrySpell?.();
               }}
               title="Click Harry Potter to cast the glowing Happy Birthday wand spell! · Drag to move"
-              className="group flex flex-col items-center cursor-grab active:cursor-grabbing hover:-translate-y-1.5 hover:scale-105 transition-all focus:outline-none"
+              className="group flex flex-col items-center p-1 cursor-grab active:cursor-grabbing transition-transform duration-150 group-hover:scale-[1.03] focus:outline-none"
             >
               <img
                 src="/assets/stickers/hp_harry_sticker.png"
                 alt="Harry Potter casting a spell"
                 referrerPolicy="no-referrer"
                 draggable={false}
-                className="w-24 h-28 object-contain sticker-cutout-shadow select-none"
+                className="w-[88px] h-[108px] object-contain object-top sticker-cutout-shadow select-none"
               />
               {isEditMode ? (
                 <input
@@ -2049,10 +2146,10 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
                   value={getTxt('hpHarryBadge', 'Cast Wand Spell ✨')}
                   onChange={(e) => setTxt('hpHarryBadge', e.target.value)}
                   onClick={(e) => e.stopPropagation()}
-                  className="-mt-1.5 w-28 bg-[#faf4e4] border border-[#9683be] text-center font-mono-tabular text-[8px] uppercase text-[#2d2747] focus:outline-none"
+                  className="-mt-1 w-28 bg-[#faf4e4] border border-[#9683be] text-center font-mono-tabular text-[8px] uppercase text-[#2d2747] focus:outline-none"
                 />
               ) : (
-                <span className="-mt-1.5 px-2 py-0.5 bg-[#2d2747] text-[#f5ecd7] border border-[#9683be] font-mono-tabular text-[8px] uppercase tracking-wider shadow-md group-hover:bg-[#493875]">
+                <span className="-mt-1 px-2 py-0.5 bg-[#2d2747] text-[#f5ecd7] border border-[#9683be] font-mono-tabular text-[8px] uppercase tracking-wider shadow-md group-hover:bg-[#493875] whitespace-nowrap">
                   {getTxt('hpHarryBadge', 'Cast Wand Spell ✨')}
                 </span>
               )}
@@ -2363,6 +2460,70 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
                   }
                 };
 
+                const updatePocketSlotNote = (
+                  key: string,
+                  patch: { title?: string; body?: string }
+                ) => {
+                  if (key === 'letter') {
+                    onUpdateSpread({
+                      customTexts: {
+                        ...(spread.customTexts || {}),
+                        ...(patch.title !== undefined
+                          ? { finPocketLetterTitle: patch.title }
+                          : {}),
+                        ...(patch.body !== undefined
+                          ? { finPocketLetterBody: patch.body }
+                          : {}),
+                      },
+                    });
+                    return;
+                  }
+                  if (key === 'secret' && spread.extraHiddenNotes?.[0]) {
+                    const targetId = spread.extraHiddenNotes[0].id;
+                    onUpdateSpread({
+                      extraHiddenNotes: (spread.extraHiddenNotes || []).map((n) =>
+                        n.id === targetId
+                          ? {
+                              ...n,
+                              label: patch.title ?? n.label,
+                              secretBody: patch.body ?? n.secretBody,
+                            }
+                          : n
+                      ),
+                    });
+                    return;
+                  }
+                  if (key === 'coupon' && spread.extraHiddenNotes?.[1]) {
+                    const targetId = spread.extraHiddenNotes[1].id;
+                    onUpdateSpread({
+                      extraHiddenNotes: (spread.extraHiddenNotes || []).map((n) =>
+                        n.id === targetId
+                          ? {
+                              ...n,
+                              label: patch.title ?? n.label,
+                              secretBody: patch.body ?? n.secretBody,
+                            }
+                          : n
+                      ),
+                    });
+                    return;
+                  }
+                  if (key.startsWith('custom-')) {
+                    const cid = key.slice('custom-'.length);
+                    onUpdateSpread({
+                      pocketItems: (spread.pocketItems || []).map((item) =>
+                        item.id === cid
+                          ? {
+                              ...item,
+                              title: patch.title ?? item.title,
+                              body: patch.body ?? item.body,
+                            }
+                          : item
+                      ),
+                    });
+                  }
+                };
+
                 const pulledDefaults = [
                   { x: 5, y: 8, rotation: -3 },
                   { x: 47, y: 9, rotation: 3 },
@@ -2390,6 +2551,7 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
                         pulledKeys={pulledPocketKeys}
                         isEditMode={isEditMode}
                         onUpdatePocketTitle={(val) => setTxt('finPocketTitle', val)}
+                        onUpdateSlotNote={updatePocketSlotNote}
                         onOpenPhoto={(pid) => onOpenLightbox?.(pid)}
                         onPullOutItem={(key) => {
                           if (!pulledPocketKeys.includes(key)) {
@@ -2426,7 +2588,7 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
                       />
                     </div>
 
-                    {/* Pulled-Out Keepsake Cards Staying Open & Draggable Right on the Page */}
+                    {/* Pulled-Out Keepsake Cards Staying Open & Editable/Draggable Right on the Page */}
                     {pulledPocketKeys.map((key, idx) => {
                       let kind: 'letter' | 'gift' | 'note' | 'photo' = 'note';
                       let title = '';
@@ -2467,6 +2629,7 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
 
                       const defPos = pulledDefaults[idx % pulledDefaults.length];
                       const scrapId = `pulledPocket-${key}`;
+                      const isEditingCard = kind !== 'photo' && (isEditMode || editingPulledKey === key);
                       const cardStyle =
                         kind === 'gift'
                           ? 'bg-gradient-to-br from-[#faf0c8] via-[#f5e29e] to-[#edd079] border-2 border-[#b88628] text-[#3a2606]'
@@ -2495,7 +2658,7 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
                           zIndexClass="z-35"
                         >
                           <div
-                            className={`w-[205px] p-2.5 shadow-[0_14px_28px_rgba(16,12,28,0.34)] select-none cursor-grab active:cursor-grabbing animate-pocket-pull-out ${cardStyle}`}
+                            className={`w-[215px] p-2.5 shadow-[0_14px_28px_rgba(16,12,28,0.34)] select-none cursor-grab active:cursor-grabbing animate-pocket-pull-out ${cardStyle}`}
                           >
                             <div className="flex items-center justify-between gap-1 border-b border-dashed border-black/15 pb-1 mb-1.5">
                               <span className="font-mono-tabular text-[7px] uppercase tracking-wider font-bold opacity-80">
@@ -2508,6 +2671,19 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
                                       : '📝 Secret Note'}
                               </span>
                               <div className="flex items-center gap-1">
+                                {kind !== 'photo' && (
+                                  <button
+                                    type="button"
+                                    data-no-drag="true"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setEditingPulledKey((curr) => (curr === key ? null : key));
+                                    }}
+                                    className="px-1.5 py-0.5 bg-white/85 hover:bg-white border border-black/20 font-mono-tabular text-[6.5px] uppercase cursor-pointer"
+                                  >
+                                    {editingPulledKey === key ? 'Save' : 'Edit'}
+                                  </button>
+                                )}
                                 <button
                                   type="button"
                                   data-no-drag="true"
@@ -2517,20 +2693,21 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
                                   }}
                                   className="px-1.5 py-0.5 bg-white/80 hover:bg-white border border-black/20 font-mono-tabular text-[6.5px] uppercase cursor-pointer"
                                 >
-                                  Open
+                                  Full
                                 </button>
                                 <button
                                   type="button"
                                   data-no-drag="true"
                                   onClick={(e) => {
                                     e.stopPropagation();
+                                    if (editingPulledKey === key) setEditingPulledKey(null);
                                     setPulledPocketKeys(
                                       pulledPocketKeys.filter((pk) => pk !== key)
                                     );
                                   }}
                                   className="px-1.5 py-0.5 bg-[#2b2017] hover:bg-[#3d2e21] text-[#f7f0e0] font-mono-tabular text-[6.5px] uppercase cursor-pointer"
                                 >
-                                  Tuck In
+                                  Tuck
                                 </button>
                               </div>
                             </div>
@@ -2549,6 +2726,25 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
                                 <p className="font-handwriting text-base font-bold leading-tight mt-1 text-center truncate">
                                   {title}
                                 </p>
+                              </div>
+                            ) : isEditingCard ? (
+                              <div className="space-y-1">
+                                <input
+                                  type="text"
+                                  data-no-drag="true"
+                                  value={title}
+                                  onChange={(e) => updatePocketSlotNote(key, { title: e.target.value })}
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="w-full bg-white/85 border border-black/20 px-1.5 py-0.5 font-display font-bold text-xs text-[#241c38] focus:outline-none"
+                                />
+                                <textarea
+                                  data-no-drag="true"
+                                  rows={3}
+                                  value={body}
+                                  onChange={(e) => updatePocketSlotNote(key, { body: e.target.value })}
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="w-full bg-white/85 border border-black/20 px-1.5 py-0.5 font-handwriting text-[15px] leading-snug text-[#261f38] resize-none focus:outline-none"
+                                />
                               </div>
                             ) : (
                               <div>
@@ -2847,14 +3043,30 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
             </DraggableScrap>
           )}
 
-          <img
-            src="/assets/stickers/marbled_star.png"
-            alt=""
-            aria-hidden="true"
-            referrerPolicy="no-referrer"
-            draggable={false}
-            className="pointer-events-none absolute bottom-20 right-7 w-12 h-12 opacity-85 z-0 rotate-12 object-contain sticker-cutout-shadow select-none"
-          />
+          <DraggableScrap
+            id="decorMarbledStar"
+            defaultPos={{ x: 80, y: 78, rotation: 12 }}
+            pos={spread.itemPositions?.decorMarbledStar}
+            isEditMode={isEditMode}
+            alwaysDraggable
+            isSelected={isItemSelected('scrap', 'decorMarbledStar')}
+            hasAnySelection={hasAnySelection}
+            containerRef={pageRef}
+            onSelect={(id) => onSelectItem?.({ type: 'scrap', id })}
+            onMove={updateItemPos}
+            maxX={88}
+            maxY={88}
+            zIndexClass="z-10"
+            className="w-12 h-12 cursor-grab active:cursor-grabbing"
+          >
+            <img
+              src="/assets/stickers/marbled_star.png"
+              alt="Marbled star sticker"
+              referrerPolicy="no-referrer"
+              draggable={false}
+              className="w-full h-full opacity-90 object-contain sticker-cutout-shadow select-none"
+            />
+          </DraggableScrap>
         </>
       )}
 
@@ -3135,6 +3347,13 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
               onUpdateSpread({
                 extraHiddenNotes: (spread.extraHiddenNotes || []).map((n) =>
                   n.id === hItem.id ? { ...n, label } : n
+                ),
+              })
+            }
+            onUpdateNote={(patch) =>
+              onUpdateSpread({
+                extraHiddenNotes: (spread.extraHiddenNotes || []).map((n) =>
+                  n.id === hItem.id ? { ...n, ...patch } : n
                 ),
               })
             }
@@ -3708,16 +3927,49 @@ export const RightPageFace: React.FC<RightPageFaceProps> = ({
             )}
           </div>
 
-          {/* Striped Party Hat, Curled Foil Streamer & Sparkle Accents */}
-          <img
-            src="/assets/stickers/party_hat.png"
-            alt=""
-            aria-hidden="true"
-            referrerPolicy="no-referrer"
-            draggable={false}
-            className="pointer-events-none absolute top-[4%] right-[4%] w-12 h-16 rotate-[16deg] object-contain sticker-cutout-shadow z-20 select-none"
-          />
-          <MetallicRibbonSticker tone="blue" className="absolute bottom-[42%] left-[4%] w-11 h-18 -rotate-[14deg] z-20" />
+          {/* Striped Party Hat, Curled Foil Streamer & Sparkle Accents (Movable) */}
+          <DraggableScrap
+            id="coverHat"
+            defaultPos={{ x: 84, y: 4, rotation: 16 }}
+            pos={spread.itemPositions?.coverHat}
+            isEditMode={isEditMode}
+            alwaysDraggable
+            isSelected={isItemSelected('scrap', 'coverHat')}
+            hasAnySelection={hasAnySelection}
+            containerRef={pageRef}
+            onSelect={(id) => onSelectItem?.({ type: 'scrap', id })}
+            onMove={updateItemPos}
+            maxX={88}
+            maxY={84}
+            zIndexClass="z-20"
+            className="w-12 h-16 cursor-grab active:cursor-grabbing"
+          >
+            <img
+              src="/assets/stickers/party_hat.png"
+              alt="Party hat sticker"
+              referrerPolicy="no-referrer"
+              draggable={false}
+              className="w-full h-full object-contain sticker-cutout-shadow select-none"
+            />
+          </DraggableScrap>
+          <DraggableScrap
+            id="coverRibbonR"
+            defaultPos={{ x: 4, y: 40, rotation: -14 }}
+            pos={spread.itemPositions?.coverRibbonR}
+            isEditMode={isEditMode}
+            alwaysDraggable
+            isSelected={isItemSelected('scrap', 'coverRibbonR')}
+            hasAnySelection={hasAnySelection}
+            containerRef={pageRef}
+            onSelect={(id) => onSelectItem?.({ type: 'scrap', id })}
+            onMove={updateItemPos}
+            maxX={88}
+            maxY={82}
+            zIndexClass="z-20"
+            className="w-11 h-18 cursor-grab active:cursor-grabbing"
+          >
+            <MetallicRibbonSticker tone="blue" className="w-full h-full" />
+          </DraggableScrap>
           <InkStarAccent className="absolute top-[25%] left-[21%] z-10" />
           <InkStarAccent className="absolute bottom-[18%] left-[12%] rotate-12 z-10" />
           <InkStarAccent className="absolute top-[47%] right-[6%] -rotate-12 z-10" />
@@ -3759,39 +4011,104 @@ export const RightPageFace: React.FC<RightPageFaceProps> = ({
           )}
 
           {/* Marbled Paper Star Between Lower Photos */}
-          <img
-            src="/assets/stickers/marbled_star.png"
-            alt=""
-            aria-hidden="true"
-            referrerPolicy="no-referrer"
-            draggable={false}
-            className="pointer-events-none absolute bottom-[36%] left-[43%] w-9 h-9 -rotate-12 object-contain sticker-cutout-shadow z-20 select-none"
-          />
+          <DraggableScrap
+            id="coverMarbledR"
+            defaultPos={{ x: 43, y: 55, rotation: -12 }}
+            pos={spread.itemPositions?.coverMarbledR}
+            isEditMode={isEditMode}
+            alwaysDraggable
+            isSelected={isItemSelected('scrap', 'coverMarbledR')}
+            hasAnySelection={hasAnySelection}
+            containerRef={pageRef}
+            onSelect={(id) => onSelectItem?.({ type: 'scrap', id })}
+            onMove={updateItemPos}
+            maxX={88}
+            maxY={88}
+            zIndexClass="z-20"
+            className="w-9 h-9 cursor-grab active:cursor-grabbing"
+          >
+            <img
+              src="/assets/stickers/marbled_star.png"
+              alt="Marbled star accent"
+              referrerPolicy="no-referrer"
+              draggable={false}
+              className="w-full h-full object-contain sticker-cutout-shadow select-none"
+            />
+          </DraggableScrap>
 
           {/* Holo Star Accent on Top Left */}
-          <img
-            src="/assets/stickers/holo_star_single.png"
-            alt=""
-            aria-hidden="true"
-            referrerPolicy="no-referrer"
-            draggable={false}
-            className="pointer-events-none absolute top-[4%] left-[24%] w-9 h-9 rotate-12 object-contain sticker-cutout-shadow z-20 select-none"
-          />
+          <DraggableScrap
+            id="coverHoloR"
+            defaultPos={{ x: 24, y: 4, rotation: 12 }}
+            pos={spread.itemPositions?.coverHoloR}
+            isEditMode={isEditMode}
+            alwaysDraggable
+            isSelected={isItemSelected('scrap', 'coverHoloR')}
+            hasAnySelection={hasAnySelection}
+            containerRef={pageRef}
+            onSelect={(id) => onSelectItem?.({ type: 'scrap', id })}
+            onMove={updateItemPos}
+            maxX={88}
+            maxY={88}
+            zIndexClass="z-20"
+            className="w-9 h-9 cursor-grab active:cursor-grabbing"
+          >
+            <img
+              src="/assets/stickers/holo_star_single.png"
+              alt="Holo star accent"
+              referrerPolicy="no-referrer"
+              draggable={false}
+              className="w-full h-full object-contain sticker-cutout-shadow select-none"
+            />
+          </DraggableScrap>
 
           {/* Heart Birthday Cake Cutout Sticker */}
-          <ChocolateHeartCakeSticker
-            className="absolute bottom-[3%] left-[31%] w-32 h-26 z-20"
-          />
+          <DraggableScrap
+            id="coverHeartCake"
+            defaultPos={{ x: 31, y: 72, rotation: 0 }}
+            pos={spread.itemPositions?.coverHeartCake}
+            isEditMode={isEditMode}
+            alwaysDraggable
+            isSelected={isItemSelected('scrap', 'coverHeartCake')}
+            hasAnySelection={hasAnySelection}
+            containerRef={pageRef}
+            onSelect={(id) => onSelectItem?.({ type: 'scrap', id })}
+            onMove={updateItemPos}
+            maxX={72}
+            maxY={78}
+            zIndexClass="z-20"
+            className="w-32 h-26 cursor-grab active:cursor-grabbing"
+          >
+            <ChocolateHeartCakeSticker className="w-full h-full" />
+          </DraggableScrap>
 
           {/* Cute Cream Goodie Bag Sticker */}
-          <GoodieBagSticker
-            label={getTxt('goodieBagLabel', 'shreshtha')}
-            subLabel={getTxt('goodieBagSub', 'special')}
+          <DraggableScrap
+            id="coverGoodieBag"
+            defaultPos={{ x: 74, y: 74, rotation: -2 }}
+            pos={spread.itemPositions?.coverGoodieBag}
             isEditMode={isEditMode}
-            onChangeLabel={(val) => setTxt('goodieBagLabel', val)}
-            onChangeSubLabel={(val) => setTxt('goodieBagSub', val)}
-            className="absolute bottom-[5%] right-[5%] w-20 -rotate-2 z-20"
-          />
+            alwaysDraggable
+            allowButtonDrag
+            isSelected={isItemSelected('scrap', 'coverGoodieBag')}
+            hasAnySelection={hasAnySelection}
+            containerRef={pageRef}
+            onSelect={(id) => onSelectItem?.({ type: 'scrap', id })}
+            onMove={updateItemPos}
+            maxX={78}
+            maxY={78}
+            zIndexClass="z-20"
+            className="w-20 cursor-grab active:cursor-grabbing"
+          >
+            <GoodieBagSticker
+              label={getTxt('goodieBagLabel', 'shreshtha')}
+              subLabel={getTxt('goodieBagSub', 'special')}
+              isEditMode={isEditMode}
+              onChangeLabel={(val) => setTxt('goodieBagLabel', val)}
+              onChangeSubLabel={(val) => setTxt('goodieBagSub', val)}
+              className="w-full"
+            />
+          </DraggableScrap>
         </>
       ) : isHogwartsSpread ? (
         <>
@@ -3815,39 +4132,103 @@ export const RightPageFace: React.FC<RightPageFaceProps> = ({
             </div>
           </div>
 
-          {/* Crisp Illustrated Die-Cut Accents Sitting Directly on the Visible Tile Grid */}
-          <img
-            src="/assets/stickers/hp_cauldron_sticker.png"
-            alt=""
-            aria-hidden="true"
-            referrerPolicy="no-referrer"
-            draggable={false}
-            className="pointer-events-none absolute top-[38%] right-[4%] w-22 h-22 object-contain sticker-cutout-shadow -rotate-6 z-15 select-none"
-          />
-          <img
-            src="/assets/stickers/hp_skeleton_key.png"
-            alt=""
-            aria-hidden="true"
-            referrerPolicy="no-referrer"
-            draggable={false}
-            className="pointer-events-none absolute top-[56%] left-[3%] w-16 h-16 object-contain sticker-cutout-shadow -rotate-12 z-15 select-none"
-          />
-          <img
-            src="/assets/stickers/hp_wax_seal.png"
-            alt=""
-            aria-hidden="true"
-            referrerPolicy="no-referrer"
-            draggable={false}
-            className="pointer-events-none absolute bottom-[4%] left-[4%] w-13 h-13 object-contain sticker-cutout-shadow rotate-6 z-15 select-none"
-          />
-          <img
-            src="/assets/stickers/hp_platform_badge.png"
-            alt=""
-            aria-hidden="true"
-            referrerPolicy="no-referrer"
-            draggable={false}
-            className="pointer-events-none absolute top-[16%] right-[4%] w-14 h-14 object-contain sticker-cutout-shadow rotate-12 z-15 select-none"
-          />
+          {/* Crisp Illustrated Die-Cut Accents Sitting Directly on the Visible Tile Grid (Movable) */}
+          <DraggableScrap
+            id="hpDecorCauldronR"
+            defaultPos={{ x: 74, y: 38, rotation: -6 }}
+            pos={spread.itemPositions?.hpDecorCauldronR}
+            isEditMode={isEditMode}
+            alwaysDraggable
+            isSelected={isItemSelected('scrap', 'hpDecorCauldronR')}
+            hasAnySelection={hasAnySelection}
+            containerRef={pageRef}
+            onSelect={(id) => onSelectItem?.({ type: 'scrap', id })}
+            onMove={updateItemPos}
+            maxX={82}
+            maxY={82}
+            zIndexClass="z-15"
+            className="w-22 h-22 cursor-grab active:cursor-grabbing"
+          >
+            <img
+              src="/assets/stickers/hp_cauldron_sticker.png"
+              alt="Cauldron accent sticker"
+              referrerPolicy="no-referrer"
+              draggable={false}
+              className="w-full h-full object-contain sticker-cutout-shadow select-none"
+            />
+          </DraggableScrap>
+          <DraggableScrap
+            id="hpDecorKeyR1"
+            defaultPos={{ x: 3, y: 56, rotation: -12 }}
+            pos={spread.itemPositions?.hpDecorKeyR1}
+            isEditMode={isEditMode}
+            alwaysDraggable
+            isSelected={isItemSelected('scrap', 'hpDecorKeyR1')}
+            hasAnySelection={hasAnySelection}
+            containerRef={pageRef}
+            onSelect={(id) => onSelectItem?.({ type: 'scrap', id })}
+            onMove={updateItemPos}
+            maxX={84}
+            maxY={84}
+            zIndexClass="z-15"
+            className="w-16 h-16 cursor-grab active:cursor-grabbing"
+          >
+            <img
+              src="/assets/stickers/hp_skeleton_key.png"
+              alt="Skeleton key sticker"
+              referrerPolicy="no-referrer"
+              draggable={false}
+              className="w-full h-full object-contain sticker-cutout-shadow select-none"
+            />
+          </DraggableScrap>
+          <DraggableScrap
+            id="hpDecorSealR"
+            defaultPos={{ x: 4, y: 82, rotation: 6 }}
+            pos={spread.itemPositions?.hpDecorSealR}
+            isEditMode={isEditMode}
+            alwaysDraggable
+            isSelected={isItemSelected('scrap', 'hpDecorSealR')}
+            hasAnySelection={hasAnySelection}
+            containerRef={pageRef}
+            onSelect={(id) => onSelectItem?.({ type: 'scrap', id })}
+            onMove={updateItemPos}
+            maxX={86}
+            maxY={86}
+            zIndexClass="z-15"
+            className="w-13 h-13 cursor-grab active:cursor-grabbing"
+          >
+            <img
+              src="/assets/stickers/hp_wax_seal.png"
+              alt="Wax seal sticker"
+              referrerPolicy="no-referrer"
+              draggable={false}
+              className="w-full h-full object-contain sticker-cutout-shadow select-none"
+            />
+          </DraggableScrap>
+          <DraggableScrap
+            id="hpDecorPlatR"
+            defaultPos={{ x: 80, y: 16, rotation: 12 }}
+            pos={spread.itemPositions?.hpDecorPlatR}
+            isEditMode={isEditMode}
+            alwaysDraggable
+            isSelected={isItemSelected('scrap', 'hpDecorPlatR')}
+            hasAnySelection={hasAnySelection}
+            containerRef={pageRef}
+            onSelect={(id) => onSelectItem?.({ type: 'scrap', id })}
+            onMove={updateItemPos}
+            maxX={86}
+            maxY={86}
+            zIndexClass="z-15"
+            className="w-14 h-14 cursor-grab active:cursor-grabbing"
+          >
+            <img
+              src="/assets/stickers/hp_platform_badge.png"
+              alt="Platform 9¾ badge sticker"
+              referrerPolicy="no-referrer"
+              draggable={false}
+              className="w-full h-full object-contain sticker-cutout-shadow select-none"
+            />
+          </DraggableScrap>
           <div
             aria-hidden="true"
             className="pointer-events-none absolute bottom-[26%] right-[12%] w-14 h-3.5 paper-gingham-lavender border-y border-[#5f4794]/50 tape-crinkle rotate-6 z-1"
@@ -4095,15 +4476,31 @@ export const RightPageFace: React.FC<RightPageFaceProps> = ({
             </button>
           </DraggableScrap>
 
-          {/* Angled Brass Skeleton Key Across Newspaper */}
-          <img
-            src="/assets/stickers/hp_skeleton_key.png"
-            alt=""
-            aria-hidden="true"
-            referrerPolicy="no-referrer"
-            draggable={false}
-            className="pointer-events-none absolute top-[19%] left-[52%] w-12 h-30 rotate-[58deg] object-contain sticker-cutout-shadow z-20 select-none"
-          />
+          {/* Angled Brass Skeleton Key Across Newspaper (Movable) */}
+          <DraggableScrap
+            id="hpDecorKeyR2"
+            defaultPos={{ x: 52, y: 19, rotation: 58 }}
+            pos={spread.itemPositions?.hpDecorKeyR2}
+            isEditMode={isEditMode}
+            alwaysDraggable
+            isSelected={isItemSelected('scrap', 'hpDecorKeyR2')}
+            hasAnySelection={hasAnySelection}
+            containerRef={pageRef}
+            onSelect={(id) => onSelectItem?.({ type: 'scrap', id })}
+            onMove={updateItemPos}
+            maxX={88}
+            maxY={80}
+            zIndexClass="z-20"
+            className="w-12 h-30 cursor-grab active:cursor-grabbing"
+          >
+            <img
+              src="/assets/stickers/hp_skeleton_key.png"
+              alt="Brass skeleton key sticker"
+              referrerPolicy="no-referrer"
+              draggable={false}
+              className="w-full h-full object-contain sticker-cutout-shadow select-none"
+            />
+          </DraggableScrap>
 
           {/* Ornate Bronze-Framed Animated Great Hall Illustration -> Opens Hogwarts Interiors & Stories Gallery! */}
           <DraggableScrap
@@ -4408,15 +4805,31 @@ export const RightPageFace: React.FC<RightPageFaceProps> = ({
             </button>
           </DraggableScrap>
 
-          {/* Larger Brass Skeleton Key at Bottom-Right Corner */}
-          <img
-            src="/assets/stickers/hp_skeleton_key.png"
-            alt=""
-            aria-hidden="true"
-            referrerPolicy="no-referrer"
-            draggable={false}
-            className="pointer-events-none absolute bottom-[2.5%] right-[3.5%] w-12 h-26 rotate-[35deg] object-contain sticker-cutout-shadow z-20 select-none"
-          />
+          {/* Larger Brass Skeleton Key at Bottom-Right Corner (Movable) */}
+          <DraggableScrap
+            id="hpDecorKeyR3"
+            defaultPos={{ x: 84, y: 74, rotation: 35 }}
+            pos={spread.itemPositions?.hpDecorKeyR3}
+            isEditMode={isEditMode}
+            alwaysDraggable
+            isSelected={isItemSelected('scrap', 'hpDecorKeyR3')}
+            hasAnySelection={hasAnySelection}
+            containerRef={pageRef}
+            onSelect={(id) => onSelectItem?.({ type: 'scrap', id })}
+            onMove={updateItemPos}
+            maxX={88}
+            maxY={80}
+            zIndexClass="z-20"
+            className="w-12 h-26 cursor-grab active:cursor-grabbing"
+          >
+            <img
+              src="/assets/stickers/hp_skeleton_key.png"
+              alt="Bottom skeleton key sticker"
+              referrerPolicy="no-referrer"
+              draggable={false}
+              className="w-full h-full object-contain sticker-cutout-shadow select-none"
+            />
+          </DraggableScrap>
         </>
       ) : (
         <>
@@ -5180,6 +5593,13 @@ export const RightPageFace: React.FC<RightPageFaceProps> = ({
               onUpdateSpread({
                 extraHiddenNotes: (spread.extraHiddenNotes || []).map((n) =>
                   n.id === hItem.id ? { ...n, label } : n
+                ),
+              })
+            }
+            onUpdateNote={(patch) =>
+              onUpdateSpread({
+                extraHiddenNotes: (spread.extraHiddenNotes || []).map((n) =>
+                  n.id === hItem.id ? { ...n, ...patch } : n
                 ),
               })
             }

@@ -295,7 +295,6 @@ export type PlayableModalKind =
   | 'hogwarts_map'
   | 'hogwarts_castle'
   | 'hogwarts_classwork'
-  | 'hogwarts_phoenix'
   | 'hogwarts_potions'
   | 'hogwarts_quidditch'
   | 'popup_cake'

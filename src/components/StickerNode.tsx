@@ -48,7 +48,7 @@ export const StickerNode: React.FC<StickerNodeProps> = ({
   } | null>(null);
   const didDragRef = useRef(false);
 
-  const canDrag = isEditMode || isClickable;
+  const canDrag = true;
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!canDrag) return;
@@ -105,12 +105,12 @@ export const StickerNode: React.FC<StickerNodeProps> = ({
     const dx = e.clientX - dragStartRef.current.clientX;
     const dy = e.clientY - dragStartRef.current.clientY;
     const nextX = Math.max(
-      -4,
-      Math.min(88, Math.round((dragStartRef.current.origX + (dx / Math.max(rect.width, 1)) * 100) * 10) / 10)
+      -6,
+      Math.min(92, Math.round((dragStartRef.current.origX + (dx / Math.max(rect.width, 1)) * 100) * 10) / 10)
     );
     const nextY = Math.max(
-      -4,
-      Math.min(88, Math.round((dragStartRef.current.origY + (dy / Math.max(rect.height, 1)) * 100) * 10) / 10)
+      -6,
+      Math.min(92, Math.round((dragStartRef.current.origY + (dy / Math.max(rect.height, 1)) * 100) * 10) / 10)
     );
 
     if (Math.abs(dx) > 5 || Math.abs(dy) > 5) {
@@ -158,7 +158,7 @@ export const StickerNode: React.FC<StickerNodeProps> = ({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
-      title={!isEditMode && clickHint ? clickHint : undefined}
+      title={!isEditMode && clickHint ? `${clickHint} · Drag to move` : 'Drag to move sticker'}
       style={{
         left: `${sticker.x}%`,
         top: `${sticker.y}%`,
@@ -167,14 +167,10 @@ export const StickerNode: React.FC<StickerNodeProps> = ({
       }}
       className={`group absolute select-none ${
         (isSelected && isEditMode) || dragOffset ? 'z-50' : 'z-30'
-      } ${
-        isEditMode
-          ? 'cursor-grab active:cursor-grabbing hover:z-40'
-          : isClickable
-            ? `cursor-grab active:cursor-grabbing hover:z-40 ${
-                dragOffset ? '' : 'hover:-translate-y-1 hover:scale-[1.06] transition-transform duration-150'
-              }`
-            : ''
+      } cursor-grab active:cursor-grabbing hover:z-40 ${
+        !isEditMode && isClickable && !dragOffset
+          ? 'hover:scale-[1.04] transition-transform duration-150'
+          : ''
       }`}
     >
       <div

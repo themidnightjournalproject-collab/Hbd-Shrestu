@@ -66,7 +66,6 @@ import {
   HarrySpellOverlay,
   HogwartsCastleModal,
   MaraudersMapModal,
-  PhoenixModal,
   PotionsBrewModal,
   QuidditchGameModal,
   TicketMachineModal,
@@ -94,6 +93,7 @@ function normalizeBook(candidate: ScrapbookBook): ScrapbookBook {
   const isOlderV23 = !candidate.version || candidate.version < 23;
   const isOlderV24 = !candidate.version || candidate.version < 24;
   const isOlderV25 = !candidate.version || candidate.version < 25;
+  const isOlderV26 = !candidate.version || candidate.version < 26;
 
   const recipientName =
     isOlderV5 && (!candidate.recipientName || candidate.recipientName === 'For Maya')
@@ -667,11 +667,20 @@ function normalizeBook(candidate: ScrapbookBook): ScrapbookBook {
         };
       })(),
       stickers:
-        isOlderV24 &&
-        (sp.id === 'spread-finale' ||
-          sp.id === 'spread-denim' ||
-          sp.id === 'spread-hogwarts') &&
-        fallback?.stickers
+        (isOlderV26 &&
+          (sp.id === 'spread-hogwarts' ||
+            sp.id === 'spread-basketball' ||
+            sp.id === 'spread-italian' ||
+            sp.id === 'spread-indian' ||
+            sp.id === 'spread-memories' ||
+            sp.id === 'spread-finale' ||
+            sp.id === 'spread-denim') &&
+          fallback?.stickers) ||
+        (isOlderV24 &&
+          (sp.id === 'spread-finale' ||
+            sp.id === 'spread-denim' ||
+            sp.id === 'spread-hogwarts') &&
+          fallback?.stickers)
           ? fallback.stickers
           : migratedStickersV23,
       filmStrip: sp.filmStrip
@@ -680,17 +689,41 @@ function normalizeBook(candidate: ScrapbookBook): ScrapbookBook {
       notes: upgradedNotes,
       itemPositions: (() => {
         let posMap = finalItemPositions;
-        if (isOlderV24 && sp.id === 'spread-hogwarts' && posMap) {
+        if ((isOlderV24 || isOlderV26) && sp.id === 'spread-hogwarts') {
           posMap = {
-            ...posMap,
-            ...(posMap.hpHarry ? { hpHarry: { ...posMap.hpHarry, y: Math.min(posMap.hpHarry.y, 62) } } : {}),
-            ...(posMap.hpTitle ? { hpTitle: { ...posMap.hpTitle, y: Math.min(posMap.hpTitle.y, 74) } } : {}),
+            ...(posMap || {}),
+            ...(isOlderV26
+              ? {
+                  hpMap: { x: 36.2, y: 52.8, rotation: 0 },
+                  hpTitle: { x: 62.7, y: 74, rotation: -2 },
+                  hpHarry: { x: 24, y: 56, rotation: 0 },
+                }
+              : {
+                  ...(posMap?.hpHarry
+                    ? { hpHarry: { ...posMap.hpHarry, y: Math.min(posMap.hpHarry.y, 58) } }
+                    : {}),
+                  ...(posMap?.hpTitle
+                    ? { hpTitle: { ...posMap.hpTitle, y: Math.min(posMap.hpTitle.y, 74) } }
+                    : {}),
+                }),
           };
         }
-        if (isOlderV25 && sp.id === 'spread-denim' && posMap?.jeanPocket) {
+        if (isOlderV26 && sp.id === 'spread-basketball') {
           posMap = {
-            ...posMap,
-            jeanPocket: { ...posMap.jeanPocket, x: Math.min(posMap.jeanPocket.x, 8), y: Math.min(posMap.jeanPocket.y, 10) },
+            ...(posMap || {}),
+            bballHoop: { x: 5.2, y: 46.7, rotation: 0 },
+          };
+        }
+        if ((isOlderV25 || isOlderV26) && sp.id === 'spread-denim') {
+          posMap = {
+            ...(posMap || {}),
+            jeanPocket: isOlderV26
+              ? { x: 3.1, y: 10, rotation: -0.5 }
+              : {
+                  ...(posMap?.jeanPocket || { x: 3.1, y: 10, rotation: -0.5 }),
+                  x: Math.min(posMap?.jeanPocket?.x ?? 3.1, 8),
+                  y: Math.min(posMap?.jeanPocket?.y ?? 10, 10),
+                },
           };
         }
         return posMap;
@@ -733,7 +766,7 @@ function normalizeBook(candidate: ScrapbookBook): ScrapbookBook {
   return {
     ...DEFAULT_SCRAPBOOK,
     ...candidate,
-    version: 25,
+    version: 26,
     recipientName,
     coverColor,
     coverPhoto: candidate.coverPhoto || '',
@@ -1780,30 +1813,6 @@ export default function App() {
       <ClassWorkModal
         isOpen={playableModal === 'hogwarts_classwork'}
         recipientName={book.recipientName}
-        onClose={() => setPlayableModal(null)}
-      />
-      <PhoenixModal
-        isOpen={playableModal === 'hogwarts_phoenix'}
-        recipientName={book.recipientName}
-        isEditMode={isEditMode}
-        customQuote={
-          (book.spreads.find((s) => s.theme === 'hogwarts') || activeSpread)?.customTexts
-            ?.phoenixQuote
-        }
-        customWish={
-          (book.spreads.find((s) => s.theme === 'hogwarts') || activeSpread)?.customTexts
-            ?.phoenixWish
-        }
-        onSaveTexts={(patch) => {
-          const target = book.spreads.find((s) => s.theme === 'hogwarts') || activeSpread;
-          if (!target) return;
-          updateSpread(target.id, {
-            customTexts: {
-              ...(target.customTexts || {}),
-              ...patch,
-            },
-          });
-        }}
         onClose={() => setPlayableModal(null)}
       />
       <PotionsBrewModal

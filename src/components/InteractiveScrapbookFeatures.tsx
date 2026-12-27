@@ -8,6 +8,7 @@ import {
   ChevronUp,
   Gift,
   Mail,
+  Pencil,
   Plus,
   StickyNote,
   Trash2,
@@ -30,7 +31,8 @@ import {
 } from '../types/scrapbook';
 import { ScrapbookVideoFrame } from './ScrapbookMedia';
 import { isMediaFile, isVideoSrc, processUploadedMedia } from '../utils/mediaStorage';
-import storybookPopupGardenImg from '../assets/images/storybook_popup_garden_1798351762476.jpg';
+
+const BUTTERFLY_POPUP_IMG = '/assets/aistudio/71RD_qvt5XL_8f561f79.webp';
 
 /* ================= 1. FOLDED PARCHMENT ACCEPTANCE ENVELOPE ================= */
 export const HogwartsAcceptanceCard: React.FC<{
@@ -916,16 +918,15 @@ export const PopupCakeScrapCard: React.FC<{
   return (
     <button
       type="button"
-      data-no-drag="true"
       onClick={(e) => {
         e.stopPropagation();
         const target = e.target as HTMLElement;
         if (target.closest('input')) return;
         onOpen?.();
       }}
-      className={`group relative w-56 p-3 pt-4 text-left scrap-shadow hover:-translate-y-1.5 hover:shadow-2xl transition-all duration-200 cursor-pointer select-none paper-fibers torn-paper-edge ${
+      className={`group relative w-56 p-3 pt-4 text-left scrap-shadow hover:-translate-y-1.5 hover:shadow-2xl transition-all duration-200 cursor-grab active:cursor-grabbing select-none paper-fibers torn-paper-edge ${
         isBouquet
-          ? 'bg-gradient-to-br from-[#e7ecfb] via-[#d9e0f5] to-[#cbcfe9] border border-[#5f71a8]'
+          ? 'bg-gradient-to-br from-[#fcf1f5] via-[#f5dce5] to-[#ecd0dd] border border-[#c786a0]'
           : 'bg-gradient-to-br from-[#ece6f8] via-[#dfd6f2] to-[#cfc2ea] border border-[#7259a6]'
       }`}
     >
@@ -949,15 +950,15 @@ export const PopupCakeScrapCard: React.FC<{
         <div
           className={`relative w-12 h-12 rounded-[3px] overflow-hidden shrink-0 group-hover:scale-105 transition-transform shadow-sm border flex items-center justify-center ${
             isBouquet
-              ? 'bg-[#e6ecfa] border-[#4e639e]'
+              ? 'bg-[#fae8ef] border-[#c4829c]'
               : 'bg-[#efe9f9] border-[#664b9c]'
           }`}
         >
           {isBouquet ? (
-            /* Illustrated Botanical Storybook Pop-Up Emblem */
+            /* 3D Butterfly & Rose Pop-Up Emblem */
             <img
-              src={storybookPopupGardenImg}
-              alt="Enchanted Botanical Storybook Pop-Up"
+              src={BUTTERFLY_POPUP_IMG}
+              alt="3D Butterfly and Floral Pop-Up Card"
               referrerPolicy="no-referrer"
               draggable={false}
               className="w-full h-full object-cover"
@@ -991,21 +992,22 @@ export const PopupCakeScrapCard: React.FC<{
         <div className="min-w-0 flex-1">
           <span
             className={`block font-mono-tabular text-[7.5px] uppercase tracking-[0.16em] ${
-              isBouquet ? 'text-[#233c73]' : 'text-[#4f367a]'
+              isBouquet ? 'text-[#7a3451]' : 'text-[#4f367a]'
             }`}
           >
-            {isBouquet ? 'Pop-Up Bouquet' : 'Pop-Up Cake Card'}
+            {isBouquet ? '3D Butterfly Pop-Up' : 'Pop-Up Cake Card'}
           </span>
           {isEditMode && onUpdateTitle ? (
             <input
               type="text"
+              data-no-drag="true"
               value={config.cardTitle}
               onChange={(e) => onUpdateTitle(e.target.value)}
               onClick={(e) => e.stopPropagation()}
               className="mt-0.5 w-full bg-white/90 border border-[#7c8cb8] px-1.5 py-0.5 font-display font-bold text-xs text-[#192240] focus:outline-none"
             />
           ) : (
-            <p className="font-display font-bold text-sm leading-tight mt-0.5 truncate text-[#18203d]">
+            <p className="font-display font-bold text-sm leading-tight mt-0.5 truncate text-[#2c192b]">
               {config.cardTitle}
             </p>
           )}
@@ -1014,10 +1016,10 @@ export const PopupCakeScrapCard: React.FC<{
 
       <p
         className={`relative mt-2 font-handwriting text-lg leading-none group-hover:underline ${
-          isBouquet ? 'text-[#233c73]' : 'text-[#4f367a]'
+          isBouquet ? 'text-[#7a3451]' : 'text-[#4f367a]'
         }`}
       >
-        {isBouquet ? 'Tap to Open Bouquet Card →' : 'Tap to Open Cake Card →'}
+        {isBouquet ? 'Tap to Open Pop-Up Card →' : 'Tap to Open Cake Card →'}
       </p>
     </button>
   );
@@ -1028,18 +1030,22 @@ export const HiddenNoteScrap: React.FC<{
   item: HiddenNoteItem;
   isEditMode?: boolean;
   onUpdateLabel?: (label: string) => void;
+  onUpdateNote?: (patch: { label?: string; secretTitle?: string; secretBody?: string }) => void;
   onOpen: () => void;
-}> = ({ item, isEditMode = false, onUpdateLabel, onOpen }) => {
+}> = ({ item, isEditMode = false, onUpdateLabel, onUpdateNote, onOpen }) => {
   const [opened, setOpened] = useState(false);
+  const [inlineEditing, setInlineEditing] = useState(false);
   const isPocket = item.variant === 'pocket';
   const isFlap = item.variant === 'flap';
+  const canInlineEdit = Boolean(onUpdateNote || onUpdateLabel);
+  const editingActive = canInlineEdit && (inlineEditing || isEditMode);
 
   const handleToggle = (e: React.MouseEvent) => {
     e.stopPropagation();
     const target = e.target as HTMLElement;
-    if (target.closest('input')) return;
-    if (isEditMode) {
-      onOpen();
+    if (target.closest('input, textarea, button[data-inline-action]')) return;
+    if (editingActive) {
+      if (!opened) setOpened(true);
       return;
     }
     if (!opened) {
@@ -1052,7 +1058,6 @@ export const HiddenNoteScrap: React.FC<{
   if (isPocket) {
     return (
       <div
-        data-no-drag="true"
         onClick={handleToggle}
         role="button"
         tabIndex={0}
@@ -1063,8 +1068,8 @@ export const HiddenNoteScrap: React.FC<{
             else onOpen();
           }
         }}
-        title={opened ? `Open note: ${item.label}` : `Pull card from pocket: ${item.label}`}
-        className="group relative w-44 h-[108px] cursor-pointer select-none transition-transform duration-200 hover:-translate-y-0.5 focus:outline-none"
+        title={opened ? `Open or edit note: ${item.label}` : `Pull card from pocket: ${item.label}`}
+        className="group relative w-44 h-[108px] cursor-grab active:cursor-grabbing select-none transition-transform duration-200 hover:-translate-y-0.5 focus:outline-none"
       >
         {/* Dark Back Wall of Pocket Sleeve */}
         <div
@@ -1074,21 +1079,52 @@ export const HiddenNoteScrap: React.FC<{
 
         {/* Actual Sliding Secret Card Inside Pocket */}
         <div
-          className={`absolute inset-x-2.5 h-[72px] rounded-t-[4px] bg-[#fcf9f2] border border-[#b4a7d1] p-2 shadow-md transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] z-10 flex flex-col justify-between ${
-            opened
-              ? '-translate-y-12 shadow-[0_10px_22px_rgba(16,18,44,0.32)]'
+          className={`absolute inset-x-2 h-[82px] rounded-t-[4px] bg-[#fcf9f2] border border-[#b4a7d1] p-2 shadow-md transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] z-10 flex flex-col justify-between ${
+            opened || editingActive
+              ? '-translate-y-14 shadow-[0_10px_22px_rgba(16,18,44,0.32)]'
               : 'translate-y-3 group-hover:-translate-y-2'
           }`}
         >
           <div className="flex items-center justify-between gap-1 border-b border-dashed border-[#c9bee3] pb-0.5">
-            <span className="font-mono-tabular text-[6.5px] uppercase tracking-[0.16em] text-[#4f367a] font-bold">
-              {opened ? 'Tap to read →' : 'Secret Card ↑'}
+            <span className="font-mono-tabular text-[6.5px] uppercase tracking-[0.12em] text-[#4f367a] font-bold">
+              {editingActive ? 'Editing Note' : opened ? 'Tap Full / Edit' : 'Secret Card ↑'}
             </span>
-            <ChevronUp className={`w-2.5 h-2.5 text-[#4f367a] transition-transform ${opened ? 'rotate-180' : ''}`} />
+            <div className="flex items-center gap-0.5">
+              {(opened || isEditMode) && onUpdateNote && (
+                <button
+                  type="button"
+                  data-no-drag="true"
+                  data-inline-action="true"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (!opened) setOpened(true);
+                    setInlineEditing((prev) => !prev);
+                  }}
+                  title={inlineEditing ? 'Finish editing note' : 'Edit note inline'}
+                  className="inline-flex items-center gap-0.5 px-1 py-0.5 bg-[#ece4f7] hover:bg-[#ded2f2] text-[#3a2661] font-mono-tabular text-[6px] uppercase rounded-[2px] cursor-pointer"
+                >
+                  {inlineEditing ? <Check className="w-2.5 h-2.5" /> : <Pencil className="w-2.5 h-2.5" />}
+                </button>
+              )}
+              <ChevronUp className={`w-2.5 h-2.5 text-[#4f367a] transition-transform ${opened ? 'rotate-180' : ''}`} />
+            </div>
           </div>
-          <p className="font-handwriting text-[13px] leading-tight text-[#251d3a] line-clamp-2">
-            {item.secretBody}
-          </p>
+          {editingActive && onUpdateNote ? (
+            <textarea
+              data-no-drag="true"
+              value={item.secretBody}
+              onChange={(e) => onUpdateNote({ secretBody: e.target.value })}
+              onClick={(e) => e.stopPropagation()}
+              onPointerDown={(e) => e.stopPropagation()}
+              rows={2}
+              aria-label={`Edit note inside ${item.label}`}
+              className="w-full flex-1 mt-0.5 bg-white border border-[#b5a5d4] px-1 py-0.5 font-handwriting text-[12px] leading-tight text-[#251d3a] resize-none focus:outline-none"
+            />
+          ) : (
+            <p className="font-handwriting text-[13px] leading-tight text-[#251d3a] line-clamp-2">
+              {item.secretBody}
+            </p>
+          )}
         </div>
 
         {/* Stitched Front Pocket Lip Wall with Thumb Notch */}
@@ -1104,12 +1140,17 @@ export const HiddenNoteScrap: React.FC<{
           <span className="relative block font-mono-tabular text-[7px] uppercase tracking-[0.16em] text-[#dbe4ff]">
             Secret Pocket
           </span>
-          {isEditMode && onUpdateLabel ? (
+          {editingActive && (onUpdateNote || onUpdateLabel) ? (
             <input
               type="text"
+              data-no-drag="true"
               value={item.label}
-              onChange={(e) => onUpdateLabel(e.target.value)}
+              onChange={(e) => {
+                if (onUpdateNote) onUpdateNote({ label: e.target.value });
+                else onUpdateLabel?.(e.target.value);
+              }}
               onClick={(e) => e.stopPropagation()}
+              onPointerDown={(e) => e.stopPropagation()}
               className="relative mt-0.5 w-full bg-white/95 border border-[#a5b4db] px-1 font-handwriting text-sm font-bold text-[#1d2647] focus:outline-none"
             />
           ) : (
@@ -1121,8 +1162,10 @@ export const HiddenNoteScrap: React.FC<{
                 <button
                   type="button"
                   data-no-drag="true"
+                  data-inline-action="true"
                   onClick={(e) => {
                     e.stopPropagation();
+                    setInlineEditing(false);
                     setOpened(false);
                   }}
                   className="shrink-0 px-1 py-0.5 bg-white/20 hover:bg-white/30 text-[6.5px] font-mono-tabular uppercase text-white rounded-[2px] cursor-pointer"
@@ -1140,7 +1183,6 @@ export const HiddenNoteScrap: React.FC<{
   /* REAL 3D SYMMETRICAL GATEFOLD ORIGAMI SHUTTERS (CLEAN HORIZONTAL SWING — ZERO OVERLAP) */
   return (
     <div
-      data-no-drag="true"
       onClick={handleToggle}
       role="button"
       tabIndex={0}
@@ -1151,8 +1193,8 @@ export const HiddenNoteScrap: React.FC<{
           else onOpen();
         }
       }}
-      title={opened ? `Read full note: ${item.label}` : `Unfold gatefold note: ${item.label}`}
-      className="group relative w-48 h-[116px] cursor-pointer select-none [perspective:860px] focus:outline-none"
+      title={opened ? `Edit or read full note: ${item.label}` : `Unfold gatefold note: ${item.label}`}
+      className="group relative w-48 h-[116px] cursor-grab active:cursor-grabbing select-none [perspective:860px] focus:outline-none"
     >
       {/* Inner Revealed Note Base */}
       <div
@@ -1167,33 +1209,78 @@ export const HiddenNoteScrap: React.FC<{
           className="pointer-events-none absolute inset-1 border border-dashed border-[#6a5699]/28"
         />
         <div className="relative flex items-center justify-between gap-1">
-          <span className="font-mono-tabular text-[6.5px] uppercase tracking-[0.16em] text-[#4f367a] font-bold">
-            {opened ? (isFlap ? 'Origami Open' : 'Note Unfolded') : 'Inside Note'}
+          <span className="font-mono-tabular text-[6.5px] uppercase tracking-[0.14em] text-[#4f367a] font-bold">
+            {editingActive ? 'Editing' : opened ? (isFlap ? 'Origami Open' : 'Note Unfolded') : 'Inside Note'}
           </span>
-          {opened && (
-            <button
-              type="button"
-              data-no-drag="true"
-              onClick={(e) => {
-                e.stopPropagation();
-                setOpened(false);
-              }}
-              className="px-1.5 py-0.5 bg-[#e6def5] hover:bg-[#d7cbed] text-[6.5px] font-mono-tabular uppercase text-[#37255e] rounded-[2px] cursor-pointer"
-            >
-              Close
-            </button>
-          )}
+          <div className="flex items-center gap-1">
+            {(opened || isEditMode) && onUpdateNote && (
+              <button
+                type="button"
+                data-no-drag="true"
+                data-inline-action="true"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (!opened) setOpened(true);
+                  setInlineEditing((prev) => !prev);
+                }}
+                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 bg-[#efe8fa] hover:bg-[#dfd4f5] text-[6.5px] font-mono-tabular uppercase text-[#37255e] rounded-[2px] cursor-pointer"
+              >
+                {inlineEditing ? (
+                  <>
+                    <Check className="w-2.5 h-2.5" />
+                    <span>Save</span>
+                  </>
+                ) : (
+                  <>
+                    <Pencil className="w-2.5 h-2.5" />
+                    <span>Edit</span>
+                  </>
+                )}
+              </button>
+            )}
+            {opened && (
+              <button
+                type="button"
+                data-no-drag="true"
+                data-inline-action="true"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setInlineEditing(false);
+                  setOpened(false);
+                }}
+                className="px-1.5 py-0.5 bg-[#e6def5] hover:bg-[#d7cbed] text-[6.5px] font-mono-tabular uppercase text-[#37255e] rounded-[2px] cursor-pointer"
+              >
+                Close
+              </button>
+            )}
+          </div>
         </div>
-        <p className="relative font-handwriting text-[13px] leading-[1.2] text-[#251e3d] line-clamp-3">
-          {item.secretBody}
-        </p>
+        {editingActive && onUpdateNote ? (
+          <textarea
+            data-no-drag="true"
+            value={item.secretBody}
+            onChange={(e) => onUpdateNote({ secretBody: e.target.value })}
+            onClick={(e) => e.stopPropagation()}
+            onPointerDown={(e) => e.stopPropagation()}
+            rows={2}
+            aria-label={`Edit note inside ${item.label}`}
+            className="relative w-full flex-1 bg-white border border-[#b5a5d4] px-1 py-0.5 font-handwriting text-[12px] leading-tight text-[#251e3d] resize-none focus:outline-none"
+          />
+        ) : (
+          <p className="relative font-handwriting text-[13px] leading-[1.2] text-[#251e3d] line-clamp-3">
+            {item.secretBody}
+          </p>
+        )}
         <div className="relative flex items-center justify-between gap-1 pt-0.5 border-t border-dashed border-[#c7b7e3]/70">
-          {isEditMode && onUpdateLabel ? (
+          {editingActive && (onUpdateNote || onUpdateLabel) ? (
             <input
               type="text"
               data-no-drag="true"
               value={item.label}
-              onChange={(e) => onUpdateLabel(e.target.value)}
+              onChange={(e) => {
+                if (onUpdateNote) onUpdateNote({ label: e.target.value });
+                else onUpdateLabel?.(e.target.value);
+              }}
               onClick={(e) => e.stopPropagation()}
               onPointerDown={(e) => e.stopPropagation()}
               className="w-full bg-white border border-[#b5a5d4] px-1 font-handwriting text-xs font-bold text-[#271f3d] focus:outline-none"
@@ -1203,9 +1290,18 @@ export const HiddenNoteScrap: React.FC<{
               <span className="font-handwriting text-[12.5px] font-bold text-[#3f3069] truncate">
                 {item.label}
               </span>
-              <span className="font-mono-tabular text-[6.5px] uppercase tracking-wider text-[#233c73] underline shrink-0">
-                Full →
-              </span>
+              <button
+                type="button"
+                data-no-drag="true"
+                data-inline-action="true"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onOpen();
+                }}
+                className="font-mono-tabular text-[6.5px] uppercase tracking-wider text-[#233c73] underline shrink-0 cursor-pointer"
+              >
+                Full / Edit →
+              </button>
             </>
           )}
         </div>
@@ -1215,11 +1311,11 @@ export const HiddenNoteScrap: React.FC<{
       <div
         style={{
           transformOrigin: 'left center',
-          transform: opened ? 'rotateY(-158deg)' : 'rotateY(0deg)',
+          transform: opened || editingActive ? 'rotateY(-158deg)' : 'rotateY(0deg)',
           transformStyle: 'preserve-3d',
         }}
         className={`pointer-events-none absolute top-0 bottom-0 left-0 w-1/2 z-20 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          !opened ? 'group-hover:[transform:rotateY(-14deg)]' : ''
+          !opened && !editingActive ? 'group-hover:[transform:rotateY(-14deg)]' : ''
         }`}
       >
         <div
@@ -1256,11 +1352,11 @@ export const HiddenNoteScrap: React.FC<{
       <div
         style={{
           transformOrigin: 'right center',
-          transform: opened ? 'rotateY(158deg)' : 'rotateY(0deg)',
+          transform: opened || editingActive ? 'rotateY(158deg)' : 'rotateY(0deg)',
           transformStyle: 'preserve-3d',
         }}
         className={`pointer-events-none absolute top-0 bottom-0 right-0 w-1/2 z-20 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          !opened ? 'group-hover:[transform:rotateY(14deg)]' : ''
+          !opened && !editingActive ? 'group-hover:[transform:rotateY(14deg)]' : ''
         }`}
       >
         <div
@@ -1294,7 +1390,7 @@ export const HiddenNoteScrap: React.FC<{
       </div>
 
       {/* Centered Front Title Ribbon + Wax Seal (Fades Cleanly When Unfolded) */}
-      {!opened && (
+      {!opened && !editingActive && (
         <div className="pointer-events-none absolute inset-x-3 top-1/2 -translate-y-1/2 z-30 flex items-center justify-between gap-1.5 bg-[#fcfaf5]/95 border border-[#8e78bf] px-2 py-1 rounded-[3px] shadow-sm">
           <span className="font-handwriting text-[14px] font-bold text-[#251d3d] truncate">
             {item.label}
@@ -1335,6 +1431,7 @@ export interface KeepsakePocketProps {
   onPullOutItem?: (key: string) => void;
   onTuckBackItem?: (key: string) => void;
   onTuckAllItems?: () => void;
+  onUpdateSlotNote?: (key: string, patch: { title?: string; body?: string }) => void;
 }
 
 const GIFT_IDEAS = [
@@ -1371,9 +1468,11 @@ export const LayeredKeepsakePocket: React.FC<KeepsakePocketProps> = ({
   onPullOutItem,
   onTuckBackItem,
   onTuckAllItems,
+  onUpdateSlotNote,
 }) => {
   const [hoveredItem, setHoveredItem] = useState<string | null>(null);
   const [shelfPage, setShelfPage] = useState(0);
+  const [editingSlotKey, setEditingSlotKey] = useState<string | null>(null);
   const [dragState, setDragState] = useState<{
     key: string;
     startY: number;
@@ -1654,15 +1753,69 @@ export const LayeredKeepsakePocket: React.FC<KeepsakePocketProps> = ({
               <p className="font-mono-tabular text-[7.5px] uppercase tracking-[0.16em] text-[#4f367a] font-bold">
                 Pulled From Pocket · {activePulledSlot.badge}
               </p>
-              <p className="font-display font-bold text-sm text-[#18203d] leading-tight truncate">
-                {activePulledSlot.title}
-              </p>
-              {activePulledSlot.snippet && (
-                <p className="font-handwriting text-sm text-[#323d63] leading-tight line-clamp-2 mt-0.5">
-                  {activePulledSlot.snippet}
-                </p>
+              {(isEditMode || editingSlotKey === activePulledSlot.key) &&
+              activePulledSlot.kind !== 'photo' &&
+              onUpdateSlotNote ? (
+                <div className="mt-0.5 space-y-1">
+                  <input
+                    type="text"
+                    data-no-drag="true"
+                    value={activePulledSlot.title}
+                    onChange={(e) =>
+                      onUpdateSlotNote(activePulledSlot.key, { title: e.target.value })
+                    }
+                    onClick={(e) => e.stopPropagation()}
+                    className="w-full bg-white border border-[#9d8bc4] px-1.5 py-0.5 font-display font-bold text-xs text-[#18203d] focus:outline-none"
+                  />
+                  <textarea
+                    data-no-drag="true"
+                    value={activePulledSlot.snippet}
+                    onChange={(e) =>
+                      onUpdateSlotNote(activePulledSlot.key, { body: e.target.value })
+                    }
+                    onClick={(e) => e.stopPropagation()}
+                    rows={2}
+                    className="w-full bg-white border border-[#9d8bc4] px-1.5 py-0.5 font-handwriting text-sm leading-tight text-[#323d63] resize-none focus:outline-none"
+                  />
+                </div>
+              ) : (
+                <>
+                  <p className="font-display font-bold text-sm text-[#18203d] leading-tight truncate">
+                    {activePulledSlot.title}
+                  </p>
+                  {activePulledSlot.snippet && (
+                    <p className="font-handwriting text-sm text-[#323d63] leading-tight line-clamp-2 mt-0.5">
+                      {activePulledSlot.snippet}
+                    </p>
+                  )}
+                </>
               )}
-              <div className="flex items-center gap-1.5 mt-1.5">
+              <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
+                {activePulledSlot.kind !== 'photo' && onUpdateSlotNote && (
+                  <button
+                    type="button"
+                    data-no-drag="true"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setEditingSlotKey((curr) =>
+                        curr === activePulledSlot.key ? null : activePulledSlot.key
+                      );
+                    }}
+                    className="inline-flex items-center gap-0.5 px-2 py-0.5 bg-[#f2ecfa] hover:bg-[#e5dbf7] border border-[#9682ba] text-[#2e204f] font-mono-tabular text-[7.5px] uppercase tracking-wider cursor-pointer rounded-[2px]"
+                  >
+                    {editingSlotKey === activePulledSlot.key ? (
+                      <>
+                        <Check className="w-2.5 h-2.5" />
+                        <span>Done</span>
+                      </>
+                    ) : (
+                      <>
+                        <Pencil className="w-2.5 h-2.5" />
+                        <span>Edit</span>
+                      </>
+                    )}
+                  </button>
+                )}
                 <button
                   type="button"
                   data-no-drag="true"
@@ -1679,6 +1832,7 @@ export const LayeredKeepsakePocket: React.FC<KeepsakePocketProps> = ({
                   data-no-drag="true"
                   onClick={(e) => {
                     e.stopPropagation();
+                    setEditingSlotKey(null);
                     onTuckBackItem?.(activePulledSlot.key);
                   }}
                   className="inline-flex items-center gap-0.5 px-2 py-0.5 bg-[#ede8f6] hover:bg-[#dfd6f0] border border-[#9682ba] text-[#2e204f] font-mono-tabular text-[7.5px] uppercase tracking-wider cursor-pointer rounded-[2px]"

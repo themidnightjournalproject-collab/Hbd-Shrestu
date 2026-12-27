@@ -3,7 +3,6 @@ import {
   BookOpen,
   Check,
   Cog,
-  Flame,
   FlaskConical,
   Pencil,
   RotateCcw,
@@ -17,7 +16,6 @@ import {
   HogwartsInteriorRoomId,
 } from './AnimatedHogwartsInterior';
 import maraudersMapImg from '../assets/images/marauders_medieval_map_1796962302232.jpg';
-import fawkesPhoenixImg from '../assets/images/fawkes_phoenix_painting_1796963251323.jpg';
 import quidditchPitchImg from '../assets/images/quidditch_twilight_pitch_1797741289423.jpg';
 
 function playTicketMechanicalSound() {
@@ -2064,470 +2062,7 @@ export const HarrySpellOverlay: React.FC<HarrySpellOverlayProps> = ({
 };
 
 /* ============================================================================
-   7. DUMBLEDORE'S OFFICE — FAWKES THE PHOENIX EMERGES MODAL
-============================================================================ */
-interface PhoenixModalProps {
-  isOpen: boolean;
-  recipientName: string;
-  isEditMode?: boolean;
-  customQuote?: string;
-  customWish?: string;
-  onSaveTexts?: (patch: { phoenixQuote?: string; phoenixWish?: string }) => void;
-  onClose: () => void;
-}
-
-function playPhoenixSongChime() {
-  try {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
-    const ctx = new AudioCtx();
-    const now = ctx.currentTime;
-    [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(freq, now + idx * 0.14);
-      gain.gain.setValueAtTime(0.06, now + idx * 0.14);
-      gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.65);
-      osc.connect(gain).connect(ctx.destination);
-      osc.start(now + idx * 0.14);
-      osc.stop(now + idx * 0.14 + 0.7);
-    });
-    window.setTimeout(() => ctx.close().catch(() => {}), 1400);
-  } catch {
-    // Ignore autoplay errors
-  }
-}
-
-interface PhoenixEmber {
-  id: number;
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  r: number;
-  alpha: number;
-  color: string;
-}
-
-interface PhoenixFlightSample {
-  x: number;
-  y: number;
-  angleDeg: number;
-  scale: number;
-  wingPhase: number;
-  perchBlend: number;
-  facingLeft: boolean;
-}
-
-function samplePhoenixFlight(elapsedMs: number): PhoenixFlightSample {
-  const flightDuration = 3400;
-  if (elapsedMs < 260) {
-    return {
-      x: -46,
-      y: 72,
-      angleDeg: 10,
-      scale: 0.45,
-      wingPhase: elapsedMs * 0.018,
-      perchBlend: 0,
-      facingLeft: false,
-    };
-  }
-
-  const rawT = Math.min(1, (elapsedMs - 260) / flightDuration);
-
-  if (rawT >= 1) {
-    const idleSec = (elapsedMs - 260 - flightDuration) / 1000;
-    return {
-      x: 240,
-      y: 170 + Math.sin(idleSec * 2.4) * 1.8,
-      angleDeg: Math.sin(idleSec * 1.4) * 2.2,
-      scale: 1.0,
-      wingPhase: idleSec * 3.1,
-      perchBlend: 1,
-      facingLeft: false,
-    };
-  }
-
-  // Smooth S-curve + soaring figure-eight around Dumbledore's Office into perch
-  const p = rawT;
-  const ease = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
-
-  let x: number;
-  let y: number;
-  if (p < 0.38) {
-    // Sweep in from upper-left window across to lower-right
-    const u = p / 0.38;
-    const ue = 1 - Math.pow(1 - u, 2.1);
-    x = -38 + ue * 412;
-    y = 74 + Math.sin(u * Math.PI) * 74 - u * 16;
-  } else if (p < 0.72) {
-    // Bank upward across the arched starlit window
-    const u = (p - 0.38) / 0.34;
-    const ue = 0.5 - Math.cos(u * Math.PI) / 2;
-    x = 374 - ue * 256;
-    y = 132 - Math.sin(u * Math.PI) * 84 - u * 18;
-  } else {
-    // Graceful descent flare onto the golden brass perch at (240, 170)
-    const u = (p - 0.72) / 0.28;
-    const ue = 1 - Math.pow(1 - u, 3);
-    x = 118 + ue * 122;
-    y = 114 - Math.sin(u * Math.PI) * 28 + ue * 56;
-  }
-
-  const facingLeft = p >= 0.38 && p < 0.72;
-  const wingBoost = p > 0.72 ? (1 - (p - 0.72) / 0.28) * 0.8 + 0.2 : 1;
-  const angleDeg = facingLeft
-    ? -10 + Math.sin(p * Math.PI * 5) * 6
-    : p > 0.76
-      ? (1 - (p - 0.76) / 0.24) * 14
-      : 12 - Math.sin(p * Math.PI * 4) * 7;
-
-  const perchBlend = p > 0.82 ? (p - 0.82) / 0.18 : 0;
-
-  return {
-    x,
-    y,
-    angleDeg,
-    scale: 0.62 + ease * 0.38,
-    wingPhase: (elapsedMs / 1000) * (12.5 * wingBoost + 2.4),
-    perchBlend,
-    facingLeft,
-  };
-}
-
-export const PhoenixModal: React.FC<PhoenixModalProps> = ({
-  isOpen,
-  recipientName,
-  isEditMode = false,
-  customQuote,
-  customWish,
-  onSaveTexts,
-  onClose,
-}) => {
-  const [burstSeed, setBurstSeed] = useState(0);
-  const [flightPhase, setFlightPhase] = useState<'office' | 'soaring' | 'perched'>('office');
-  const [frameState, setFrameState] = useState<{
-    bird: PhoenixFlightSample;
-    embers: PhoenixEmber[];
-    clockSec: number;
-  }>(() => ({
-    bird: samplePhoenixFlight(0),
-    embers: [],
-    clockSec: 0,
-  }));
-
-  const embersRef = useRef<PhoenixEmber[]>([]);
-  const emberIdRef = useRef(1);
-  const lastSpawnRef = useRef(0);
-
-  const cleanName = recipientName.replace(/^For\s+/i, '').trim() || 'Shreshtha';
-  const quoteText =
-    customQuote ??
-    `It is our choices, ${cleanName}, that show what we truly are—and choosing golden afternoons with you is pure magic.`;
-  const wishText = customWish ?? 'May your 16th year soar brighter than phoenix song!';
-
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
-    embersRef.current = [];
-    lastSpawnRef.current = 0;
-
-    if (prefersReduced) {
-      setFlightPhase('perched');
-      setFrameState({
-        bird: samplePhoenixFlight(5000),
-        embers: [],
-        clockSec: 4,
-      });
-      playPhoenixSongChime();
-      return;
-    }
-
-    setFlightPhase('office');
-    let soundPlayed = false;
-    let currentPhase: 'office' | 'soaring' | 'perched' = 'office';
-    const startMs = performance.now();
-    let prevMs = startMs;
-    let rafId = 0;
-
-    const tick = (nowMs: number) => {
-      const elapsed = nowMs - startMs;
-      const dt = Math.min(0.05, (nowMs - prevMs) / 1000);
-      prevMs = nowMs;
-
-      const bird = samplePhoenixFlight(elapsed);
-
-      if (elapsed >= 260 && !soundPlayed) {
-        soundPlayed = true;
-        playPhoenixSongChime();
-      }
-
-      const nextPhase: 'office' | 'soaring' | 'perched' =
-        elapsed < 260 ? 'office' : elapsed < 3660 ? 'soaring' : 'perched';
-      if (nextPhase !== currentPhase) {
-        currentPhase = nextPhase;
-        setFlightPhase(nextPhase);
-      }
-
-      // Spawn golden-crimson ember sparkles from wings and tail
-      const spawnInterval = nextPhase === 'soaring' ? 38 : 135;
-      if (elapsed >= 260 && nowMs - lastSpawnRef.current >= spawnInterval) {
-        lastSpawnRef.current = nowMs;
-        const count = nextPhase === 'soaring' ? 2 : 1;
-        const colors = ['#ffe594', '#ffab38', '#ff6438', '#ffd266'];
-        for (let i = 0; i < count; i += 1) {
-          embersRef.current.push({
-            id: emberIdRef.current++,
-            x: bird.x + (Math.random() - 0.5) * 26,
-            y: bird.y + (Math.random() - 0.5) * 18,
-            vx: (bird.facingLeft ? 22 : -22) * (0.4 + Math.random()) + (Math.random() - 0.5) * 18,
-            vy: -14 - Math.random() * 24,
-            r: 1.5 + Math.random() * 2.5,
-            alpha: 0.95,
-            color: colors[Math.floor(Math.random() * colors.length)],
-          });
-        }
-        if (embersRef.current.length > 42) {
-          embersRef.current = embersRef.current.slice(-42);
-        }
-      }
-
-      embersRef.current = embersRef.current
-        .map((em) => ({
-          ...em,
-          x: em.x + em.vx * dt,
-          y: em.y + em.vy * dt,
-          alpha: em.alpha - dt * (nextPhase === 'soaring' ? 0.85 : 0.65),
-        }))
-        .filter((em) => em.alpha > 0.04);
-
-      setFrameState({
-        bird,
-        embers: embersRef.current,
-        clockSec: elapsed / 1000,
-      });
-
-      rafId = window.requestAnimationFrame(tick);
-    };
-
-    rafId = window.requestAnimationFrame(tick);
-    return () => window.cancelAnimationFrame(rafId);
-  }, [isOpen, burstSeed]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKey, true);
-    return () => window.removeEventListener('keydown', handleKey, true);
-  }, [isOpen, onClose]);
-
-  if (!isOpen) return null;
-
-  const { bird, embers, clockSec } = frameState;
-  const flap = Math.sin(bird.wingPhase);
-  const flapAlt = Math.cos(bird.wingPhase);
-  const wingSpread = 1 - bird.perchBlend * 0.62;
-  const nearWingLift = flap * 44 * wingSpread;
-  const farWingLift = -flap * 34 * wingSpread + 6;
-  const tailWaveA = Math.sin(clockSec * 5.2) * 14;
-  const tailWaveB = Math.cos(clockSec * 4.4) * 11;
-
-  return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Fawkes the Phoenix flying in Dumbledore's Office"
-      onClick={onClose}
-      className="no-print fixed inset-0 z-[85] flex items-center justify-center bg-[#140e1d]/86 backdrop-blur-sm p-4 overflow-hidden"
-    >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-xl paper-burnt-parchment-hp border-2 border-[#a88246] shadow-[0_24px_56px_rgba(12,6,20,0.72)] rounded-[4px] overflow-hidden"
-      >
-        <div className="h-2 w-full bg-gradient-to-r from-[#572038] via-[#d49639] to-[#342a63]" />
-
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close Phoenix modal"
-          className="absolute top-3.5 right-3.5 p-1.5 text-[#3e2b20] hover:bg-[#e5d5b7] rounded-xs transition-colors z-30 cursor-pointer"
-        >
-          <X className="w-4 h-4" />
-        </button>
-
-        <div className="p-5 sm:p-7 text-[#291d16]">
-          <div className="flex items-center justify-center gap-3 border-b border-dashed border-[#a6885c] pb-3 mb-4 pr-6">
-            <img
-              src="/assets/stickers/hp_dumbledores_office.png"
-              alt="Dumbledore's Office parchment plaque"
-              referrerPolicy="no-referrer"
-              className="w-20 h-16 object-contain sticker-cutout-shadow shrink-0 -rotate-2"
-            />
-            <div className="text-left">
-              <p className="font-mono-tabular text-[10px] uppercase tracking-[0.2em] text-[#6b4829]">
-                Dumbledore’s Office · Order of the Phoenix
-              </p>
-              <h2 className="font-display font-bold text-2xl text-[#2d1c3d] mt-0.5">
-                {flightPhase === 'office'
-                  ? 'Golden Embers Swirl Inside…'
-                  : flightPhase === 'soaring'
-                    ? 'Fawkes Soars Across the Study!'
-                    : 'Fawkes Perched on the Golden Stand'}
-              </h2>
-            </div>
-          </div>
-
-          {/* Painted Dumbledore's Study + Articulated Flying Phoenix */}
-          <div
-            onClick={() => setBurstSeed((b) => b + 1)}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                setBurstSeed((b) => b + 1);
-              }
-            }}
-            title="Click to make Fawkes fly around the study again!"
-            className="relative mx-auto w-full h-72 sm:h-80 border-2 border-[#8c6b3a] bg-[#18121f] overflow-hidden shadow-xl cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f2c86b] rounded-[2px]"
-          >
-            <img
-              src={fawkesPhoenixImg}
-              alt="Dumbledore's Study Painting"
-              referrerPolicy="no-referrer"
-              draggable={false}
-              className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-85"
-            />
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#140c1f]/90 via-[#2a1830]/25 to-[#120b21]/55"
-            />
-
-            {/* Golden Brass Perch Stand */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute left-[49%] bottom-2 -translate-x-1/2 flex flex-col items-center opacity-90"
-            >
-              <span className="w-20 h-1.5 rounded-full bg-gradient-to-r from-[#8f6420] via-[#ffe28a] to-[#8f6420] shadow-md" />
-              <span className="w-1.5 h-16 bg-gradient-to-b from-[#d9a845] to-[#6b4814]" />
-              <span className="w-12 h-2 rounded-t-full bg-gradient-to-r from-[#754f16] via-[#d9a845] to-[#754f16]" />
-            </div>
-
-            {/* Golden-Crimson Ember Trail */}
-            {embers.map((em) => (
-              <span
-                key={em.id}
-                aria-hidden="true"
-                style={{
-                  left: `${(em.x / 480) * 100}%`,
-                  top: `${(em.y / 260) * 100}%`,
-                  width: `${em.r * 2.2}px`,
-                  height: `${em.r * 2.2}px`,
-                  opacity: em.alpha,
-                  backgroundColor: em.color,
-                  boxShadow: `0 0 8px ${em.color}`,
-                }}
-                className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full z-10"
-              />
-            ))}
-
-            {flightPhase !== 'office' && (
-              <div
-                style={{
-                  left: `${(bird.x / 480) * 100}%`,
-                  top: `${(bird.y / 260) * 100}%`,
-                  transform: `translate(-50%, -50%) scaleX(${bird.facingLeft ? -1 : 1}) rotate(${bird.angleDeg}deg) scale(${0.96 + Math.abs(flap) * 0.08 * wingSpread})`,
-                }}
-                className="pointer-events-none absolute z-20 transition-transform duration-75"
-              >
-                <span
-                  aria-hidden="true"
-                  style={{ opacity: 0.35 + Math.abs(flap) * 0.4 }}
-                  className="absolute -inset-2 rounded-full bg-radial from-[#ffba42] via-[#ff6230]/40 to-transparent blur-md"
-                />
-                <img
-                  src="/assets/stickers/hp_phoenix_sticker.png"
-                  alt="Fawkes the Phoenix"
-                  referrerPolicy="no-referrer"
-                  draggable={false}
-                  className="relative w-28 h-28 object-contain drop-shadow-[0_0_24px_rgba(255,174,66,0.8)]"
-                />
-              </div>
-            )}
-
-            {/* Compact Badge Status */}
-            <div className="pointer-events-none absolute bottom-2.5 inset-x-3 flex items-center justify-between text-[10px] font-mono-tabular uppercase tracking-[0.14em] text-[#ffe8ad]">
-              <span className="px-2 py-0.5 bg-[#1b1224]/75 border border-[#a88246]/55">
-                {flightPhase === 'office'
-                  ? 'Archway Glowing…'
-                  : flightPhase === 'soaring'
-                    ? '✦ Flying Across the Study'
-                    : '✦ Perched · Tap to Fly Again'}
-              </span>
-            </div>
-          </div>
-
-          <div className="mt-4 bg-[#f8eed9]/92 border border-[#b59767] p-4 text-center paper-fibers">
-            {isEditMode && onSaveTexts ? (
-              <div className="space-y-2">
-                <textarea
-                  value={quoteText}
-                  onChange={(e) => onSaveTexts({ phoenixQuote: e.target.value })}
-                  rows={2}
-                  className="w-full bg-[#fffdf7] border border-[#b59767] px-2.5 py-1.5 font-display italic text-sm text-[#664526] focus:outline-none"
-                />
-                <input
-                  type="text"
-                  value={wishText}
-                  onChange={(e) => onSaveTexts({ phoenixWish: e.target.value })}
-                  className="w-full bg-[#fffdf7] border border-[#b59767] px-2.5 py-1 font-handwriting text-xl text-center text-[#36244f] focus:outline-none"
-                />
-              </div>
-            ) : (
-              <>
-                <p className="font-display italic text-sm text-[#664526]">“{quoteText}”</p>
-                <p className="font-handwriting text-xl text-[#36244f] mt-1">{wishText}</p>
-              </>
-            )}
-          </div>
-
-          <div className="mt-4 flex items-center justify-center gap-3">
-            <button
-              type="button"
-              onClick={() => setBurstSeed((b) => b + 1)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#6e2a3e] hover:bg-[#571f30] text-[#fff4de] text-xs font-semibold cursor-pointer transition-colors"
-            >
-              <Flame className="w-3.5 h-3.5 text-[#ffd075]" />
-              <span>Fly Around Study Again</span>
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 bg-[#2e3554] hover:bg-[#222842] text-[#f5efe2] text-xs font-semibold cursor-pointer transition-colors"
-            >
-              Return to Office
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
-
-/* ============================================================================
-   8. HOGWARTS POTIONS BREWING CAULDRON MINI-GAME (DRAG & DROP + RECIPES)
+   7. HOGWARTS POTIONS BREWING CAULDRON MINI-GAME (DRAG & DROP + RECIPES)
 ============================================================================ */
 interface PotionsBrewModalProps {
   isOpen: boolean;
@@ -2899,14 +2434,18 @@ const IngredientVialArt: React.FC<{ ingredient: PotionIngredient; className?: st
   </div>
 );
 
-const BrewedBottleVisual: React.FC<{ brewed: BrewedResult }> = ({ brewed }) => (
-  <div className="relative flex items-center justify-center w-36 h-40 mx-auto">
+const BrewedBottleVisual: React.FC<{ brewed: BrewedResult; filling?: boolean }> = ({
+  brewed,
+  filling = false,
+}) => (
+  <div className="relative flex flex-col items-center justify-center w-40 h-44 mx-auto">
+    {/* Enchanted Radiance Halo matching brewed potion tint */}
     <div
       aria-hidden="true"
       style={{
-        background: `radial-gradient(circle, ${brewed.vialTint}88 0%, ${brewed.secondaryTint}33 52%, transparent 74%)`,
+        background: `radial-gradient(circle, ${brewed.vialTint}95 0%, ${brewed.secondaryTint}44 52%, transparent 74%)`,
       }}
-      className="pointer-events-none absolute inset-0 rounded-full blur-md animate-pulse"
+      className="pointer-events-none absolute inset-1 rounded-full blur-md animate-pulse"
     />
 
     {/* Unique Potion Animation Particles */}
@@ -2916,7 +2455,7 @@ const BrewedBottleVisual: React.FC<{ brewed: BrewedResult }> = ({ brewed }) => (
           <span
             key={idx}
             style={{
-              left: `${18 + idx * 16}%`,
+              left: `${16 + idx * 17}%`,
               top: `${16 + ((idx * 23) % 58)}%`,
               animationDelay: `${idx * 0.28}s`,
             }}
@@ -2996,26 +2535,95 @@ const BrewedBottleVisual: React.FC<{ brewed: BrewedResult }> = ({ brewed }) => (
       </div>
     )}
 
+    {/* Translucent Glass Crystal Potion Bottle Filled with Color-Matched Elixir */}
     <div className="relative z-10 flex flex-col items-center">
+      {/* Cork Stopper */}
+      <div className="w-6 h-3.5 rounded-t-[4px] bg-gradient-to-b from-[#d4a570] to-[#9b6b3b] border border-[#6b4622] shadow-xs" />
+      {/* Glass Neck & Flared Rim */}
+      <div className="w-10 h-2.5 rounded-full bg-[#f8f5ff]/75 border-2 border-[#b9b2d8] -mt-0.5 z-10 shadow-xs" />
+      <div className="w-6 h-3 bg-[#e9e3f7]/45 border-x-2 border-[#b9b2d8]/90 relative overflow-hidden">
+        {filling && (
+          <span
+            style={{
+              background: `linear-gradient(to bottom, ${brewed.secondaryTint}, ${brewed.vialTint})`,
+            }}
+            className="absolute inset-x-1 inset-y-0 rounded-full animate-pulse"
+          />
+        )}
+      </div>
+
+      {/* Main Round Crystal Vial Belly */}
       <div
         style={{
-          boxShadow: `0 0 28px ${brewed.vialTint}aa`,
+          boxShadow: `0 10px 26px ${brewed.vialTint}85, inset 0 2px 10px rgba(255,255,255,0.65)`,
         }}
-        className="w-24 h-24 rounded-full overflow-hidden border-2 border-white/80 bg-[#1a2042] flex items-center justify-center p-2"
+        className="relative -mt-0.5 w-24 h-24 rounded-full border-2 border-white/85 bg-[#1b182c]/65 overflow-hidden backdrop-blur-[2px]"
       >
-        <img
-          src="/assets/stickers/hp_cauldron_sticker.png"
-          alt={brewed.title}
-          referrerPolicy="no-referrer"
-          className="w-full h-full object-contain sticker-cutout-shadow"
+        {/* Rising Luminous Potion Liquid */}
+        <div
+          style={{
+            height: '82%',
+            background: `linear-gradient(175deg, ${brewed.secondaryTint} 0%, ${brewed.vialTint} 58%, ${brewed.vialTint}dd 100%)`,
+            boxShadow: `inset 0 6px 12px rgba(255,255,255,0.45)`,
+          }}
+          className={`absolute inset-x-0 bottom-0 transition-all duration-700 ${
+            filling ? 'animate-bottle-liquid-fill' : ''
+          }`}
+        >
+          {/* Meniscus Surface Shimmer */}
+          <div
+            style={{ backgroundColor: brewed.secondaryTint }}
+            className="h-2 w-full opacity-90 blur-[0.5px]"
+          />
+          {/* Rising Effervescent Bubbles Inside Bottle */}
+          {[0, 1, 2, 3].map((bIdx) => (
+            <span
+              key={bIdx}
+              style={{
+                left: `${18 + bIdx * 20}%`,
+                bottom: `${12 + (bIdx % 2) * 16}%`,
+                backgroundColor: bIdx % 2 === 0 ? '#ffffff' : brewed.secondaryTint,
+                animationDelay: `${bIdx * 0.35}s`,
+              }}
+              className="absolute w-2 h-2 rounded-full opacity-80 animate-cauldron-bubble"
+            />
+          ))}
+        </div>
+
+        {/* Specular Glass Reflections */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute top-2.5 left-3 w-3.5 h-11 rounded-full bg-white/45 -rotate-18 blur-[0.5px]"
         />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-3 right-3.5 w-2 h-5 rounded-full bg-white/30 rotate-18"
+        />
+        {/* Paper Bottle Belly Label */}
+        <div className="absolute inset-x-3 bottom-3 bg-[#faf4e6]/95 border border-[#8e9ec7] py-0.5 text-center shadow-xs">
+          <span className="font-mono-tabular text-[8px] font-bold tracking-wider text-[#1e2d5c] block leading-tight">
+            N° 16 ELIXIR
+          </span>
+        </div>
       </div>
-      <span className="mt-1.5 px-2.5 py-0.5 bg-[#f6f4fb] border border-[#8e9ec7] font-mono-tabular text-[9px] font-bold tracking-wider text-[#1e2d5c] rounded-[2px]">
-        N° 16 ELIXIR
-      </span>
     </div>
   </div>
 );
+
+function buildCauldronLiquidGradient(ingredients: PotionIngredient[], defaultGlow: string): string {
+  if (ingredients.length === 0) {
+    return `radial-gradient(ellipse at center, #6ec47e66 0%, #2b354f99 72%, #181426 100%)`;
+  }
+  if (ingredients.length === 1) {
+    const ing = ingredients[0];
+    return `radial-gradient(ellipse at center, ${ing.glowColor}ee 0%, ${ing.color}cc 55%, #181426 100%)`;
+  }
+  const stops = ingredients.map((ing, idx) => {
+    const pct = Math.round((idx / Math.max(1, ingredients.length - 1)) * 100);
+    return `${ing.color} ${pct}%`;
+  });
+  return `linear-gradient(125deg, ${stops.join(', ')}), radial-gradient(circle, ${defaultGlow}bb 0%, transparent 72%)`;
+}
 
 interface ActiveIngredientDrag {
   ingredient: PotionIngredient;
@@ -3034,6 +2642,11 @@ export const PotionsBrewModal: React.FC<PotionsBrewModalProps> = ({
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [stirCount, setStirCount] = useState(0);
   const [brewed, setBrewed] = useState<BrewedResult | null>(null);
+  const [bottlePouring, setBottlePouring] = useState<BrewedResult | null>(null);
+  const [pouringState, setPouringState] = useState<{
+    key: number;
+    ingredient: PotionIngredient;
+  } | null>(null);
   const [activeDrag, setActiveDrag] = useState<ActiveIngredientDrag | null>(null);
   const [hoverCauldron, setHoverCauldron] = useState(false);
   const [splashBurst, setSplashBurst] = useState<{ key: number; color: string } | null>(null);
@@ -3052,7 +2665,16 @@ export const PotionsBrewModal: React.FC<PotionsBrewModalProps> = ({
   });
 
   const cauldronDropRef = useRef<HTMLDivElement>(null);
+  const pourTimerRef = useRef<number | null>(null);
+  const bottleTimerRef = useRef<number | null>(null);
   const cleanName = recipientName.replace(/^For\s+/i, '').trim() || 'Shreshtha';
+
+  useEffect(() => {
+    return () => {
+      if (pourTimerRef.current) window.clearTimeout(pourTimerRef.current);
+      if (bottleTimerRef.current) window.clearTimeout(bottleTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -3066,15 +2688,25 @@ export const PotionsBrewModal: React.FC<PotionsBrewModalProps> = ({
     return () => window.removeEventListener('keydown', handleKey, true);
   }, [isOpen, onClose]);
 
+  const triggerIngredientPour = (ing: PotionIngredient) => {
+    if (pourTimerRef.current) window.clearTimeout(pourTimerRef.current);
+    const key = Date.now();
+    setPouringState({ key, ingredient: ing });
+    setSplashBurst({ key, color: ing.color });
+    playCauldronSound('drop');
+    pourTimerRef.current = window.setTimeout(() => {
+      setPouringState((curr) => (curr?.key === key ? null : curr));
+    }, 760);
+  };
+
   const addIngredientDrop = (ing: PotionIngredient) => {
-    if (brewed) return;
+    if (brewed || bottlePouring) return;
     setSelectedIds((prev) => {
       if (prev.includes(ing.id)) return prev;
       if (prev.length >= 3) return [...prev.slice(1), ing.id];
       return [...prev, ing.id];
     });
-    setSplashBurst({ key: Date.now(), color: ing.color });
-    playCauldronSound('drop');
+    triggerIngredientPour(ing);
   };
 
   useEffect(() => {
@@ -3112,17 +2744,18 @@ export const PotionsBrewModal: React.FC<PotionsBrewModalProps> = ({
 
       if (wasDrag && droppedOnCauldron) {
         addIngredientDrop(ing);
-      } else if (!wasDrag) {
-        // Click toggles ingredient for quick accessibility
+      } else if (!wasDrag && !brewed && !bottlePouring) {
+        const already = selectedIds.includes(ing.id);
         setSelectedIds((prev) => {
           if (prev.includes(ing.id)) {
             return prev.filter((item) => item !== ing.id);
           }
-          setSplashBurst({ key: Date.now(), color: ing.color });
-          playCauldronSound('drop');
           if (prev.length >= 3) return [...prev.slice(1), ing.id];
           return [...prev, ing.id];
         });
+        if (!already) {
+          triggerIngredientPour(ing);
+        }
       }
       setActiveDrag(null);
       setHoverCauldron(false);
@@ -3134,7 +2767,7 @@ export const PotionsBrewModal: React.FC<PotionsBrewModalProps> = ({
       window.removeEventListener('pointermove', handleMove);
       window.removeEventListener('pointerup', handleUp);
     };
-  }, [activeDrag, brewed]);
+  }, [activeDrag, brewed, bottlePouring, selectedIds]);
 
   if (!isOpen) return null;
 
@@ -3142,17 +2775,26 @@ export const PotionsBrewModal: React.FC<PotionsBrewModalProps> = ({
     .map((id) => POTION_INGREDIENTS.find((ing) => ing.id === id))
     .filter((ing): ing is PotionIngredient => Boolean(ing));
 
-  const primaryGlow = brewed
-    ? brewed.vialTint
-    : pickedIngredients[pickedIngredients.length - 1]?.color || '#6ec47e';
-  const secondaryGlow = brewed
-    ? brewed.secondaryTint
-    : pickedIngredients[0]?.glowColor || '#97e3aa';
+  const primaryGlow = pouringState
+    ? pouringState.ingredient.color
+    : bottlePouring
+      ? bottlePouring.vialTint
+      : brewed
+        ? brewed.vialTint
+        : pickedIngredients[pickedIngredients.length - 1]?.color || '#6ec47e';
+  const secondaryGlow = pouringState
+    ? pouringState.ingredient.glowColor
+    : bottlePouring
+      ? bottlePouring.secondaryTint
+      : brewed
+        ? brewed.secondaryTint
+        : pickedIngredients[0]?.glowColor || '#97e3aa';
+  const cauldronPoolGradient = buildCauldronLiquidGradient(pickedIngredients, primaryGlow);
 
   const handleBottle = () => {
-    if (selectedIds.length < 2) return;
+    if (selectedIds.length < 2 || brewed || bottlePouring) return;
     const result = resolvePotionResult(selectedIds, stirCount, cleanName);
-    setBrewed(result);
+    setBottlePouring(result);
     playCauldronSound('bottle');
     if (result.recipeId && !discoveredIds.includes(result.recipeId)) {
       const updated = [...discoveredIds, result.recipeId];
@@ -3163,12 +2805,21 @@ export const PotionsBrewModal: React.FC<PotionsBrewModalProps> = ({
         // ignore storage errors
       }
     }
+    if (bottleTimerRef.current) window.clearTimeout(bottleTimerRef.current);
+    bottleTimerRef.current = window.setTimeout(() => {
+      setBottlePouring(null);
+      setBrewed(result);
+    }, 1000);
   };
 
   const resetCauldron = () => {
+    if (pourTimerRef.current) window.clearTimeout(pourTimerRef.current);
+    if (bottleTimerRef.current) window.clearTimeout(bottleTimerRef.current);
     setSelectedIds([]);
     setStirCount(0);
     setBrewed(null);
+    setBottlePouring(null);
+    setPouringState(null);
     setSplashBurst(null);
   };
 
@@ -3298,14 +2949,37 @@ export const PotionsBrewModal: React.FC<PotionsBrewModalProps> = ({
                   style={{
                     background: `radial-gradient(circle, ${primaryGlow} 0%, ${secondaryGlow} 50%, transparent 72%)`,
                   }}
-                  className="pointer-events-none absolute top-14 w-44 h-24 rounded-full opacity-45 blur-md transition-colors duration-500"
+                  className="pointer-events-none absolute top-14 w-44 h-24 rounded-full opacity-55 blur-md transition-all duration-500"
                 />
-                {stirCount > 0 && !brewed && (
+                {stirCount > 0 && !brewed && !bottlePouring && (
                   <div
                     aria-hidden="true"
                     style={{ borderColor: secondaryGlow }}
-                    className="pointer-events-none absolute top-14 w-36 h-14 rounded-full border border-dashed opacity-45 animate-potion-vortex"
+                    className="pointer-events-none absolute top-14 w-36 h-14 rounded-full border border-dashed opacity-55 animate-potion-vortex"
                   />
+                )}
+
+                {/* Animated Pouring Ingredient Vial & Color-Matched Stream Into Cauldron */}
+                {pouringState && (
+                  <div
+                    key={pouringState.key}
+                    aria-hidden="true"
+                    className="pointer-events-none absolute top-5 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center"
+                  >
+                    <div className="relative flex items-center justify-center translate-x-5">
+                      <IngredientVialArt
+                        ingredient={pouringState.ingredient}
+                        className="w-11 h-11 animate-potion-vial-pour drop-shadow-[0_6px_12px_rgba(0,0,0,0.45)]"
+                      />
+                    </div>
+                    <span
+                      style={{
+                        background: `linear-gradient(to bottom, ${pouringState.ingredient.glowColor}, ${pouringState.ingredient.color})`,
+                        boxShadow: `0 0 12px ${pouringState.ingredient.color}`,
+                      }}
+                      className="w-2.5 h-24 -mt-1.5 rounded-full animate-potion-stream"
+                    />
+                  </div>
                 )}
 
                 {/* Splash Ripple on Ingredient Drop */}
@@ -3314,45 +2988,78 @@ export const PotionsBrewModal: React.FC<PotionsBrewModalProps> = ({
                     key={splashBurst.key}
                     aria-hidden="true"
                     style={{ borderColor: splashBurst.color }}
-                    className="pointer-events-none absolute top-20 w-24 h-12 rounded-full border-2 animate-potion-splash z-20"
+                    className="pointer-events-none absolute top-[124px] w-24 h-10 rounded-full border-2 animate-potion-splash z-20"
                   />
                 )}
 
                 <div className="w-full text-center relative z-10">
                   <p className="font-mono-tabular text-[9.5px] uppercase tracking-widest text-[#e5dcfa]/85">
-                    {hoverCauldron
-                      ? 'Release to Drop Into Cauldron!'
-                      : 'Drop Ingredients Into Cauldron'}
+                    {pouringState
+                      ? `Pouring ${pouringState.ingredient.shortLabel}…`
+                      : bottlePouring
+                        ? 'Decanting Elixir Into Vial…'
+                        : hoverCauldron
+                          ? 'Release to Drop Into Cauldron!'
+                          : 'Drop Ingredients Into Cauldron'}
                   </p>
                 </div>
 
-                {/* Rising Simmer Bubbles */}
-                <div className="relative h-11 w-full flex items-end justify-center gap-3 overflow-visible z-10">
-                  {[0, 1, 2, 3, 4].map((b) => (
-                    <span
-                      key={`${stirCount}-${b}`}
-                      style={{
-                        backgroundColor: b % 2 === 0 ? primaryGlow : secondaryGlow,
-                        animationDelay: `${b * 0.28}s`,
-                      }}
-                      className="w-2.5 h-2.5 rounded-full opacity-85 animate-cauldron-bubble shadow-sm"
-                    />
-                  ))}
+                {/* Rising Simmer Bubbles Color-Matched to Active Potion */}
+                <div className="relative h-14 w-full flex items-end justify-center gap-3 overflow-visible z-10">
+                  {[0, 1, 2, 3, 4].map((b) => {
+                    const bubbleIngredient =
+                      pickedIngredients[b % Math.max(1, pickedIngredients.length)];
+                    const bubbleColor = bottlePouring
+                      ? b % 2 === 0
+                        ? bottlePouring.vialTint
+                        : bottlePouring.secondaryTint
+                      : bubbleIngredient
+                        ? bubbleIngredient.color
+                        : b % 2 === 0
+                          ? primaryGlow
+                          : secondaryGlow;
+                    return (
+                      <span
+                        key={`${stirCount}-${pickedIngredients.length}-${b}`}
+                        style={{
+                          backgroundColor: bubbleColor,
+                          boxShadow: `0 0 8px ${bubbleColor}`,
+                          animationDelay: `${b * 0.24}s`,
+                        }}
+                        className="w-2.5 h-2.5 rounded-full opacity-90 animate-cauldron-bubble"
+                      />
+                    );
+                  })}
                 </div>
 
-                <img
-                  src="/assets/stickers/hp_cauldron_sticker.png"
-                  alt="Bubbling potion cauldron"
-                  referrerPolicy="no-referrer"
-                  draggable={false}
-                  className={`relative z-10 w-36 h-36 object-contain sticker-cutout-shadow transition-transform duration-300 ${
-                    hoverCauldron
-                      ? 'scale-108'
-                      : stirCount % 2 === 1
-                        ? 'rotate-2 scale-105'
-                        : ''
-                  }`}
-                />
+                {/* Cauldron + Multi-Color Glowing Brew Mouth Pool */}
+                <div className="relative z-10 flex items-center justify-center">
+                  <div
+                    aria-hidden="true"
+                    style={{
+                      background: cauldronPoolGradient,
+                      boxShadow: `0 0 18px ${primaryGlow}90`,
+                    }}
+                    className={`pointer-events-none absolute top-[18%] w-24 h-6 rounded-[100%] border border-white/25 transition-all duration-500 z-10 ${
+                      stirCount > 0 ? 'animate-pulse' : ''
+                    }`}
+                  />
+                  <img
+                    src="/assets/stickers/hp_cauldron_sticker.png"
+                    alt="Bubbling potion cauldron"
+                    referrerPolicy="no-referrer"
+                    draggable={false}
+                    className={`relative z-10 w-36 h-36 object-contain sticker-cutout-shadow transition-transform duration-300 ${
+                      hoverCauldron
+                        ? 'scale-108'
+                        : pouringState
+                          ? 'scale-104'
+                          : stirCount % 2 === 1
+                            ? 'rotate-2 scale-105'
+                            : ''
+                    }`}
+                  />
+                </div>
 
                 {/* Active Dropped Chips */}
                 <div className="relative z-10 flex flex-wrap items-center justify-center gap-1.5 min-h-[28px] mt-1">
@@ -3367,11 +3074,11 @@ export const PotionsBrewModal: React.FC<PotionsBrewModalProps> = ({
                         className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#2d2642] border border-[#67578c] text-[#f5efe4] text-[10px] font-mono-tabular"
                       >
                         <span
-                          style={{ backgroundColor: ing.color }}
+                          style={{ backgroundColor: ing.color, boxShadow: `0 0 6px ${ing.color}` }}
                           className="w-2 h-2 rounded-full"
                         />
                         <span>{ing.shortLabel}</span>
-                        {!brewed && (
+                        {!brewed && !bottlePouring && (
                           <button
                             type="button"
                             onClick={() =>
@@ -3391,7 +3098,7 @@ export const PotionsBrewModal: React.FC<PotionsBrewModalProps> = ({
                 <div className="relative z-10 mt-3 flex flex-wrap items-center justify-center gap-1.5">
                   <button
                     type="button"
-                    disabled={selectedIds.length === 0 || Boolean(brewed)}
+                    disabled={selectedIds.length === 0 || Boolean(brewed) || Boolean(bottlePouring)}
                     onClick={() => {
                       setStirCount((c) => c + 1);
                       playCauldronSound('stir');
@@ -3402,7 +3109,7 @@ export const PotionsBrewModal: React.FC<PotionsBrewModalProps> = ({
                   </button>
                   <button
                     type="button"
-                    disabled={selectedIds.length === 0 || Boolean(brewed)}
+                    disabled={selectedIds.length === 0 || Boolean(brewed) || Boolean(bottlePouring)}
                     onClick={resetCauldron}
                     className="px-2.5 py-1.5 bg-[#312947] hover:bg-[#3e3459] disabled:opacity-45 text-[#dfd6f2] text-[11px] cursor-pointer"
                   >
@@ -3410,7 +3117,7 @@ export const PotionsBrewModal: React.FC<PotionsBrewModalProps> = ({
                   </button>
                   <button
                     type="button"
-                    disabled={selectedIds.length < 2 || Boolean(brewed)}
+                    disabled={selectedIds.length < 2 || Boolean(brewed) || Boolean(bottlePouring)}
                     onClick={handleBottle}
                     className="px-3 py-1.5 bg-[#d9aa43] hover:bg-[#c99932] disabled:opacity-45 text-[#1f192b] text-[11px] font-bold cursor-pointer"
                   >
@@ -3419,9 +3126,29 @@ export const PotionsBrewModal: React.FC<PotionsBrewModalProps> = ({
                 </div>
               </div>
 
-              {/* Ingredient Apothecary Shelf or Animated Bottled Reveal */}
+              {/* Ingredient Apothecary Shelf or Animated Decanting / Bottled Reveal */}
               <div className="sm:col-span-7 flex flex-col justify-between">
-                {brewed ? (
+                {bottlePouring ? (
+                  <div className="bg-[#faf4e6] border-2 border-[#7b6799] p-5 space-y-3 paper-fibers text-center flex flex-col items-center justify-center h-full">
+                    <p className="font-mono-tabular text-[10px] uppercase tracking-[0.2em] text-[#55476e]">
+                      Decanting Luminous Elixir…
+                    </p>
+                    <div className="relative flex flex-col items-center pt-5">
+                      <span
+                        aria-hidden="true"
+                        style={{
+                          background: `linear-gradient(to bottom, ${bottlePouring.secondaryTint}, ${bottlePouring.vialTint})`,
+                          boxShadow: `0 0 14px ${bottlePouring.vialTint}`,
+                        }}
+                        className="w-2.5 h-16 -mb-3 rounded-full animate-potion-stream z-20"
+                      />
+                      <BrewedBottleVisual brewed={bottlePouring} filling />
+                    </div>
+                    <h3 className="font-display font-bold text-xl text-[#221c38]">
+                      Bottling {bottlePouring.title}…
+                    </h3>
+                  </div>
+                ) : brewed ? (
                   <div className="bg-[#faf4e6] border-2 border-[#7b6799] p-4 sm:p-5 space-y-2.5 paper-fibers text-center">
                     <div className="flex items-center justify-center gap-2">
                       <FlaskConical className="w-4 h-4 text-[#5b458a]" />
@@ -3455,7 +3182,7 @@ export const PotionsBrewModal: React.FC<PotionsBrewModalProps> = ({
                 ) : (
                   <div className="space-y-2">
                     <p className="font-mono-tabular text-[10px] uppercase tracking-wider text-[#4d3f66]">
-                      Drag an ingredient vial into the cauldron (or click to toggle):
+                      Drag an ingredient vial into the cauldron (or click to pour):
                     </p>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       {POTION_INGREDIENTS.map((ing) => {
