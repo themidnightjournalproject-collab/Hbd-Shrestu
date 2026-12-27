@@ -572,16 +572,25 @@ function normalizeBook(candidate: ScrapbookBook): ScrapbookBook {
       finalEnvelope: sp.finalEnvelope
         ? {
             ...sp.finalEnvelope,
-            fromLabel: sp.finalEnvelope.fromLabel?.replace(/Best Friend/gi, 'Your Friend'),
-            signOff: sp.finalEnvelope.signOff?.replace(/Bestie/gi, 'Shreshtha'),
+            fromLabel:
+              typeof sp.finalEnvelope.fromLabel === 'string'
+                ? sp.finalEnvelope.fromLabel.replace(/Best Friend/gi, 'Your Friend')
+                : sp.finalEnvelope.fromLabel,
+            signOff:
+              typeof sp.finalEnvelope.signOff === 'string'
+                ? sp.finalEnvelope.signOff.replace(/Bestie/gi, 'Shreshtha')
+                : sp.finalEnvelope.signOff,
           }
         : fallback?.finalEnvelope,
-      letterSignOff: sp.letterSignOff?.replace(/Bestie/gi, 'Your Friend') ?? fallback?.letterSignOff,
+      letterSignOff:
+        typeof sp.letterSignOff === 'string'
+          ? sp.letterSignOff.replace(/Bestie/gi, 'Your Friend')
+          : fallback?.letterSignOff,
       friendshipQuiz: undefined,
       houseQuizEnabled: sp.houseQuizEnabled ?? fallback?.houseQuizEnabled,
       customTexts: (() => {
         const raw = sp.customTexts ?? fallback?.customTexts;
-        if (!raw) return raw;
+        if (!raw || typeof raw !== 'object') return raw;
         const cleaned: Record<string, string> = {};
         for (const [k, v] of Object.entries(raw)) {
           cleaned[k] = typeof v === 'string' ? v.replace(/Bestie\s*/gi, '') : v;
@@ -615,25 +624,39 @@ function normalizeBook(candidate: ScrapbookBook): ScrapbookBook {
         return rawCake;
       })(),
       extraHiddenNotes:
-        (sp.extraHiddenNotes && sp.extraHiddenNotes.length > 0
+        (Array.isArray(sp.extraHiddenNotes) && sp.extraHiddenNotes.length > 0
           ? sp.extraHiddenNotes
           : fallback?.extraHiddenNotes
-        )?.map((n) => ({
-          ...n,
-          secretBody: n.secretBody?.replace(/\bbestie\b/gi, 'birthday'),
-        })),
-      pocketItems: sp.pocketItems?.map((pi) =>
-        pi.imageSrc?.startsWith('/src/assets/images/') ? { ...pi, imageSrc: '' } : pi
-      ) ?? fallback?.pocketItems,
+        )?.map((n) =>
+          n
+            ? {
+                ...n,
+                secretBody:
+                  typeof n.secretBody === 'string'
+                    ? n.secretBody.replace(/\bbestie\b/gi, 'birthday')
+                    : n.secretBody,
+              }
+            : n
+        ),
+      pocketItems: Array.isArray(sp.pocketItems)
+        ? sp.pocketItems.map((pi) =>
+            pi && typeof pi.imageSrc === 'string' && pi.imageSrc.startsWith('/src/assets/images/')
+              ? { ...pi, imageSrc: '' }
+              : pi
+          )
+        : fallback?.pocketItems,
       denimPhotoStrip: (() => {
-        const strip = sp.denimPhotoStrip?.frames?.length
-          ? sp.denimPhotoStrip
-          : fallback?.denimPhotoStrip;
-        if (!strip) return strip;
+        const strip =
+          sp.denimPhotoStrip && Array.isArray(sp.denimPhotoStrip.frames) && sp.denimPhotoStrip.frames.length
+            ? sp.denimPhotoStrip
+            : fallback?.denimPhotoStrip;
+        if (!strip || !Array.isArray(strip.frames)) return strip;
         return {
           ...strip,
           frames: strip.frames.map((fr) =>
-            fr.imageSrc?.startsWith('/src/assets/images/') ? { ...fr, imageSrc: '' } : fr
+            fr && typeof fr.imageSrc === 'string' && fr.imageSrc.startsWith('/src/assets/images/')
+              ? { ...fr, imageSrc: '' }
+              : fr
           ),
         };
       })(),
@@ -742,14 +765,28 @@ export default function App() {
   useEffect(() => {
     let active = true;
     async function init() {
-      const saved = await loadScrapbook();
-      const cps = await listCheckpoints();
-      if (!active) return;
-      if (saved && Array.isArray(saved.spreads) && saved.spreads.length > 0) {
-        setBook(normalizeBook(saved));
+      try {
+        const saved = await loadScrapbook();
+        const cps = await listCheckpoints();
+        if (!active) return;
+        if (saved && Array.isArray(saved.spreads) && saved.spreads.length > 0) {
+          try {
+            setBook(normalizeBook(saved));
+          } catch {
+            setBook(DEFAULT_SCRAPBOOK);
+          }
+        }
+        setCheckpoints(Array.isArray(cps) ? cps : []);
+      } catch {
+        // Fallback to default scrapbook if local browser storage is unavailable or corrupted
+        if (active) {
+          setBook(DEFAULT_SCRAPBOOK);
+        }
+      } finally {
+        if (active) {
+          setIsLoaded(true);
+        }
       }
-      setCheckpoints(cps);
-      setIsLoaded(true);
     }
     init();
     return () => {
