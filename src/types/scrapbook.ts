@@ -122,6 +122,14 @@ export type StickerKind =
 
 export type PolaroidShape = 'polaroid' | 'snapshot' | 'heart' | 'star' | 'circle';
 export type PolaroidPin = 'tape' | 'pushpin' | 'none';
+export type MediaFitMode = 'cover' | 'contain' | 'smart';
+
+export interface MediaFitConfig {
+  fitMode?: MediaFitMode;
+  zoom?: number;
+  offsetX?: number;
+  offsetY?: number;
+}
 
 export interface SelectedItemRef {
   spreadId: string;
@@ -149,6 +157,7 @@ export interface PolaroidItem {
   scale?: number;
   imageSrc: string;
   mediaType?: 'image' | 'video';
+  photoFit?: MediaFitConfig;
   caption: string;
   date?: string;
   memoryNote?: string;
@@ -179,6 +188,7 @@ export interface FilmFrame {
   id: string;
   imageSrc: string;
   mediaType?: 'image' | 'video';
+  photoFit?: MediaFitConfig;
   label: string;
 }
 
@@ -351,6 +361,7 @@ export interface ScrapbookSpread {
     enabled: boolean;
     imageSrc: string;
     mediaType?: 'image' | 'video';
+    photoFit?: MediaFitConfig;
     dateStamp: string;
     caption: string;
   };
@@ -383,6 +394,7 @@ export interface ScrapbookBook {
   coverColor?: CoverColor;
   coverPhoto?: string;
   coverPhotoFit?: {
+    fitMode?: MediaFitMode;
     scale: number;
     offsetX: number;
     offsetY: number;

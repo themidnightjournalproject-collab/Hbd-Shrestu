@@ -5,6 +5,7 @@ import {
   Cog,
   Flame,
   FlaskConical,
+  Pencil,
   RotateCcw,
   Sparkles,
   Volume2,
@@ -15,6 +16,9 @@ import {
   AnimatedHogwartsInterior,
   HogwartsInteriorRoomId,
 } from './AnimatedHogwartsInterior';
+import maraudersMapImg from '../assets/images/marauders_medieval_map_1796962302232.jpg';
+import fawkesPhoenixImg from '../assets/images/fawkes_phoenix_painting_1796963251323.jpg';
+import quidditchPitchImg from '../assets/images/quidditch_twilight_pitch_1797741289423.jpg';
 
 function playTicketMechanicalSound() {
   try {
@@ -526,14 +530,193 @@ const GarmentArtwork: React.FC<{ item: WardrobeItem; sizeClass?: string }> = ({
   item,
   sizeClass = 'w-14 h-14',
 }) => {
-  if (item.id === 'hat-sorting' || item.id === 'hat-wizard') {
+  if (item.id === 'hat-sorting') {
     return (
       <img
         src="/assets/stickers/hp_sorting_hat_sticker.png"
         alt={item.label}
         referrerPolicy="no-referrer"
+        draggable={false}
         className={`${sizeClass} object-contain drop-shadow-md`}
       />
+    );
+  }
+  if (item.id === 'hat-wizard') {
+    return (
+      <div
+        aria-hidden="true"
+        className={`${sizeClass} relative flex flex-col items-center justify-end drop-shadow-md`}
+      >
+        <div
+          style={{ clipPath: 'polygon(50% 4%, 18% 82%, 82% 82%)' }}
+          className="w-[78%] h-[76%] bg-gradient-to-b from-[#232b5e] via-[#323d7a] to-[#1b224a] relative flex items-center justify-center"
+        >
+          <span className="mt-2 text-[#f3cf72] text-[10px] leading-none">✦</span>
+        </div>
+        <div className="w-[82%] h-[10%] -mt-[2px] bg-gradient-to-r from-[#b5842c] via-[#f2cd6b] to-[#b5842c] rounded-full" />
+        <div className="w-full h-[20%] -mt-[3px] rounded-full bg-gradient-to-b from-[#2b346b] to-[#171d42] border border-[#f0ca69]/70" />
+      </div>
+    );
+  }
+  if (item.id === 'hat-crown') {
+    return (
+      <div
+        aria-hidden="true"
+        className={`${sizeClass} relative flex flex-col items-center justify-end drop-shadow-[0_4px_8px_rgba(0,0,0,0.45)]`}
+      >
+        {/* 5 Jeweled Crown Tip Pearls */}
+        <div className="w-[92%] flex items-end justify-between px-[3%] -mb-[3px] z-10">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#ffe89e] border border-[#966816] translate-y-1.5" />
+          <span className="w-2 h-2 rounded-full bg-[#ffe89e] border border-[#966816] -translate-y-0.5" />
+          <span className="w-2 h-2 rounded-full bg-[#fff1bd] border border-[#966816] -translate-y-1.5" />
+          <span className="w-2 h-2 rounded-full bg-[#ffe89e] border border-[#966816] -translate-y-0.5" />
+          <span className="w-1.5 h-1.5 rounded-full bg-[#ffe89e] border border-[#966816] translate-y-1.5" />
+        </div>
+        {/* 5-Point Metallic Gold Crown Body */}
+        <div
+          style={{
+            clipPath:
+              'polygon(4% 100%, 2% 28%, 22% 60%, 35% 12%, 50% 54%, 65% 12%, 78% 60%, 98% 28%, 96% 100%)',
+          }}
+          className="w-[94%] h-[62%] bg-gradient-to-b from-[#fff0a8] via-[#dda83a] to-[#9e6e14] relative"
+        >
+          <span className="absolute inset-x-0 bottom-0 h-[28%] bg-[#502d73]/85 border-t border-[#ffe694]" />
+        </div>
+        {/* Jeweled Royal Rim */}
+        <div className="w-[90%] h-[22%] -mt-[2px] rounded-b-[4px] bg-gradient-to-r from-[#8f6210] via-[#f5cd67] to-[#8f6210] border border-[#fff2b8]/80 flex items-center justify-around px-1.5">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#4b7be5] border border-white/80" />
+          <span className="w-2 h-2 rounded-full bg-[#a855f7] border border-white/85" />
+          <span className="w-1.5 h-1.5 rounded-full bg-[#4b7be5] border border-white/80" />
+        </div>
+      </div>
+    );
+  }
+  if (item.id === 'hat-beanie') {
+    return (
+      <div
+        aria-hidden="true"
+        className={`${sizeClass} relative flex flex-col items-center justify-end drop-shadow-md`}
+      >
+        <span className="w-3.5 h-3.5 rounded-full bg-gradient-to-br from-[#f2e8ff] to-[#bba6de] border border-[#5f4787] -mb-1 z-10 shadow-xs" />
+        <div className="w-[82%] h-[58%] rounded-t-full bg-gradient-to-b from-[#7f60ad] via-[#664994] to-[#4e3575] border-2 border-[#362254] relative overflow-hidden">
+          <span className="absolute inset-y-0 left-1/3 w-px bg-[#b39bd9]/35" />
+          <span className="absolute inset-y-0 right-1/3 w-px bg-[#b39bd9]/35" />
+        </div>
+        <div
+          style={{
+            backgroundImage:
+              'repeating-linear-gradient(90deg, rgba(255,255,255,0.16) 0px, rgba(255,255,255,0.16) 3px, transparent 3px, transparent 6px)',
+          }}
+          className="w-[88%] h-[24%] -mt-[2px] rounded-[4px] bg-[#553b7d] border-2 border-[#362254]"
+        />
+      </div>
+    );
+  }
+  if (item.id === 'neck-scarf-blue' || item.id === 'neck-scarf-plum') {
+    const primary = item.id === 'neck-scarf-blue' ? '#2c4885' : '#653c8c';
+    const stripe = item.id === 'neck-scarf-blue' ? '#e5bd5a' : '#d8d2ea';
+    const border = item.id === 'neck-scarf-blue' ? '#172852' : '#3b2057';
+    return (
+      <div
+        aria-hidden="true"
+        className={`${sizeClass} relative flex flex-col items-center justify-start drop-shadow-md`}
+      >
+        {/* Wrapped Neck Collar */}
+        <div
+          style={{ backgroundColor: primary, borderColor: border }}
+          className="w-[84%] h-[32%] rounded-full border-2 relative overflow-hidden z-10 flex items-center justify-center"
+        >
+          <span
+            style={{ backgroundColor: stripe }}
+            className="w-full h-[22%] opacity-85"
+          />
+        </div>
+        {/* Two Hanging Fringed Scarf Tails */}
+        <div className="w-[74%] h-[68%] -mt-[6%] flex justify-between px-[8%]">
+          <div
+            style={{ backgroundColor: primary, borderColor: border }}
+            className="w-[38%] h-[88%] border-x-2 border-b-2 rounded-b-[2px] flex flex-col justify-evenly items-stretch rotate-[5deg] relative"
+          >
+            <span style={{ backgroundColor: stripe }} className="h-[16%] w-full" />
+            <span style={{ backgroundColor: stripe }} className="h-[16%] w-full" />
+            <div className="absolute -bottom-1.5 inset-x-0 flex justify-around">
+              <span style={{ backgroundColor: stripe }} className="w-[18%] h-1.5 rounded-b-xs" />
+              <span style={{ backgroundColor: stripe }} className="w-[18%] h-1.5 rounded-b-xs" />
+              <span style={{ backgroundColor: stripe }} className="w-[18%] h-1.5 rounded-b-xs" />
+            </div>
+          </div>
+          <div
+            style={{ backgroundColor: primary, borderColor: border }}
+            className="w-[38%] h-[78%] border-x-2 border-b-2 rounded-b-[2px] flex flex-col justify-evenly items-stretch -rotate-[4deg] relative"
+          >
+            <span style={{ backgroundColor: stripe }} className="h-[18%] w-full" />
+            <span style={{ backgroundColor: stripe }} className="h-[18%] w-full" />
+            <div className="absolute -bottom-1.5 inset-x-0 flex justify-around">
+              <span style={{ backgroundColor: stripe }} className="w-[18%] h-1.5 rounded-b-xs" />
+              <span style={{ backgroundColor: stripe }} className="w-[18%] h-1.5 rounded-b-xs" />
+              <span style={{ backgroundColor: stripe }} className="w-[18%] h-1.5 rounded-b-xs" />
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  if (item.id === 'outfit-sweater') {
+    return (
+      <div
+        aria-hidden="true"
+        className={`${sizeClass} relative flex items-start justify-center drop-shadow-md`}
+      >
+        {/* Left & Right Knit Sleeves */}
+        <div className="w-[24%] h-[68%] mt-[10%] -mr-[6%] bg-[#473873] border-2 border-[#271d45] rounded-l-[6px] rounded-b-[4px] rotate-[22deg] origin-top-right flex items-end">
+          <span className="w-full h-[18%] bg-[#c8a34b] border-t border-[#271d45]" />
+        </div>
+        {/* Sweater Torso */}
+        <div className="w-[54%] h-[88%] mt-[6%] bg-gradient-to-b from-[#554487] to-[#3f306b] border-2 border-[#271d45] rounded-t-[10px] rounded-b-[4px] relative z-10 flex flex-col items-center justify-between overflow-hidden">
+          <span className="w-[46%] h-[16%] rounded-b-full bg-[#e6d7b8]/25 border-b-2 border-[#c8a34b]" />
+          <span className="text-[#f7d87c] font-display font-bold text-xs leading-none">
+            ★
+          </span>
+          <span className="w-full h-[15%] bg-[#c8a34b] border-t border-[#271d45]" />
+        </div>
+        <div className="w-[24%] h-[68%] mt-[10%] -ml-[6%] bg-[#473873] border-2 border-[#271d45] rounded-r-[6px] rounded-b-[4px] -rotate-[22deg] origin-top-left flex items-end">
+          <span className="w-full h-[18%] bg-[#c8a34b] border-t border-[#271d45]" />
+        </div>
+      </div>
+    );
+  }
+  if (item.id === 'neck-bowtie') {
+    return (
+      <div
+        aria-hidden="true"
+        className={`${sizeClass} relative flex items-center justify-center drop-shadow-md`}
+      >
+        <div className="w-[88%] h-[48%] flex items-center justify-center">
+          <div
+            style={{ clipPath: 'polygon(0% 8%, 100% 38%, 100% 62%, 0% 92%)' }}
+            className="w-[44%] h-full bg-gradient-to-r from-[#522454] to-[#7d3c7a] rounded-l-[3px]"
+          />
+          <div className="w-[18%] h-[58%] -mx-[3%] z-10 rounded-[3px] bg-gradient-to-b from-[#964d92] to-[#4f214e] border border-[#e3c3ff]/65 shadow-xs" />
+          <div
+            style={{ clipPath: 'polygon(0% 38%, 100% 8%, 100% 92%, 0% 62%)' }}
+            className="w-[44%] h-full bg-gradient-to-l from-[#522454] to-[#7d3c7a] rounded-r-[3px]"
+          />
+        </div>
+      </div>
+    );
+  }
+  if (item.id === 'prop-specs') {
+    return (
+      <div
+        aria-hidden="true"
+        className={`${sizeClass} relative flex items-center justify-center drop-shadow-sm`}
+      >
+        <div className="w-[92%] flex items-center justify-center">
+          <span className="w-[38%] aspect-square rounded-full border-[3px] border-[#262230] bg-[#cfe6ff]/30 shadow-inner" />
+          <span className="w-[14%] h-[3px] border-t-[3px] border-[#262230] rounded-t-full -mt-1" />
+          <span className="w-[38%] aspect-square rounded-full border-[3px] border-[#262230] bg-[#cfe6ff]/30 shadow-inner" />
+        </div>
+      </div>
     );
   }
   if (item.id === 'prop-wand') {
@@ -542,19 +725,44 @@ const GarmentArtwork: React.FC<{ item: WardrobeItem; sizeClass?: string }> = ({
         src="/assets/stickers/hp_wand_sticker.png"
         alt={item.label}
         referrerPolicy="no-referrer"
+        draggable={false}
         className={`${sizeClass} object-contain drop-shadow-md`}
       />
     );
   }
   if (item.category === 'sock') {
+    const heelColor = item.id === 'sock-stripes' ? '#2c4885' : '#f2eef8';
     return (
       <div
         aria-hidden="true"
-        style={{ backgroundColor: item.swatch }}
-        className={`${sizeClass} rounded-b-[14px] rounded-t-[4px] border-2 border-[#1e1b38] shadow-md flex flex-col justify-between p-1`}
+        className={`${sizeClass} relative flex items-center justify-center drop-shadow-md`}
       >
-        <span className="block w-full h-2.5 bg-[#f2eef8] border-b border-[#1e1b38]/40 rounded-t-[2px]" />
-        <span className="block w-full h-1 bg-white/75 rounded-full" />
+        {/* Wearable L-Shaped Knit Sock */}
+        <div className="relative w-[78%] h-[88%]">
+          <div
+            style={{ backgroundColor: item.swatch }}
+            className="absolute top-0 left-[12%] w-[44%] h-[68%] rounded-t-[4px] border-2 border-[#1e1b38] flex flex-col justify-between overflow-hidden"
+          >
+            <span
+              style={{ backgroundColor: heelColor }}
+              className="block w-full h-[22%] border-b border-[#1e1b38]/50"
+            />
+            <span className="block w-full h-[14%] bg-white/60 mb-1.5" />
+          </div>
+          <div
+            style={{ backgroundColor: item.swatch }}
+            className="absolute bottom-[4%] left-[12%] w-[82%] h-[38%] rounded-l-[12px] rounded-r-full border-2 border-[#1e1b38] overflow-hidden flex justify-end items-stretch"
+          >
+            <span
+              style={{ backgroundColor: heelColor }}
+              className="w-[26%] h-full border-l border-[#1e1b38]/40"
+            />
+          </div>
+          <span
+            style={{ backgroundColor: heelColor }}
+            className="absolute bottom-[8%] left-[15%] w-[24%] h-[28%] rounded-full opacity-85"
+          />
+        </div>
       </div>
     );
   }
@@ -562,9 +770,13 @@ const GarmentArtwork: React.FC<{ item: WardrobeItem; sizeClass?: string }> = ({
     return (
       <div
         aria-hidden="true"
-        className={`${sizeClass} rounded-full bg-gradient-to-br from-[#7c5fb5] via-[#4f367a] to-[#233c73] border-2 border-[#d4ddf7] shadow-lg flex items-center justify-center font-display font-bold text-lg text-white`}
+        className={`${sizeClass} relative flex flex-col items-center justify-center drop-shadow-md`}
       >
-        16
+        <div className="w-[74%] h-[78%] rounded-full bg-gradient-to-br from-[#a385e0] via-[#5e4199] to-[#243d78] border-2 border-[#e4dcff] shadow-lg flex items-center justify-center font-display font-bold text-base text-white relative">
+          <span className="absolute top-1.5 left-2 w-2 h-3 rounded-full bg-white/40 rotate-12" />
+          16
+        </div>
+        <span className="w-px h-[22%] bg-[#8c78b3]" />
       </div>
     );
   }
@@ -1101,23 +1313,37 @@ export const MaraudersMapModal: React.FC<MaraudersMapModalProps> = ({
                 </button>
               </div>
 
-              {/* Illustrated Parchment Marauder's Map Canvas (Zero Real Photos) */}
-              <div className="relative w-full aspect-[4/3] border-2 border-[#7a5f3b] bg-[#e6d5b4] overflow-hidden shadow-inner paper-fibers">
+              {/* Detailed Medieval Marauder's Map Parchment */}
+              <div className="relative w-full aspect-[4/3] border-2 border-[#7a5f3b] bg-[#e6d5b4] overflow-hidden shadow-inner">
+                <img
+                  src={maraudersMapImg}
+                  alt="Detailed Marauder's Map of Hogwarts"
+                  referrerPolicy="no-referrer"
+                  draggable={false}
+                  className="w-full h-full object-cover select-none"
+                />
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0"
-                  style={{
-                    backgroundImage:
-                      'repeating-linear-gradient(0deg, rgba(120,92,52,0.12) 0px, rgba(120,92,52,0.12) 1px, transparent 1px, transparent 28px), repeating-linear-gradient(90deg, rgba(120,92,52,0.12) 0px, rgba(120,92,52,0.12) 1px, transparent 1px, transparent 28px)',
-                  }}
+                  className="pointer-events-none absolute inset-0 bg-radial from-transparent via-transparent to-[#2e1e0d]/35"
                 />
-                <div aria-hidden="true" className="pointer-events-none absolute inset-4 border border-dashed border-[#6b4f2d]/60 rounded-[2px]" />
-                <img
-                  src="/assets/stickers/hp_map_sticker.png"
-                  alt="Illustrated Marauder's Map of Hogwarts"
-                  referrerPolicy="no-referrer"
-                  className="absolute inset-0 m-auto w-3/4 h-3/4 object-contain opacity-30 pointer-events-none select-none"
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-3 border border-[#5e4425]/45 rounded-[2px]"
                 />
+
+                {/* Ink Footsteps Trail Walking Toward Selected Spot */}
+                {[0.24, 0.42, 0.6, 0.78].map((t, idx) => {
+                  const fx = 50 + (activeSpot.xPct - 50) * t + (idx % 2 === 0 ? -1.4 : 1.4);
+                  const fy = 52 + (activeSpot.yPct - 52) * t + (idx % 2 === 0 ? -1.2 : 1.2);
+                  return (
+                    <span
+                      key={idx}
+                      aria-hidden="true"
+                      style={{ left: `${fx}%`, top: `${fy}%`, animationDelay: `${idx * 160}ms` }}
+                      className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 w-2 h-2.5 rounded-full bg-[#3a2210]/70 blur-[0.2px] animate-pulse"
+                    />
+                  );
+                })}
 
                 {/* Clickable Medieval Landmark Pins */}
                 {MAP_SPOTS.map((spot) => {
@@ -1128,10 +1354,10 @@ export const MaraudersMapModal: React.FC<MaraudersMapModalProps> = ({
                       type="button"
                       onClick={() => setActiveSpotId(spot.id)}
                       style={{ left: `${spot.xPct}%`, top: `${spot.yPct}%` }}
-                      className={`-translate-x-1/2 -translate-y-1/2 absolute px-2 py-1 text-[10px] font-mono-tabular uppercase tracking-wider border shadow-md transition-all cursor-pointer ${
+                      className={`-translate-x-1/2 -translate-y-1/2 absolute px-2.5 py-1 text-[10px] font-mono-tabular uppercase tracking-wider border shadow-md transition-all cursor-pointer ${
                         isActive
                           ? 'bg-[#4d2638] text-[#f8eedb] border-[#e8cfa2] scale-110 z-20'
-                          : 'bg-[#f4e8cf]/92 text-[#362413] border-[#7d613b] hover:bg-[#fff6e3] z-10'
+                          : 'bg-[#f4e8cf]/95 text-[#362413] border-[#7d613b] hover:bg-[#fff6e3] z-10'
                       }`}
                     >
                       {spot.label}
@@ -1608,6 +1834,7 @@ export const HarrySpellOverlay: React.FC<HarrySpellOverlayProps> = ({
   onClose,
 }) => {
   const [castSeed, setCastSeed] = useState(0);
+  const [inlineEditing, setInlineEditing] = useState(false);
   const [wandPoint, setWandPoint] = useState<{ x: number; y: number; done: boolean }>({
     x: 100,
     y: 78,
@@ -1618,6 +1845,7 @@ export const HarrySpellOverlay: React.FC<HarrySpellOverlayProps> = ({
 
   const cleanName = recipientName.replace(/^For\s+/i, '').trim() || 'Shreshtha';
   const displayedWish = spellWish || `Happy 16th Birthday, ${cleanName}!`;
+  const canEditWish = isEditMode || inlineEditing;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -1790,7 +2018,7 @@ export const HarrySpellOverlay: React.FC<HarrySpellOverlayProps> = ({
           “Lumos Celebratio · Sweet Sixteen Wand Enchantment!”
         </p>
 
-        {isEditMode && onUpdateWish ? (
+        {canEditWish && onUpdateWish ? (
           <input
             type="text"
             value={displayedWish}
@@ -1803,7 +2031,7 @@ export const HarrySpellOverlay: React.FC<HarrySpellOverlayProps> = ({
           </p>
         )}
 
-        <div className="mt-6 flex items-center justify-center gap-3">
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
           <button
             type="button"
             onClick={() => setCastSeed((s) => s + 1)}
@@ -1812,6 +2040,16 @@ export const HarrySpellOverlay: React.FC<HarrySpellOverlayProps> = ({
             <Sparkles className="w-3.5 h-3.5" />
             <span>Cast Spell Again</span>
           </button>
+          {onUpdateWish && (
+            <button
+              type="button"
+              onClick={() => setInlineEditing((prev) => !prev)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#231d47] hover:bg-[#312863] text-[#f0e6ff] border border-[#9d83d9] text-xs font-semibold cursor-pointer transition-colors shadow-lg"
+            >
+              {canEditWish ? <Check className="w-3.5 h-3.5" /> : <Pencil className="w-3.5 h-3.5" />}
+              <span>{canEditWish ? 'Done Editing' : 'Edit Spell Wish'}</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={onClose}
@@ -2151,7 +2389,7 @@ export const PhoenixModal: React.FC<PhoenixModalProps> = ({
             </div>
           </div>
 
-          {/* Animated SVG Study Scene + Articulated Flying Phoenix */}
+          {/* Painted Dumbledore's Study + Articulated Flying Phoenix */}
           <div
             onClick={() => setBurstSeed((b) => b + 1)}
             role="button"
@@ -2165,28 +2403,66 @@ export const PhoenixModal: React.FC<PhoenixModalProps> = ({
             title="Click to make Fawkes fly around the study again!"
             className="relative mx-auto w-full h-72 sm:h-80 border-2 border-[#8c6b3a] bg-[#18121f] overflow-hidden shadow-xl cursor-pointer select-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#f2c86b] rounded-[2px]"
           >
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#171d45] via-[#2b2461] to-[#191538] hp-tile-night-stars opacity-90"
+            <img
+              src={fawkesPhoenixImg}
+              alt="Dumbledore's Study Painting"
+              referrerPolicy="no-referrer"
+              draggable={false}
+              className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-85"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#0d1129]/85 to-transparent"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#140c1f]/90 via-[#2a1830]/25 to-[#120b21]/55"
             />
+
+            {/* Golden Brass Perch Stand */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute left-[49%] bottom-2 -translate-x-1/2 flex flex-col items-center opacity-90"
+            >
+              <span className="w-20 h-1.5 rounded-full bg-gradient-to-r from-[#8f6420] via-[#ffe28a] to-[#8f6420] shadow-md" />
+              <span className="w-1.5 h-16 bg-gradient-to-b from-[#d9a845] to-[#6b4814]" />
+              <span className="w-12 h-2 rounded-t-full bg-gradient-to-r from-[#754f16] via-[#d9a845] to-[#754f16]" />
+            </div>
+
+            {/* Golden-Crimson Ember Trail */}
+            {embers.map((em) => (
+              <span
+                key={em.id}
+                aria-hidden="true"
+                style={{
+                  left: `${(em.x / 480) * 100}%`,
+                  top: `${(em.y / 260) * 100}%`,
+                  width: `${em.r * 2.2}px`,
+                  height: `${em.r * 2.2}px`,
+                  opacity: em.alpha,
+                  backgroundColor: em.color,
+                  boxShadow: `0 0 8px ${em.color}`,
+                }}
+                className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full z-10"
+              />
+            ))}
+
             {flightPhase !== 'office' && (
               <div
                 style={{
                   left: `${(bird.x / 480) * 100}%`,
                   top: `${(bird.y / 260) * 100}%`,
-                  transform: `translate(-50%, -50%) scaleX(${bird.facingLeft ? -1 : 1}) rotate(${bird.angleDeg}deg)`,
+                  transform: `translate(-50%, -50%) scaleX(${bird.facingLeft ? -1 : 1}) rotate(${bird.angleDeg}deg) scale(${0.96 + Math.abs(flap) * 0.08 * wingSpread})`,
                 }}
-                className="pointer-events-none absolute z-10 transition-transform duration-75"
+                className="pointer-events-none absolute z-20 transition-transform duration-75"
               >
+                <span
+                  aria-hidden="true"
+                  style={{ opacity: 0.35 + Math.abs(flap) * 0.4 }}
+                  className="absolute -inset-2 rounded-full bg-radial from-[#ffba42] via-[#ff6230]/40 to-transparent blur-md"
+                />
                 <img
                   src="/assets/stickers/hp_phoenix_sticker.png"
                   alt="Fawkes the Phoenix"
                   referrerPolicy="no-referrer"
-                  className="w-28 h-28 object-contain drop-shadow-[0_0_24px_rgba(255,174,66,0.75)]"
+                  draggable={false}
+                  className="relative w-28 h-28 object-contain drop-shadow-[0_0_24px_rgba(255,174,66,0.8)]"
                 />
               </div>
             )}
@@ -3594,23 +3870,25 @@ export const QuidditchGameModal: React.FC<QuidditchGameModalProps> = ({
           </div>
 
           {/* Dreamy Enchanted Twilight Pitch */}
-          <div className="relative w-full h-80 sm:h-92 bg-gradient-to-b from-[#1a224d] via-[#2b2e66] to-[#3f3975] border-2 border-[#7b6745] overflow-hidden select-none shadow-inner rounded-xs">
-            {/* Illustrated Starlit Quidditch Pitch Backdrop (Zero Real Photos, Zero SVG) */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 hp-tile-night-stars opacity-85"
+          <div className="relative w-full h-80 sm:h-92 bg-[#141a3d] border-2 border-[#7b6745] overflow-hidden select-none shadow-inner rounded-xs">
+            <img
+              src={quidditchPitchImg}
+              alt="Enchanted Hogwarts Quidditch Stadium at Twilight"
+              referrerPolicy="no-referrer"
+              draggable={false}
+              className="pointer-events-none absolute inset-0 w-full h-full object-cover"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#0e1530]/85 to-transparent"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#101638]/40 via-[#1d2252]/20 to-[#0e1530]/75"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute bottom-4 left-[18%] flex items-end gap-6 opacity-35"
+              className="pointer-events-none absolute bottom-4 left-[18%] flex items-end gap-6 opacity-55"
             >
               {[18, 28, 18].map((h, i) => (
                 <div key={i} className="flex flex-col items-center">
-                  <span className="w-7 h-7 rounded-full border-2 border-[#f2d079]" />
+                  <span className="w-7 h-7 rounded-full border-2 border-[#f2d079] shadow-[0_0_8px_rgba(242,208,121,0.5)]" />
                   <span style={{ height: `${h}px` }} className="w-1 bg-[#f2d079]" />
                 </div>
               ))}

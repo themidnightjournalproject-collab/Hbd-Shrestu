@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
   Camera,
@@ -9,10 +9,13 @@ import {
   Pin,
   RotateCcw,
   RotateCw,
+  Scaling,
+  Sparkles,
   Trash2,
   ZoomIn,
 } from 'lucide-react';
 import {
+  MediaFitMode,
   PageSide,
   PolaroidItem,
   PolaroidShape,
@@ -21,6 +24,7 @@ import {
 import { WashiTape } from './ScrapbookEmbellishments';
 import { ScrapbookVideoFrame } from './ScrapbookMedia';
 import { isMediaFile, isVideoSrc } from '../utils/mediaStorage';
+import { classifyAspectRatio } from '../utils/imageUtils';
 
 interface PolaroidCardProps {
   item: PolaroidItem;
@@ -30,6 +34,7 @@ interface PolaroidCardProps {
   containerRef: React.RefObject<HTMLElement | null>;
   onSelect?: (id: string) => void;
   onOpenLightbox?: (id: string) => void;
+  onOpenCamera?: (polaroidId: string, side: PageSide) => void;
   onUpdate: (id: string, patch: Partial<PolaroidItem>) => void;
   onDelete: (id: string) => void;
   onUploadPhoto: (id: string, file: File) => void;
@@ -46,33 +51,152 @@ export const PolaroidCard: React.FC<PolaroidCardProps> = ({
   containerRef,
   onSelect,
   onOpenLightbox,
+  onOpenCamera,
   onUpdate,
   onDelete,
   onUploadPhoto,
 }) => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [imgError, setImgError] = useState(false);
+  const [isDragFileOver, setIsDragFileOver] = useState(false);
+  const [naturalDims, setNaturalDims] = useState<{ w: number; h: number } | null>(null);
   const [dragOffset, setDragOffset] = useState<{ dx: number; dy: number } | null>(null);
+  const [resizeScale, setResizeScale] = useState<number | null>(null);
+
   const dragStartRef = useRef<{
     clientX: number;
     clientY: number;
     origX: number;
     origY: number;
+    zoomX: number;
+    zoomY: number;
+  } | null>(null);
+  const didDragRef = useRef(false);
+
+  const resizeStartRef = useRef<{
+    clientX: number;
+    clientY: number;
+    origScale: number;
   } | null>(null);
 
   const shape: PolaroidShape = item.shape || 'polaroid';
   const pin = item.pin || 'tape';
-  const itemScale = item.scale ?? 1;
+  const baseScale = item.scale ?? 1;
+  const effectiveScale = resizeScale ?? baseScale;
   const isVideo = isVideoSrc(item.imageSrc, item.mediaType);
+  const fitMode: MediaFitMode = item.photoFit?.fitMode || 'cover';
+  const innerZoom = item.photoFit?.zoom ?? 1;
+  const innerOffsetX = item.photoFit?.offsetX ?? 0;
+  const innerOffsetY = item.photoFit?.offsetY ?? 0;
+
+  useEffect(() => {
+    setNaturalDims(null);
+    setImgError(false);
+  }, [item.imageSrc]);
+
+  // Smooth window-level pointer drag (matching book scale zoom & compositor translation)
+  useEffect(() => {
+    if (!dragOffset) return;
+
+    const handleMove = (e: PointerEvent) => {
+      if (!dragStartRef.current) return;
+      const dx = e.clientX - dragStartRef.current.clientX;
+      const dy = e.clientY - dragStartRef.current.clientY;
+      if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+        didDragRef.current = true;
+      }
+      setDragOffset({
+        dx: dx / dragStartRef.current.zoomX,
+        dy: dy / dragStartRef.current.zoomY,
+      });
+    };
+
+    const handleUp = (e: PointerEvent) => {
+      const start = dragStartRef.current;
+      dragStartRef.current = null;
+      setDragOffset(null);
+      if (!start || !containerRef.current) return;
+
+      const rect = containerRef.current.getBoundingClientRect();
+      const dx = e.clientX - start.clientX;
+      const dy = e.clientY - start.clientY;
+
+      if (Math.abs(dx) > 4 || Math.abs(dy) > 4) {
+        didDragRef.current = true;
+        const deltaXPercent = (dx / Math.max(rect.width, 1)) * 100;
+        const deltaYPercent = (dy / Math.max(rect.height, 1)) * 100;
+        const nextX = Math.max(
+          -6,
+          Math.min(76, Math.round((start.origX + deltaXPercent) * 10) / 10)
+        );
+        const nextY = Math.max(
+          -4,
+          Math.min(78, Math.round((start.origY + deltaYPercent) * 10) / 10)
+        );
+        onUpdate(item.id, { x: nextX, y: nextY });
+        window.setTimeout(() => {
+          didDragRef.current = false;
+        }, 70);
+      }
+    };
+
+    window.addEventListener('pointermove', handleMove);
+    window.addEventListener('pointerup', handleUp);
+    window.addEventListener('pointercancel', handleUp);
+    return () => {
+      window.removeEventListener('pointermove', handleMove);
+      window.removeEventListener('pointerup', handleUp);
+      window.removeEventListener('pointercancel', handleUp);
+    };
+  }, [dragOffset, containerRef, item.id, onUpdate]);
+
+  // Smooth corner resize drag
+  useEffect(() => {
+    if (resizeScale === null) return;
+
+    const handleResizeMove = (e: PointerEvent) => {
+      if (!resizeStartRef.current) return;
+      const delta =
+        (e.clientX - resizeStartRef.current.clientX + (e.clientY - resizeStartRef.current.clientY)) /
+        260;
+      const clamped = Math.max(
+        0.58,
+        Math.min(1.85, Math.round((resizeStartRef.current.origScale + delta) * 100) / 100)
+      );
+      setResizeScale(clamped);
+    };
+
+    const handleResizeUp = (e: PointerEvent) => {
+      const start = resizeStartRef.current;
+      resizeStartRef.current = null;
+      if (start) {
+        const delta =
+          (e.clientX - start.clientX + (e.clientY - start.clientY)) / 260;
+        const clamped = Math.max(
+          0.58,
+          Math.min(1.85, Math.round((start.origScale + delta) * 100) / 100)
+        );
+        onUpdate(item.id, { scale: clamped });
+      }
+      setResizeScale(null);
+    };
+
+    window.addEventListener('pointermove', handleResizeMove);
+    window.addEventListener('pointerup', handleResizeUp);
+    window.addEventListener('pointercancel', handleResizeUp);
+    return () => {
+      window.removeEventListener('pointermove', handleResizeMove);
+      window.removeEventListener('pointerup', handleResizeUp);
+      window.removeEventListener('pointercancel', handleResizeUp);
+    };
+  }, [resizeScale, item.id, onUpdate]);
 
   const isSnapshot = shape === 'snapshot';
 
   const widthClass = isSnapshot
     ? item.aspect === 'landscape'
       ? 'w-40 sm:w-44'
-      : item.aspect === 'portrait'
-        ? 'w-32 sm:w-36'
-        : 'w-32 sm:w-36'
+      : 'w-32 sm:w-36'
     : item.aspect === 'landscape'
       ? 'w-56 sm:w-64'
       : item.aspect === 'portrait'
@@ -95,51 +219,68 @@ export const PolaroidCard: React.FC<PolaroidCardProps> = ({
     if (!isEditMode) return;
     onSelect?.(item.id);
     const target = e.target as HTMLElement;
-    if (target.closest('button, input, textarea, label')) return;
+    if (target.closest('button, input, textarea, label, [data-resize-handle]')) return;
 
-    e.currentTarget.setPointerCapture(e.pointerId);
+    e.stopPropagation();
+    didDragRef.current = false;
+    const rect = containerRef.current?.getBoundingClientRect();
+    const zoomX =
+      rect && containerRef.current?.offsetWidth
+        ? rect.width / containerRef.current.offsetWidth
+        : 1;
+    const zoomY =
+      rect && containerRef.current?.offsetHeight
+        ? rect.height / containerRef.current.offsetHeight
+        : 1;
+
     dragStartRef.current = {
       clientX: e.clientX,
       clientY: e.clientY,
       origX: item.x,
       origY: item.y,
+      zoomX: zoomX || 1,
+      zoomY: zoomY || 1,
     };
     setDragOffset({ dx: 0, dy: 0 });
   };
 
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!dragStartRef.current) return;
-    const dx = e.clientX - dragStartRef.current.clientX;
-    const dy = e.clientY - dragStartRef.current.clientY;
-    setDragOffset({ dx, dy });
+  const applySmartFit = () => {
+    if (naturalDims) {
+      const smartAspect = classifyAspectRatio(naturalDims.w, naturalDims.h);
+      const ratio = naturalDims.w / Math.max(naturalDims.h, 1);
+      const frameTargetRatio =
+        smartAspect === 'landscape' ? 1.45 : smartAspect === 'portrait' ? 0.8 : 1;
+      const diff = Math.abs(ratio - frameTargetRatio) / frameTargetRatio;
+      onUpdate(item.id, {
+        aspect: smartAspect,
+        photoFit: {
+          fitMode: diff > 0.24 ? 'contain' : 'cover',
+          zoom: 1,
+          offsetX: 0,
+          offsetY: 0,
+        },
+      });
+    } else {
+      onUpdate(item.id, {
+        photoFit: {
+          fitMode: fitMode === 'contain' ? 'cover' : 'contain',
+          zoom: 1,
+          offsetX: 0,
+          offsetY: 0,
+        },
+      });
+    }
   };
 
-  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!dragStartRef.current || !containerRef.current) {
-      dragStartRef.current = null;
-      setDragOffset(null);
-      return;
-    }
-    const rect = containerRef.current.getBoundingClientRect();
-    const dx = e.clientX - dragStartRef.current.clientX;
-    const dy = e.clientY - dragStartRef.current.clientY;
-    const deltaXPercent = (dx / Math.max(rect.width, 1)) * 100;
-    const deltaYPercent = (dy / Math.max(rect.height, 1)) * 100;
-
-    const nextX = Math.max(
-      -4,
-      Math.min(74, Math.round((dragStartRef.current.origX + deltaXPercent) * 10) / 10)
-    );
-    const nextY = Math.max(
-      -2,
-      Math.min(76, Math.round((dragStartRef.current.origY + deltaYPercent) * 10) / 10)
-    );
-
-    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
-      onUpdate(item.id, { x: nextX, y: nextY });
-    }
-    dragStartRef.current = null;
-    setDragOffset(null);
+  const toggleFitMode = () => {
+    const nextMode: MediaFitMode = fitMode === 'cover' ? 'contain' : 'cover';
+    onUpdate(item.id, {
+      photoFit: {
+        ...item.photoFit,
+        fitMode: nextMode,
+        zoom: nextMode === 'contain' ? 1 : item.photoFit?.zoom ?? 1,
+      },
+    });
   };
 
   const cycleTape = () => {
@@ -174,8 +315,8 @@ export const PolaroidCard: React.FC<PolaroidCardProps> = ({
   };
 
   const transformStyle = dragOffset
-    ? `translate3d(${dragOffset.dx}px, ${dragOffset.dy}px, 0) rotate(${item.rotation}deg) scale(${itemScale})`
-    : `rotate(${item.rotation}deg) scale(${itemScale})`;
+    ? `translate3d(${dragOffset.dx}px, ${dragOffset.dy}px, 0) rotate(${item.rotation}deg) scale(${effectiveScale})`
+    : `rotate(${item.rotation}deg) scale(${effectiveScale})`;
 
   const isCutoutShape = shape === 'circle' || shape === 'heart' || shape === 'star';
   const shapeClipClass =
@@ -198,9 +339,18 @@ export const PolaroidCard: React.FC<PolaroidCardProps> = ({
       ? 'opacity-0 pointer-events-none'
       : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100';
 
+  const useContainLayout = fitMode === 'contain' || (fitMode === 'smart' && naturalDims && Math.abs(naturalDims.w / Math.max(naturalDims.h, 1) - (item.aspect === 'landscape' ? 1.45 : item.aspect === 'portrait' ? 0.8 : 1)) > 0.28);
+
   return (
     <div
       data-interactive-item="true"
+      onClickCapture={(e) => {
+        if (didDragRef.current) {
+          e.stopPropagation();
+          e.preventDefault();
+          didDragRef.current = false;
+        }
+      }}
       onClick={(e) => {
         e.stopPropagation();
         if (isEditMode) {
@@ -216,15 +366,19 @@ export const PolaroidCard: React.FC<PolaroidCardProps> = ({
         }
       }}
       onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
       onDragOver={(e) => {
         if (e.dataTransfer.types.includes('Files')) {
           e.preventDefault();
           e.stopPropagation();
+          setIsDragFileOver(true);
         }
       }}
+      onDragLeave={(e) => {
+        e.stopPropagation();
+        setIsDragFileOver(false);
+      }}
       onDrop={(e) => {
+        setIsDragFileOver(false);
         const file = e.dataTransfer.files?.[0];
         if (file && isMediaFile(file)) {
           e.preventDefault();
@@ -238,14 +392,23 @@ export const PolaroidCard: React.FC<PolaroidCardProps> = ({
         top: `${item.y}%`,
         transform: transformStyle,
         touchAction: isEditMode ? 'none' : 'auto',
+        willChange: dragOffset || resizeScale !== null ? 'transform' : 'auto',
       }}
-      className={`group absolute select-none transition-all duration-200 ${
-        isSelected && isEditMode ? 'z-50' : 'z-10'
+      className={`group absolute select-none ${
+        dragOffset || resizeScale !== null
+          ? 'transition-none z-50'
+          : 'transition-all duration-200'
+      } ${
+        isSelected && isEditMode ? 'z-50' : dragOffset ? 'z-50' : 'z-10'
+      } ${
+        isDragFileOver
+          ? 'ring-3 ring-[#5c48b8] ring-offset-2 scale-[1.03] shadow-2xl'
+          : ''
       } ${
         isCutoutShape
           ? `w-44 sm:w-48 ephemera-shadow ${
               isSelected && isEditMode
-                ? 'ring-1 ring-dashed ring-[#8f2e28] rounded bg-[#f5e7d5]/30'
+                ? 'ring-1 ring-dashed ring-[#5c48b8] rounded bg-[#ece8fb]/40'
                 : ''
             }`
           : isSnapshot
@@ -256,7 +419,7 @@ export const PolaroidCard: React.FC<PolaroidCardProps> = ({
               }`
             : `${widthClass} bg-[#f7f2e7] paper-fibers p-2 pb-2.5 border ${
                 isSelected && isEditMode
-                  ? 'border-[#8f2e28] ring-2 ring-[#8f2e28]/80 shadow-2xl'
+                  ? 'border-[#5c48b8] ring-2 ring-[#5c48b8]/85 shadow-2xl'
                   : 'border-[#dcd1bd] polaroid-shadow'
               }`
       } ${
@@ -275,7 +438,7 @@ export const PolaroidCard: React.FC<PolaroidCardProps> = ({
         />
       )}
 
-      {/* Top Fastener: Real Crinkled Masking Tape OR Aged Brass Thumbtack */}
+      {/* Top Fastener */}
       {pin === 'pushpin' ? (
         <div
           aria-hidden="true"
@@ -310,38 +473,86 @@ export const PolaroidCard: React.FC<PolaroidCardProps> = ({
                 alt={item.caption || 'Scrapbook video clipping'}
                 variant="inline"
                 onError={() => setImgError(true)}
-                className="w-full h-full object-cover"
+                className={`w-full h-full ${useContainLayout ? 'object-contain bg-[#141628]' : 'object-cover'}`}
               />
             ) : (
               <>
+                {useContainLayout && (
+                  <img
+                    src={item.imageSrc}
+                    alt=""
+                    aria-hidden="true"
+                    referrerPolicy="no-referrer"
+                    className="absolute inset-0 w-full h-full object-cover scale-115 blur-md opacity-45 pointer-events-none"
+                  />
+                )}
                 <img
                   src={item.imageSrc}
                   alt={item.caption || 'Scrapbook photograph'}
                   referrerPolicy="no-referrer"
+                  onLoad={(e) => {
+                    const imgEl = e.currentTarget;
+                    if (imgEl.naturalWidth && imgEl.naturalHeight) {
+                      setNaturalDims({ w: imgEl.naturalWidth, h: imgEl.naturalHeight });
+                    }
+                  }}
                   onError={() => setImgError(true)}
-                  className="w-full h-full object-cover pointer-events-none contrast-[1.03] sepia-[0.06]"
+                  style={{
+                    transform:
+                      innerZoom !== 1 || innerOffsetX !== 0 || innerOffsetY !== 0
+                        ? `translate(${innerOffsetX}%, ${innerOffsetY}%) scale(${innerZoom})`
+                        : undefined,
+                  }}
+                  className={`relative z-10 w-full h-full pointer-events-none contrast-[1.03] sepia-[0.06] transition-transform duration-150 ${
+                    useContainLayout ? 'object-contain' : 'object-cover'
+                  }`}
                 />
-                {/* Soft Analog Paper Sheen */}
                 <div
                   aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-black/8 via-transparent to-white/10"
+                  className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-tr from-black/8 via-transparent to-white/10"
                 />
               </>
             )
           ) : (
-            <button
-              type="button"
-              onClick={() => fileInputRef.current?.click()}
-              className="w-full h-full flex flex-col items-center justify-center gap-1.5 p-2 text-center bg-[#ece9f5] text-[#42466e] hover:text-[#1e2554] transition-colors cursor-pointer"
-            >
-              <Camera className="w-5 h-5 opacity-75" />
-              <span className="font-handwriting text-base leading-none">
-                Paste photo or video
-              </span>
-            </button>
+            <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 p-2 text-center bg-[#ece9f5] text-[#42466e]">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  fileInputRef.current?.click();
+                }}
+                className="flex flex-col items-center justify-center gap-1 hover:text-[#1e2554] transition-colors cursor-pointer"
+              >
+                <Camera className="w-5 h-5 opacity-75" />
+                <span className="font-handwriting text-base leading-none">
+                  Drop photo or click
+                </span>
+              </button>
+              {onOpenCamera && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onOpenCamera(item.id, item.side);
+                  }}
+                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-xs bg-[#3c59b8] hover:bg-[#2d4491] text-white text-[10px] font-medium cursor-pointer"
+                >
+                  <Camera className="w-2.5 h-2.5" />
+                  Take Polaroid
+                </button>
+              )}
+            </div>
           )}
 
-          {isEditMode && item.imageSrc && !imgError && (
+          {/* Drag-Over Drop Highlight */}
+          {isDragFileOver && (
+            <div className="absolute inset-0 z-30 bg-[#2c428f]/65 border-2 border-dashed border-white flex flex-col items-center justify-center text-white text-xs font-medium pointer-events-none">
+              <Sparkles className="w-4 h-4 mb-0.5" />
+              Drop to Place + Smart Fit
+            </div>
+          )}
+
+          {isEditMode && item.imageSrc && !imgError && !isDragFileOver && (
             isVideo ? (
               <button
                 type="button"
@@ -360,7 +571,7 @@ export const PolaroidCard: React.FC<PolaroidCardProps> = ({
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 title="Swap photo or video"
-                className={`${replaceOverlayVisibility} absolute inset-0 bg-black/35 flex items-center justify-center text-white text-xs font-medium transition-opacity cursor-pointer`}
+                className={`${replaceOverlayVisibility} absolute inset-0 z-20 bg-black/35 flex items-center justify-center text-white text-xs font-medium transition-opacity cursor-pointer`}
               >
                 <span className="inline-flex items-center gap-1 bg-[#1b244f]/88 px-2.5 py-1 rounded-xs">
                   <Camera className="w-3 h-3" />
@@ -383,7 +594,7 @@ export const PolaroidCard: React.FC<PolaroidCardProps> = ({
               placeholder="Write a caption..."
               className={`w-full bg-transparent text-center font-handwriting ${
                 isSnapshot ? 'text-[14px]' : 'text-[16px]'
-              } leading-tight text-[#2b2017] border-b border-transparent focus:border-[#8f2e28] focus:outline-none`}
+              } leading-tight text-[#2b2017] border-b border-transparent focus:border-[#5c48b8] focus:outline-none`}
             />
           ) : item.caption ? (
             <p
@@ -403,11 +614,11 @@ export const PolaroidCard: React.FC<PolaroidCardProps> = ({
                 onChange={(e) => onUpdate(item.id, { date: e.target.value })}
                 placeholder="add date..."
                 aria-label="Photo date"
-                className="w-full bg-transparent text-right font-mono-tabular text-[9px] tracking-wider uppercase text-[#756a5d] border-b border-transparent focus:border-[#8f2e28] focus:outline-none"
+                className="w-full bg-transparent text-right font-mono-tabular text-[9px] tracking-wider uppercase text-[#756a5d] border-b border-transparent focus:border-[#5c48b8] focus:outline-none"
               />
             ) : (item.date || item.foodNote) ? (
               <div className="flex items-center justify-between gap-1 text-[9px] font-mono-tabular tracking-wider uppercase text-[#756a5d]">
-                <span className="text-[#8f2e28] font-semibold">
+                <span className="text-[#4b388c] font-semibold">
                   {item.foodNote ? 'Tap · Food Note' : ''}
                 </span>
                 {item.date && <span className="ml-auto">{item.date}</span>}
@@ -425,25 +636,75 @@ export const PolaroidCard: React.FC<PolaroidCardProps> = ({
         />
       )}
 
+      {/* Smooth Corner Rescale Handle in Edit Mode */}
+      {isEditMode && (
+        <button
+          type="button"
+          data-resize-handle="true"
+          onPointerDown={(e) => {
+            e.stopPropagation();
+            e.preventDefault();
+            onSelect?.(item.id);
+            resizeStartRef.current = {
+              clientX: e.clientX,
+              clientY: e.clientY,
+              origScale: baseScale,
+            };
+            setResizeScale(baseScale);
+          }}
+          title="Drag corner to rescale frame"
+          className={`${toolbarVisibility} absolute -bottom-2 -right-2 w-6 h-6 rounded-full bg-[#2c428f] hover:bg-[#4b388c] text-white border border-white shadow-md flex items-center justify-center cursor-nwse-resize z-50`}
+        >
+          <Scaling className="w-3 h-3" />
+        </button>
+      )}
+
+      {resizeScale !== null && (
+        <span className="pointer-events-none absolute -top-6 right-0 bg-[#1c234d] text-white text-[10px] font-mono-tabular px-1.5 py-0.5 rounded-xs shadow z-50">
+          {Math.round(resizeScale * 100)}%
+        </span>
+      )}
+
       {/* Edit Mode Floating Controls */}
       {isEditMode && (
         <div
-          className={`${toolbarVisibility} transition-opacity absolute -bottom-8 left-1/2 -translate-x-1/2 flex items-center gap-0.5 bg-[#2b2017] text-[#f5f0e6] px-1.5 py-1 rounded shadow-lg whitespace-nowrap z-50`}
+          className={`${toolbarVisibility} transition-opacity absolute -bottom-9 left-1/2 -translate-x-1/2 flex items-center gap-0.5 bg-[#1e1b33] text-[#f5f0e6] px-1.5 py-1 rounded shadow-xl whitespace-nowrap z-50`}
         >
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            title="Upload photo"
-            className="p-1 hover:bg-white/15 rounded"
+            title="Upload photo or video"
+            className="p-1 hover:bg-white/15 rounded cursor-pointer"
           >
             <Camera className="w-3.5 h-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={applySmartFit}
+            title="Smart Fit frame shape & crop to photo"
+            className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] font-medium bg-[#4b388c] hover:bg-[#614bb0] text-white rounded cursor-pointer"
+          >
+            <Sparkles className="w-3 h-3" />
+            Smart
+          </button>
+          <button
+            type="button"
+            onClick={toggleFitMode}
+            title={fitMode === 'contain' ? 'Switch to Fill Frame (Crop)' : 'Switch to Fit Full Photo (No Crop)'}
+            className={`px-1.5 py-0.5 text-[10px] font-medium rounded cursor-pointer ${
+              fitMode === 'contain'
+                ? 'bg-[#2c4b96] text-white'
+                : 'hover:bg-white/15 text-[#dfe3fa]'
+            }`}
+          >
+            {fitMode === 'contain' ? 'Full' : 'Fill'}
           </button>
           {item.imageSrc && !imgError && (
             <button
               type="button"
               onClick={() => onOpenLightbox?.(item.id)}
               title="Inspect photo closely"
-              className="p-1 hover:bg-white/15 rounded"
+              className="p-1 hover:bg-white/15 rounded cursor-pointer"
             >
               <ZoomIn className="w-3.5 h-3.5" />
             </button>
@@ -452,11 +713,11 @@ export const PolaroidCard: React.FC<PolaroidCardProps> = ({
             type="button"
             onClick={() =>
               onUpdate(item.id, {
-                scale: Math.max(0.65, Math.round((itemScale - 0.1) * 100) / 100),
+                scale: Math.max(0.58, Math.round((baseScale - 0.1) * 100) / 100),
               })
             }
-            title="Smaller"
-            className="p-1 hover:bg-white/15 rounded"
+            title="Shrink frame"
+            className="p-1 hover:bg-white/15 rounded cursor-pointer"
           >
             <Minimize2 className="w-3.5 h-3.5" />
           </button>
@@ -464,19 +725,19 @@ export const PolaroidCard: React.FC<PolaroidCardProps> = ({
             type="button"
             onClick={() =>
               onUpdate(item.id, {
-                scale: Math.min(1.55, Math.round((itemScale + 0.1) * 100) / 100),
+                scale: Math.min(1.85, Math.round((baseScale + 0.1) * 100) / 100),
               })
             }
-            title="Larger"
-            className="p-1 hover:bg-white/15 rounded"
+            title="Enlarge frame"
+            className="p-1 hover:bg-white/15 rounded cursor-pointer"
           >
             <Maximize2 className="w-3.5 h-3.5" />
           </button>
           <button
             type="button"
             onClick={cycleShape}
-            title="Cycle paper trim (Polaroid / Oval / Heart / Star)"
-            className="p-1 hover:bg-white/15 rounded"
+            title="Cycle paper trim (Polaroid / Snapshot / Circle / Heart / Star)"
+            className="p-1 hover:bg-white/15 rounded cursor-pointer"
           >
             <Heart className="w-3.5 h-3.5" />
           </button>
@@ -484,7 +745,7 @@ export const PolaroidCard: React.FC<PolaroidCardProps> = ({
             type="button"
             onClick={togglePin}
             title="Switch between Masking Tape and Brass Pin"
-            className="p-1 hover:bg-white/15 rounded"
+            className="p-1 hover:bg-white/15 rounded cursor-pointer"
           >
             <Pin className="w-3.5 h-3.5" />
           </button>
@@ -492,7 +753,7 @@ export const PolaroidCard: React.FC<PolaroidCardProps> = ({
             type="button"
             onClick={() => onUpdate(item.id, { rotation: item.rotation - 4 })}
             title="Tilt left"
-            className="p-1 hover:bg-white/15 rounded"
+            className="p-1 hover:bg-white/15 rounded cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
           </button>
@@ -500,15 +761,15 @@ export const PolaroidCard: React.FC<PolaroidCardProps> = ({
             type="button"
             onClick={() => onUpdate(item.id, { rotation: item.rotation + 4 })}
             title="Tilt right"
-            className="p-1 hover:bg-white/15 rounded"
+            className="p-1 hover:bg-white/15 rounded cursor-pointer"
           >
             <RotateCw className="w-3.5 h-3.5" />
           </button>
           <button
             type="button"
             onClick={cycleTape}
-            title="Change tape stock"
-            className="p-1 hover:bg-white/15 rounded"
+            title="Change tape color"
+            className="p-1 hover:bg-white/15 rounded cursor-pointer"
           >
             <Palette className="w-3.5 h-3.5" />
           </button>
@@ -516,7 +777,7 @@ export const PolaroidCard: React.FC<PolaroidCardProps> = ({
             type="button"
             onClick={toggleSide}
             title="Move to opposite page"
-            className="p-1 hover:bg-white/15 rounded"
+            className="p-1 hover:bg-white/15 rounded cursor-pointer"
           >
             <ArrowLeftRight className="w-3.5 h-3.5" />
           </button>
@@ -524,7 +785,7 @@ export const PolaroidCard: React.FC<PolaroidCardProps> = ({
             type="button"
             onClick={() => onDelete(item.id)}
             title="Remove photo"
-            className="p-1 hover:bg-[#7d3540] rounded"
+            className="p-1 hover:bg-[#7d3540] rounded cursor-pointer"
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>

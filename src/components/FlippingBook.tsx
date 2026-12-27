@@ -58,6 +58,14 @@ interface FlippingBookProps {
   onDeleteSticker: (spreadId: string, id: string) => void;
   onUploadFilmFrame: (spreadId: string, frameId: string, file: File) => void;
   onUploadDigicamPhoto: (spreadId: string, file: File) => void;
+  onEnableEditMode?: () => void;
+  onOpenPolaroidCamera?: (target?: {
+    spreadId: string;
+    side?: PageSide;
+    polaroidId?: string;
+    targetKind?: 'polaroid' | 'digicam' | 'denimFrame';
+    frameId?: string;
+  }) => void;
   dobbyFreed?: boolean;
   onFreeDobby?: () => void;
   onTriggerHarrySpell?: () => void;
@@ -122,6 +130,8 @@ export const FlippingBook: React.FC<FlippingBookProps> = ({
   onDeleteSticker,
   onUploadFilmFrame,
   onUploadDigicamPhoto,
+  onEnableEditMode,
+  onOpenPolaroidCamera,
   dobbyFreed,
   onFreeDobby,
   onTriggerHarrySpell,
@@ -140,6 +150,7 @@ export const FlippingBook: React.FC<FlippingBookProps> = ({
 
   const prevSheetRef = useRef(openSheet);
   const flutterTimerRef = useRef<number | null>(null);
+  const lastDragEndAtRef = useRef(0);
 
   useEffect(() => {
     const updateScale = () => {
@@ -170,7 +181,7 @@ export const FlippingBook: React.FC<FlippingBookProps> = ({
       prevSheetRef.current = openSheet;
       const t = window.setTimeout(() => {
         setAnimatingSheet((curr) => (curr === turned ? null : curr));
-      }, 620);
+      }, 520);
       return () => window.clearTimeout(t);
     }
   }, [openSheet]);
@@ -215,9 +226,17 @@ export const FlippingBook: React.FC<FlippingBookProps> = ({
     sheetIdx: number,
     direction: 'forward' | 'backward'
   ) => {
-    if (animatingSheet !== null) return;
+    if (flutterTimerRef.current) {
+      window.clearInterval(flutterTimerRef.current);
+      flutterTimerRef.current = null;
+    }
+    setAnimatingSheet(null);
     e.stopPropagation();
-    e.currentTarget.setPointerCapture(e.pointerId);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Ignore synthetic events without pointer capture
+    }
     setDragState({
       sheetIdx,
       direction,
@@ -231,13 +250,14 @@ export const FlippingBook: React.FC<FlippingBookProps> = ({
     if (!dragState || !bookContainerRef.current) return;
     const pageWidth = bookContainerRef.current.getBoundingClientRect().width / 2;
     const dx = e.clientX - dragState.startX;
-    const moved = dragState.moved || Math.abs(dx) > 6;
+    const turnDelta = dragState.direction === 'forward' ? -dx : dx;
+    const moved = dragState.moved || turnDelta > 8;
 
     if (dragState.direction === 'forward') {
-      const progress = Math.max(0, Math.min(1, -dx / Math.max(pageWidth * 0.85, 160)));
+      const progress = Math.max(0, Math.min(1, -dx / Math.max(pageWidth * 0.8, 150)));
       setDragState({ ...dragState, angle: -progress * 180, moved });
     } else {
-      const progress = Math.max(0, Math.min(1, dx / Math.max(pageWidth * 0.85, 160)));
+      const progress = Math.max(0, Math.min(1, dx / Math.max(pageWidth * 0.8, 150)));
       setDragState({ ...dragState, angle: -180 + progress * 180, moved });
     }
   };
@@ -246,6 +266,7 @@ export const FlippingBook: React.FC<FlippingBookProps> = ({
     if (!dragState) return;
     const { sheetIdx, direction, angle, moved } = dragState;
     setDragState(null);
+    lastDragEndAtRef.current = Date.now();
     e.stopPropagation();
 
     if (!moved) {
@@ -258,11 +279,11 @@ export const FlippingBook: React.FC<FlippingBookProps> = ({
     }
 
     if (direction === 'forward') {
-      if (angle < -42) {
+      if (angle < -30) {
         onChangeOpenSheet(Math.min(maxSheet, sheetIdx + 1));
       }
     } else {
-      if (angle > -138) {
+      if (angle > -150) {
         onChangeOpenSheet(Math.max(0, sheetIdx));
       }
     }
@@ -434,6 +455,7 @@ export const FlippingBook: React.FC<FlippingBookProps> = ({
                         coverPhoto={book.coverPhoto}
                         coverPhotoFit={book.coverPhotoFit}
                         isEditMode={isEditMode}
+                        onEnableEditMode={onEnableEditMode}
                         onUpdateBookMeta={onUpdateBookMeta}
                         onUploadCoverPhoto={onUploadCoverPhoto}
                         onClearCoverPhoto={onClearCoverPhoto}
@@ -449,6 +471,8 @@ export const FlippingBook: React.FC<FlippingBookProps> = ({
                         selectedItem={selectedItem}
                         discoveredEggs={discoveredEggs}
                         openedEnvelope={openedEnvelope}
+                        onEnableEditMode={onEnableEditMode}
+                        onOpenPolaroidCamera={onOpenPolaroidCamera}
                         onSelectItem={(item) => onSelectItem(spreadForFront.id, item)}
                         onClearSelection={onClearSelection}
                         onOpenLightbox={onOpenLightbox}
@@ -541,6 +565,8 @@ export const FlippingBook: React.FC<FlippingBookProps> = ({
                         selectedItem={selectedItem}
                         discoveredEggs={discoveredEggs}
                         openedEnvelope={openedEnvelope}
+                        onEnableEditMode={onEnableEditMode}
+                        onOpenPolaroidCamera={onOpenPolaroidCamera}
                         onSelectItem={(item) => onSelectItem(spreadForBack.id, item)}
                         onClearSelection={onClearSelection}
                         onOpenLightbox={onOpenLightbox}

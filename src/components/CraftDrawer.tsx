@@ -20,6 +20,7 @@ interface CraftDrawerProps {
   onAddSticker: (kind: StickerKind, side: PageSide) => void;
   onScatterStickers: (category: EphemeraCategory) => void;
   onAttachPhotos: (files: FileList | null, side: PageSide) => void;
+  onOpenCamera?: (side: PageSide) => void;
   onAddNote: (side: PageSide) => void;
   onSelectSpread: (idx: number) => void;
   onAddSpread: (tabLabel: string, theme: SpreadTheme) => void;
@@ -42,6 +43,7 @@ export const CraftDrawer: React.FC<CraftDrawerProps> = ({
   onAddSticker,
   onScatterStickers,
   onAttachPhotos,
+  onOpenCamera,
   onAddNote,
   onSelectSpread,
   onAddSpread,
@@ -195,10 +197,20 @@ export const CraftDrawer: React.FC<CraftDrawerProps> = ({
 
         {tab === 'photos' && (
           <div className="space-y-3">
+            {onOpenCamera && (
+              <button
+                type="button"
+                onClick={() => onOpenCamera(targetSide)}
+                className="w-full flex items-center justify-center gap-2 px-4 py-3 text-xs font-medium bg-[#4f367a] text-[#f5f0ff] rounded-xs hover:bg-[#614594] transition-colors cursor-pointer"
+              >
+                <Camera className="w-4 h-4" />
+                Take Instant Polaroid
+              </button>
+            )}
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="w-full flex items-center justify-center gap-2 px-4 py-3 text-xs font-medium bg-[#2b2017] text-[#f5efe4] rounded-xs hover:bg-[#3d2e21] transition-colors"
+              className="w-full flex items-center justify-center gap-2 px-4 py-3 text-xs font-medium bg-[#2b2017] text-[#f5efe4] rounded-xs hover:bg-[#3d2e21] transition-colors cursor-pointer"
             >
               <Camera className="w-4 h-4" />
               Attach Photo(s) or Video(s)
@@ -206,13 +218,13 @@ export const CraftDrawer: React.FC<CraftDrawerProps> = ({
             <button
               type="button"
               onClick={() => onAddNote(targetSide)}
-              className="w-full flex items-center justify-center gap-2 px-4 py-3 text-xs font-medium bg-[#fbf7ee] border border-[#c9bda4] text-[#2b2017] rounded-xs hover:bg-[#ede5d3] transition-colors"
+              className="w-full flex items-center justify-center gap-2 px-4 py-3 text-xs font-medium bg-[#fbf7ee] border border-[#c9bda4] text-[#2b2017] rounded-xs hover:bg-[#ede5d3] transition-colors cursor-pointer"
             >
               <StickyNote className="w-4 h-4 text-[#5b4294]" />
               Add Handwritten Note Slip
             </button>
             <p className="text-[11px] font-serif-body italic text-[#5e5548] leading-relaxed">
-              You can also drag photo or video clipping files (MP4, WebM, MOV) straight onto any open page or click an existing frame to swap it. Videos play right inside the frame!
+              You can also drag photo or video clipping files (MP4, WebM, MOV) straight onto any open page or click an existing frame to swap it. Photos automatically Smart Fit!
             </p>
             <input
               ref={fileInputRef}

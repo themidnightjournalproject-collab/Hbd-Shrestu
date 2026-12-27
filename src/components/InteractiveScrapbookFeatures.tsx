@@ -24,11 +24,13 @@ import {
   HedwigSecretData,
   HiddenNoteItem,
   HogwartsLetterData,
+  MediaFitConfig,
   PocketCustomItem,
   PopupCakeConfig,
 } from '../types/scrapbook';
 import { ScrapbookVideoFrame } from './ScrapbookMedia';
 import { isMediaFile, isVideoSrc, processUploadedMedia } from '../utils/mediaStorage';
+import storybookPopupGardenImg from '../assets/images/storybook_popup_garden_1798351762476.jpg';
 
 /* ================= 1. FOLDED PARCHMENT ACCEPTANCE ENVELOPE ================= */
 export const HogwartsAcceptanceCard: React.FC<{
@@ -219,14 +221,41 @@ export const FloatingLettersCluster: React.FC<{
 
 /* ================= 4. GRAPH-PAPER COURTSIDE PLAYBOOK CLIPPING ================= */
 export const MiniBasketballCourtIllustration: React.FC<{
+  isEditMode?: boolean;
+  headerText?: string;
+  subtitleText?: string;
+  badgeText?: string;
+  onChangeHeader?: (val: string) => void;
+  onChangeSubtitle?: (val: string) => void;
+  onChangeBadge?: (val: string) => void;
   onOpenPlaybook?: () => void;
-}> = ({ onOpenPlaybook }) => (
-  <button
-    type="button"
+}> = ({
+  isEditMode = false,
+  headerText = 'Playbook · Curry #30',
+  subtitleText = 'Tap to Draw Plays for #30',
+  badgeText = 'Strategize →',
+  onChangeHeader,
+  onChangeSubtitle,
+  onChangeBadge,
+  onOpenPlaybook,
+}) => (
+  <div
+    role="button"
+    tabIndex={0}
     data-no-drag="true"
     onClick={(e) => {
       e.stopPropagation();
+      const target = e.target as HTMLElement;
+      if (target.closest('input, textarea')) return;
       onOpenPlaybook?.();
+    }}
+    onKeyDown={(e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        const target = e.target as HTMLElement;
+        if (target.closest('input, textarea')) return;
+        e.preventDefault();
+        onOpenPlaybook?.();
+      }
     }}
     title="Click to open interactive Playbook Strategist"
     className="group relative w-48 bg-[#ebeff5] border border-[#96a6c7] p-2 pb-2.5 scrap-shadow text-left select-none paper-fibers cursor-pointer hover:-translate-y-1 hover:shadow-xl transition-all duration-200 focus:outline-none"
@@ -237,12 +266,36 @@ export const MiniBasketballCourtIllustration: React.FC<{
       className="pointer-events-none absolute -top-2 left-4 w-10 h-3 bg-[#dfd3b8]/85 border-y border-[#b5a382]/40 tape-crinkle -rotate-3 z-10"
     />
     <div className="flex items-center justify-between gap-1 mb-1">
-      <p className="font-mono-tabular text-[7.5px] uppercase tracking-widest text-[#233c73]">
-        Playbook · Curry #30
-      </p>
-      <span className="font-mono-tabular text-[7px] uppercase tracking-wider text-[#4f367a] group-hover:underline">
-        Strategize →
-      </span>
+      {isEditMode && onChangeHeader ? (
+        <input
+          type="text"
+          data-no-drag="true"
+          value={headerText}
+          onChange={(e) => onChangeHeader(e.target.value)}
+          onClick={(e) => e.stopPropagation()}
+          onPointerDown={(e) => e.stopPropagation()}
+          className="w-28 bg-white/95 border border-[#889ac4] px-1 font-mono-tabular text-[7.5px] uppercase tracking-wider text-[#233c73] focus:outline-none"
+        />
+      ) : (
+        <p className="font-mono-tabular text-[7.5px] uppercase tracking-widest text-[#233c73] truncate">
+          {headerText}
+        </p>
+      )}
+      {isEditMode && onChangeBadge ? (
+        <input
+          type="text"
+          data-no-drag="true"
+          value={badgeText}
+          onChange={(e) => onChangeBadge(e.target.value)}
+          onClick={(e) => e.stopPropagation()}
+          onPointerDown={(e) => e.stopPropagation()}
+          className="w-16 bg-white/95 border border-[#889ac4] px-1 font-mono-tabular text-[7px] uppercase text-right text-[#4f367a] focus:outline-none"
+        />
+      ) : (
+        <span className="font-mono-tabular text-[7px] uppercase tracking-wider text-[#4f367a] group-hover:underline shrink-0">
+          {badgeText}
+        </span>
+      )}
     </div>
     <div className="relative w-full h-[94px] overflow-hidden border border-[#5d71a8] bg-[#1d2b57]">
       {/* Illustrated Blueprint Grid Paper Half-Court Diagram */}
@@ -286,10 +339,22 @@ export const MiniBasketballCourtIllustration: React.FC<{
         Coach Board
       </span>
     </div>
-    <p className="mt-1 font-handwriting text-sm leading-none text-[#1e2d5c] text-center group-hover:text-[#4f367a]">
-      Tap to Draw Plays for #30
-    </p>
-  </button>
+    {isEditMode && onChangeSubtitle ? (
+      <input
+        type="text"
+        data-no-drag="true"
+        value={subtitleText}
+        onChange={(e) => onChangeSubtitle(e.target.value)}
+        onClick={(e) => e.stopPropagation()}
+        onPointerDown={(e) => e.stopPropagation()}
+        className="mt-1 w-full bg-white/95 border border-[#889ac4] px-1 text-center font-handwriting text-sm leading-none text-[#1e2d5c] focus:outline-none"
+      />
+    ) : (
+      <p className="mt-1 font-handwriting text-sm leading-none text-[#1e2d5c] text-center group-hover:text-[#4f367a]">
+        {subtitleText}
+      </p>
+    )}
+  </div>
 );
 
 /* ================= 5. VINTAGE CARDBOARD 3D FLIPPING COLLECTOR CARD ================= */
@@ -320,7 +385,19 @@ export const FlippingBasketballCard: React.FC<{
           <div className="border border-[#7b86a8] p-1.5 flex-1 flex flex-col justify-between bg-[#f7f2e6]">
             <div className="flex items-center justify-between text-[8.5px] font-mono-tabular tracking-widest text-[#3b476e]">
               <span>ALL-STAR EDITION</span>
-              <span>#{data.jerseyNo}</span>
+              {isEditMode ? (
+                <input
+                  type="text"
+                  data-no-drag="true"
+                  value={data.jerseyNo}
+                  onClick={(e) => e.stopPropagation()}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onChange={(e) => onUpdate({ jerseyNo: e.target.value })}
+                  className="w-8 bg-white border border-[#9aa7cf] px-0.5 text-right font-mono-tabular text-[8.5px] text-[#21263d] focus:outline-none"
+                />
+              ) : (
+                <span>#{data.jerseyNo}</span>
+              )}
             </div>
 
             <div className="relative h-24 w-full overflow-hidden border border-[#5f73a8] my-1 bg-gradient-to-br from-[#1d428a] via-[#26336b] to-[#4f367a] flex flex-col items-center justify-center">
@@ -349,13 +426,38 @@ export const FlippingBasketballCard: React.FC<{
               </div>
             </div>
 
-            <div className="text-center">
-              <p className="font-display font-bold text-sm tracking-wide text-[#21263d]">
-                {data.playerName}
-              </p>
-              <p className="font-mono-tabular text-[8px] uppercase tracking-wider text-[#58607a]">
-                {data.position}
-              </p>
+            <div className="text-center space-y-0.5">
+              {isEditMode ? (
+                <>
+                  <input
+                    type="text"
+                    data-no-drag="true"
+                    value={data.playerName}
+                    onClick={(e) => e.stopPropagation()}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onChange={(e) => onUpdate({ playerName: e.target.value })}
+                    className="w-full bg-white border border-[#9aa7cf] px-1 text-center font-display font-bold text-xs text-[#21263d] focus:outline-none"
+                  />
+                  <input
+                    type="text"
+                    data-no-drag="true"
+                    value={data.position}
+                    onClick={(e) => e.stopPropagation()}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onChange={(e) => onUpdate({ position: e.target.value })}
+                    className="w-full bg-white border border-[#9aa7cf] px-1 text-center font-mono-tabular text-[8px] uppercase text-[#58607a] focus:outline-none"
+                  />
+                </>
+              ) : (
+                <>
+                  <p className="font-display font-bold text-sm tracking-wide text-[#21263d]">
+                    {data.playerName}
+                  </p>
+                  <p className="font-mono-tabular text-[8px] uppercase tracking-wider text-[#58607a]">
+                    {data.position}
+                  </p>
+                </>
+              )}
             </div>
           </div>
 
@@ -381,12 +483,49 @@ export const FlippingBasketballCard: React.FC<{
                   key={idx}
                   className="bg-[#f6f1e4] px-1.5 py-1 text-center border border-[#cfc4ad]"
                 >
-                  <p className="font-mono-tabular text-[11px] font-bold text-[#2b2742]">
-                    {st.value}
-                  </p>
-                  <p className="text-[7.5px] uppercase tracking-wider text-[#625b70]">
-                    {st.label}
-                  </p>
+                  {isEditMode ? (
+                    <>
+                      <input
+                        type="text"
+                        data-no-drag="true"
+                        value={st.value}
+                        onClick={(e) => e.stopPropagation()}
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onChange={(e) =>
+                          onUpdate({
+                            stats: data.stats.map((item, sIdx) =>
+                              sIdx === idx ? { ...item, value: e.target.value } : item
+                            ),
+                          })
+                        }
+                        className="w-full bg-white border border-[#c7bca4] text-center font-mono-tabular text-[10px] font-bold text-[#2b2742] focus:outline-none"
+                      />
+                      <input
+                        type="text"
+                        data-no-drag="true"
+                        value={st.label}
+                        onClick={(e) => e.stopPropagation()}
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onChange={(e) =>
+                          onUpdate({
+                            stats: data.stats.map((item, sIdx) =>
+                              sIdx === idx ? { ...item, label: e.target.value } : item
+                            ),
+                          })
+                        }
+                        className="mt-0.5 w-full bg-white border border-[#c7bca4] text-center text-[7px] uppercase text-[#625b70] focus:outline-none"
+                      />
+                    </>
+                  ) : (
+                    <>
+                      <p className="font-mono-tabular text-[11px] font-bold text-[#2b2742]">
+                        {st.value}
+                      </p>
+                      <p className="text-[7.5px] uppercase tracking-wider text-[#625b70]">
+                        {st.label}
+                      </p>
+                    </>
+                  )}
                 </div>
               ))}
             </div>
@@ -394,8 +533,10 @@ export const FlippingBasketballCard: React.FC<{
 
           {isEditMode ? (
             <textarea
+              data-no-drag="true"
               value={data.secretNote}
               onClick={(e) => e.stopPropagation()}
+              onPointerDown={(e) => e.stopPropagation()}
               onChange={(e) => onUpdate({ secretNote: e.target.value })}
               rows={3}
               className="w-full bg-[#faf6ec] border border-[#c7bca4] p-1 font-handwriting text-sm leading-tight text-[#2a2340] resize-none focus:outline-none"
@@ -813,28 +954,14 @@ export const PopupCakeScrapCard: React.FC<{
           }`}
         >
           {isBouquet ? (
-            /* Mini Illustrated Stargazer Lily Bouquet Emblem */
-            <div className="relative w-10 h-10 flex items-center justify-center">
-              <span className="absolute bottom-0.5 w-4 h-4 bg-[#d9e0f5] border border-[#5f74ab]" style={{ clipPath: 'polygon(10% 0%, 90% 0%, 66% 100%, 34% 100%)' }} />
-              <div className="relative -top-1 w-7 h-7 flex items-center justify-center">
-                {[0, 60, 120, 180, 240, 300].map((deg) => (
-                  <span
-                    key={deg}
-                    aria-hidden="true"
-                    style={{
-                      transform: `rotate(${deg}deg) translateY(-4px)`,
-                      clipPath: 'polygon(50% 0%, 86% 42%, 68% 100%, 32% 100%, 14% 42%)',
-                      background:
-                        deg % 120 === 0
-                          ? 'linear-gradient(to top, #f7f0fa 15%, #de8ae3 60%, #b55dc7 100%)'
-                          : 'linear-gradient(to top, #f5eefa 12%, #c99ae8 65%, #8f63cc 100%)',
-                    }}
-                    className="absolute w-2.5 h-4 border border-white/40"
-                  />
-                ))}
-                <span className="relative z-10 w-1.5 h-1.5 rounded-full bg-[#4a1829] border border-[#e3d398]" />
-              </div>
-            </div>
+            /* Illustrated Botanical Storybook Pop-Up Emblem */
+            <img
+              src={storybookPopupGardenImg}
+              alt="Enchanted Botanical Storybook Pop-Up"
+              referrerPolicy="no-referrer"
+              draggable={false}
+              className="w-full h-full object-cover"
+            />
           ) : (
             /* Mini Folded Corner-Crease 3D Cake Emblem */
             <div className="relative flex flex-col items-center justify-end h-10 pt-1">
@@ -1010,7 +1137,7 @@ export const HiddenNoteScrap: React.FC<{
     );
   }
 
-  /* REAL 3D HINGED ORIGAMI FLAP / OPENABLE NOTE */
+  /* REAL 3D SYMMETRICAL GATEFOLD ORIGAMI SHUTTERS (CLEAN HORIZONTAL SWING — ZERO OVERLAP) */
   return (
     <div
       data-no-drag="true"
@@ -1024,12 +1151,12 @@ export const HiddenNoteScrap: React.FC<{
           else onOpen();
         }
       }}
-      title={opened ? `Read full note: ${item.label}` : `Lift flap: ${item.label}`}
-      className="group relative w-44 h-[94px] cursor-pointer select-none [perspective:720px] focus:outline-none"
+      title={opened ? `Read full note: ${item.label}` : `Unfold gatefold note: ${item.label}`}
+      className="group relative w-48 h-[116px] cursor-pointer select-none [perspective:860px] focus:outline-none"
     >
       {/* Inner Revealed Note Base */}
       <div
-        className={`absolute inset-0 rounded-[3px] border p-2.5 flex flex-col justify-between shadow-[0_8px_18px_rgba(18,16,38,0.28)] paper-fibers ${
+        className={`absolute inset-0 rounded-[4px] border p-2.5 flex flex-col justify-between gap-1 shadow-[0_8px_18px_rgba(18,16,38,0.28)] paper-fibers ${
           isFlap
             ? 'bg-[#fcf8ef] border-[#b49fe0]'
             : 'bg-[#f4f0fc] border-[#9683c2]'
@@ -1037,11 +1164,11 @@ export const HiddenNoteScrap: React.FC<{
       >
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-1 border border-dashed border-[#6a5699]/30"
+          className="pointer-events-none absolute inset-1 border border-dashed border-[#6a5699]/28"
         />
         <div className="relative flex items-center justify-between gap-1">
           <span className="font-mono-tabular text-[6.5px] uppercase tracking-[0.16em] text-[#4f367a] font-bold">
-            {opened ? (isFlap ? 'Flap Open · Note' : 'Unfolded Note') : 'Inside Note'}
+            {opened ? (isFlap ? 'Origami Open' : 'Note Unfolded') : 'Inside Note'}
           </span>
           {opened && (
             <button
@@ -1051,27 +1178,29 @@ export const HiddenNoteScrap: React.FC<{
                 e.stopPropagation();
                 setOpened(false);
               }}
-              className="px-1 py-0.5 bg-[#e6def5] hover:bg-[#d7cbed] text-[6.5px] font-mono-tabular uppercase text-[#37255e] rounded-[2px] cursor-pointer"
+              className="px-1.5 py-0.5 bg-[#e6def5] hover:bg-[#d7cbed] text-[6.5px] font-mono-tabular uppercase text-[#37255e] rounded-[2px] cursor-pointer"
             >
-              Fold
+              Close
             </button>
           )}
         </div>
-        <p className="relative font-handwriting text-[13.5px] leading-tight text-[#251e3d] line-clamp-2">
+        <p className="relative font-handwriting text-[13px] leading-[1.2] text-[#251e3d] line-clamp-3">
           {item.secretBody}
         </p>
-        <div className="relative flex items-center justify-between gap-1">
+        <div className="relative flex items-center justify-between gap-1 pt-0.5 border-t border-dashed border-[#c7b7e3]/70">
           {isEditMode && onUpdateLabel ? (
             <input
               type="text"
+              data-no-drag="true"
               value={item.label}
               onChange={(e) => onUpdateLabel(e.target.value)}
               onClick={(e) => e.stopPropagation()}
-              className="w-full bg-white border border-[#b5a5d4] px-1 font-handwriting text-sm font-bold text-[#271f3d] focus:outline-none"
+              onPointerDown={(e) => e.stopPropagation()}
+              className="w-full bg-white border border-[#b5a5d4] px-1 font-handwriting text-xs font-bold text-[#271f3d] focus:outline-none"
             />
           ) : (
             <>
-              <span className="font-handwriting text-[13px] font-bold text-[#3f3069] truncate">
+              <span className="font-handwriting text-[12.5px] font-bold text-[#3f3069] truncate">
                 {item.label}
               </span>
               <span className="font-mono-tabular text-[6.5px] uppercase tracking-wider text-[#233c73] underline shrink-0">
@@ -1082,68 +1211,99 @@ export const HiddenNoteScrap: React.FC<{
         </div>
       </div>
 
-      {/* Physical Hinged Top Origami Flap (Rotates Upward on Y/X Axis in 3D!) */}
+      {/* Left Hinged Gatefold Origami Door */}
       <div
         style={{
-          transformOrigin: 'top center',
-          transform: opened ? 'rotateX(168deg)' : 'rotateX(0deg)',
+          transformOrigin: 'left center',
+          transform: opened ? 'rotateY(-158deg)' : 'rotateY(0deg)',
           transformStyle: 'preserve-3d',
         }}
-        className={`pointer-events-none absolute inset-0 z-20 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          !opened ? 'group-hover:[transform:rotateX(18deg)]' : ''
+        className={`pointer-events-none absolute top-0 bottom-0 left-0 w-1/2 z-20 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          !opened ? 'group-hover:[transform:rotateY(-14deg)]' : ''
         }`}
       >
-        {/* Front Closed Flap Face */}
         <div
           style={{ backfaceVisibility: 'hidden' }}
-          className={`absolute inset-0 rounded-[3px] border p-2.5 flex flex-col justify-between shadow-md paper-fibers ${
+          className={`absolute inset-0 rounded-l-[4px] border-y border-l border-r border-r-[#5b478a]/35 shadow-sm paper-fibers overflow-hidden ${
             isFlap
-              ? 'bg-gradient-to-br from-[#ede6f7] via-[#dfd6f2] to-[#d0c2ea] border-[#7f69b0]'
-              : 'bg-gradient-to-br from-[#e2e8f8] via-[#d2dcf5] to-[#c2d0f0] border-[#667fb8]'
+              ? 'bg-gradient-to-br from-[#efe8fa] via-[#e2d9f3] to-[#d4c7ed] border-[#7f69b0]'
+              : 'bg-gradient-to-br from-[#e6ecfa] via-[#d7e0f6] to-[#c7d3f2] border-[#667fb8]'
           }`}
         >
-          {/* Triangular Envelope Crease Highlight */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute top-0 inset-x-0 h-[44px] bg-white/30 border-b border-[#5b478a]/25"
-            style={{ clipPath: 'polygon(0 0, 100% 0, 50% 100%)' }}
+            className="absolute inset-0 opacity-35 bg-white"
+            style={{ clipPath: 'polygon(0 0, 100% 50%, 0 100%)' }}
           />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-1 border border-dashed border-[#4e3f6e]/30"
-          />
-          {/* Wax Seal On Flap Tip */}
-          <div className="relative z-10 flex items-center justify-between">
-            <span className="font-mono-tabular text-[7px] uppercase tracking-[0.16em] text-[#3d315c] font-bold">
-              {isFlap ? 'Origami Flap' : 'Openable Note'}
+          <div className="relative z-10 p-2 flex flex-col justify-between h-full">
+            <span className="font-mono-tabular text-[6.5px] uppercase tracking-[0.14em] text-[#3d315c] font-bold">
+              {isFlap ? 'Origami' : 'Folded'}
             </span>
-            <span className="w-5 h-5 rounded-full bg-gradient-to-br from-[#63479e] to-[#293f78] border border-white/75 shadow-sm flex items-center justify-center font-display italic font-bold text-[8.5px] text-white">
-              S
+            <span className="font-handwriting text-[11px] font-bold text-[#4f367a]">
+              Tap to
             </span>
-          </div>
-          <div className="relative z-10">
-            <p className="font-handwriting text-[17px] font-bold leading-tight text-[#231b3b] truncate">
-              {item.label}
-            </p>
-            <p className="font-mono-tabular text-[6.5px] uppercase tracking-wider text-[#4f367a]">
-              Tap to lift flap ↑
-            </p>
           </div>
         </div>
-
-        {/* Inner Folded Back Face of the Flap When Lifted */}
         <div
-          style={{
-            transform: 'rotateX(180deg)',
-            backfaceVisibility: 'hidden',
-          }}
-          className="absolute inset-0 rounded-[3px] bg-gradient-to-b from-[#d8d0ec] to-[#f4f1fb] border border-[#9683c2] shadow-inner flex items-end justify-center pb-2"
+          style={{ transform: 'rotateY(180deg)', backfaceVisibility: 'hidden' }}
+          className="absolute inset-0 rounded-r-[4px] bg-[#ede8f8] border border-[#9683c2] shadow-inner flex items-center justify-center p-1"
         >
-          <span className="font-handwriting text-[12px] text-[#4f367a]">
-            tucked with love ✦
-          </span>
+          <span className="font-handwriting text-[11px] text-[#5c488a]">✦</span>
         </div>
       </div>
+
+      {/* Right Hinged Gatefold Origami Door */}
+      <div
+        style={{
+          transformOrigin: 'right center',
+          transform: opened ? 'rotateY(158deg)' : 'rotateY(0deg)',
+          transformStyle: 'preserve-3d',
+        }}
+        className={`pointer-events-none absolute top-0 bottom-0 right-0 w-1/2 z-20 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          !opened ? 'group-hover:[transform:rotateY(14deg)]' : ''
+        }`}
+      >
+        <div
+          style={{ backfaceVisibility: 'hidden' }}
+          className={`absolute inset-0 rounded-r-[4px] border-y border-r border-l border-l-[#5b478a]/35 shadow-sm paper-fibers overflow-hidden ${
+            isFlap
+              ? 'bg-gradient-to-bl from-[#efe8fa] via-[#e2d9f3] to-[#d4c7ed] border-[#7f69b0]'
+              : 'bg-gradient-to-bl from-[#e6ecfa] via-[#d7e0f6] to-[#c7d3f2] border-[#667fb8]'
+          }`}
+        >
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 opacity-35 bg-white"
+            style={{ clipPath: 'polygon(100% 0, 100% 100%, 0 50%)' }}
+          />
+          <div className="relative z-10 p-2 flex flex-col justify-between items-end h-full">
+            <span className="font-mono-tabular text-[6.5px] uppercase tracking-[0.14em] text-[#3d315c] font-bold">
+              {isFlap ? 'Flap' : 'Note'}
+            </span>
+            <span className="font-handwriting text-[11px] font-bold text-[#4f367a]">
+              unfold →
+            </span>
+          </div>
+        </div>
+        <div
+          style={{ transform: 'rotateY(180deg)', backfaceVisibility: 'hidden' }}
+          className="absolute inset-0 rounded-l-[4px] bg-[#ede8f8] border border-[#9683c2] shadow-inner flex items-center justify-center p-1"
+        >
+          <span className="font-handwriting text-[11px] text-[#5c488a]">✦</span>
+        </div>
+      </div>
+
+      {/* Centered Front Title Ribbon + Wax Seal (Fades Cleanly When Unfolded) */}
+      {!opened && (
+        <div className="pointer-events-none absolute inset-x-3 top-1/2 -translate-y-1/2 z-30 flex items-center justify-between gap-1.5 bg-[#fcfaf5]/95 border border-[#8e78bf] px-2 py-1 rounded-[3px] shadow-sm">
+          <span className="font-handwriting text-[14px] font-bold text-[#251d3d] truncate">
+            {item.label}
+          </span>
+          <span className="shrink-0 w-4 h-4 rounded-full bg-gradient-to-br from-[#63479e] to-[#293f78] border border-white/80 flex items-center justify-center font-display italic font-bold text-[7.5px] text-white">
+            S
+          </span>
+        </div>
+      )}
     </div>
   );
 };
@@ -2347,12 +2507,24 @@ export const InteractivePopupSurpriseCard: React.FC<InteractivePopupSurpriseProp
               </span>
             </button>
           ) : (
-            <div className="relative bg-[#faf8ff] border border-[#9682c2] p-2 shadow-md rounded-[3px] animate-origami-unfold">
+            <div className="relative bg-[#faf8ff] border border-[#9682c2] p-2.5 shadow-md rounded-[3px] animate-origami-unfold">
               <div className="flex items-center justify-between gap-2 mb-1">
-                <span className="font-mono-tabular text-[7.5px] uppercase tracking-[0.16em] text-[#5c4d7a]">
-                  {envelope.letterHeading}
-                </span>
-                <div className="flex items-center gap-1.5">
+                {isEditMode && onUpdateEnvelope ? (
+                  <input
+                    type="text"
+                    data-no-drag="true"
+                    value={envelope.letterHeading}
+                    onChange={(e) => onUpdateEnvelope({ letterHeading: e.target.value })}
+                    onClick={(e) => e.stopPropagation()}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    className="w-40 bg-white border border-[#c2b3de] px-1.5 py-0.5 font-mono-tabular text-[8px] uppercase tracking-[0.12em] text-[#5c4d7a] focus:outline-none"
+                  />
+                ) : (
+                  <span className="font-mono-tabular text-[7.5px] uppercase tracking-[0.16em] text-[#5c4d7a] truncate">
+                    {envelope.letterHeading}
+                  </span>
+                )}
+                <div className="flex items-center gap-1.5 shrink-0">
                   {onOpenFullLetter && (
                     <button
                       type="button"
@@ -2381,21 +2553,36 @@ export const InteractivePopupSurpriseCard: React.FC<InteractivePopupSurpriseProp
               </div>
 
               {isEditMode && onUpdateEnvelope ? (
-                <textarea
-                  value={envelope.letterBody}
-                  onChange={(e) => onUpdateEnvelope({ letterBody: e.target.value })}
-                  onClick={(e) => e.stopPropagation()}
-                  rows={2}
-                  className="w-full bg-white border border-[#c2b3de] p-1 font-handwriting text-sm leading-snug text-[#272038] resize-none focus:outline-none"
-                />
+                <div className="space-y-1">
+                  <textarea
+                    data-no-drag="true"
+                    value={envelope.letterBody}
+                    onChange={(e) => onUpdateEnvelope({ letterBody: e.target.value })}
+                    onClick={(e) => e.stopPropagation()}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    rows={3}
+                    className="w-full bg-white border border-[#c2b3de] p-1 font-handwriting text-sm leading-snug text-[#272038] resize-none focus:outline-none"
+                  />
+                  <input
+                    type="text"
+                    data-no-drag="true"
+                    value={envelope.signOff}
+                    onChange={(e) => onUpdateEnvelope({ signOff: e.target.value })}
+                    onClick={(e) => e.stopPropagation()}
+                    onPointerDown={(e) => e.stopPropagation()}
+                    className="w-full bg-white border border-[#c2b3de] px-1.5 py-0.5 font-handwriting text-xs text-right text-[#52436e] focus:outline-none"
+                  />
+                </div>
               ) : (
-                <p className="font-handwriting text-[14.5px] leading-snug text-[#272038] line-clamp-2">
-                  {envelope.letterBody}
-                </p>
+                <>
+                  <p className="font-handwriting text-[15px] leading-[1.32] text-[#272038] max-h-[76px] overflow-y-auto pr-1">
+                    {envelope.letterBody}
+                  </p>
+                  <p className="font-handwriting text-xs text-right text-[#52436e] mt-1">
+                    — {envelope.signOff.replace(/\n/g, ' · ')}
+                  </p>
+                </>
               )}
-              <p className="font-handwriting text-xs text-right text-[#52436e] mt-0.5">
-                — {envelope.signOff.replace(/\n/g, ' · ')}
-              </p>
             </div>
           )}
         </div>
@@ -2414,6 +2601,8 @@ export interface JeanPocketPhotoStripProps {
   onUpdatePocketTag?: (val: string) => void;
   onUploadFrame: (frameId: string, file: File) => void;
   onOpenLightbox?: (frameId: string) => void;
+  onOpenCamera?: (frameId: string) => void;
+  onUpdateFrameFit?: (frameId: string, photoFit: MediaFitConfig) => void;
 }
 
 export const JeanPocketPhotoStrip: React.FC<JeanPocketPhotoStripProps> = ({
@@ -2425,8 +2614,11 @@ export const JeanPocketPhotoStrip: React.FC<JeanPocketPhotoStripProps> = ({
   onUpdatePocketTag,
   onUploadFrame,
   onOpenLightbox,
+  onOpenCamera,
+  onUpdateFrameFit,
 }) => {
   const [stripPulled, setStripPulled] = useState(false);
+  const [dragFrameId, setDragFrameId] = useState<string | null>(null);
   const inputRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
   return (
@@ -2466,8 +2658,33 @@ export const JeanPocketPhotoStrip: React.FC<JeanPocketPhotoStripProps> = ({
           <div className="flex flex-col gap-1.5">
             {frames.map((frame, idx) => {
               const hasImg = Boolean(frame.imageSrc);
+              const fitMode = frame.photoFit?.fitMode || 'cover';
+              const isContain = fitMode === 'contain' || fitMode === 'smart';
+              const isDragTarget = dragFrameId === frame.id;
+
               return (
-                <div key={frame.id} className="relative group">
+                <div
+                  key={frame.id}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    if (dragFrameId !== frame.id) setDragFrameId(frame.id);
+                  }}
+                  onDragLeave={(e) => {
+                    e.stopPropagation();
+                    if (dragFrameId === frame.id) setDragFrameId(null);
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setDragFrameId(null);
+                    const file = e.dataTransfer.files?.[0];
+                    if (file && isMediaFile(file)) {
+                      onUploadFrame(frame.id, file);
+                    }
+                  }}
+                  className={`relative group ${isDragTarget ? 'ring-2 ring-[#4f367a]' : ''}`}
+                >
                   <button
                     type="button"
                     data-no-drag="true"
@@ -2494,38 +2711,86 @@ export const JeanPocketPhotoStrip: React.FC<JeanPocketPhotoStripProps> = ({
                           variant="thumb"
                         />
                       ) : (
-                        <img
-                          src={frame.imageSrc}
-                          alt={frame.label || `Photo strip frame ${idx + 1}`}
-                          referrerPolicy="no-referrer"
-                          draggable={false}
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform select-none"
-                        />
+                        <>
+                          {isContain && (
+                            <img
+                              src={frame.imageSrc}
+                              alt=""
+                              aria-hidden="true"
+                              referrerPolicy="no-referrer"
+                              draggable={false}
+                              className="absolute inset-0 w-full h-full object-cover scale-110 blur-sm opacity-45 select-none pointer-events-none"
+                            />
+                          )}
+                          <img
+                            src={frame.imageSrc}
+                            alt={frame.label || `Photo strip frame ${idx + 1}`}
+                            referrerPolicy="no-referrer"
+                            draggable={false}
+                            className={`relative z-[1] w-full h-full transition-transform select-none ${
+                              isContain ? 'object-contain' : 'object-cover group-hover:scale-105'
+                            }`}
+                          />
+                        </>
                       )
                     ) : (
                       <div className="flex flex-col items-center justify-center gap-0.5 text-[#2b4d91]">
                         <Camera className="w-4 h-4 opacity-75" />
                         <span className="font-mono-tabular text-[7.5px] uppercase">
-                          + Photo / Video
+                          + Photo / Drop
                         </span>
                       </div>
                     )}
                   </button>
 
-                  {hasImg && (
-                    <button
-                      type="button"
-                      data-no-drag="true"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        inputRefs.current[frame.id]?.click();
-                      }}
-                      title="Swap this photo"
-                      className="opacity-0 group-hover:opacity-100 absolute bottom-1 right-1 z-10 px-1.5 py-0.5 bg-[#192342]/88 text-white font-mono-tabular text-[6.5px] uppercase rounded-xs transition-opacity cursor-pointer"
-                    >
-                      Swap
-                    </button>
-                  )}
+                  {/* Camera / Fit / Swap Mini Controls */}
+                  <div className="opacity-0 group-hover:opacity-100 absolute bottom-1 right-1 z-10 flex items-center gap-1 transition-opacity">
+                    {onOpenCamera && (
+                      <button
+                        type="button"
+                        data-no-drag="true"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onOpenCamera(frame.id);
+                        }}
+                        title="Snap Polaroid into this booth frame"
+                        className="px-1.5 py-0.5 bg-[#4f367a]/90 text-white font-mono-tabular text-[6px] uppercase rounded-xs cursor-pointer"
+                      >
+                        Snap
+                      </button>
+                    )}
+                    {hasImg && onUpdateFrameFit && !isVideoSrc(frame.imageSrc, frame.mediaType) && (
+                      <button
+                        type="button"
+                        data-no-drag="true"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onUpdateFrameFit(frame.id, {
+                            ...(frame.photoFit || { zoom: 1, offsetX: 0, offsetY: 0 }),
+                            fitMode: isContain ? 'cover' : 'contain',
+                          });
+                        }}
+                        title={isContain ? 'Switch to Full Fill Crop' : 'Fit Entire Photo'}
+                        className="px-1.5 py-0.5 bg-[#233c73]/90 text-white font-mono-tabular text-[6px] uppercase rounded-xs cursor-pointer"
+                      >
+                        {isContain ? 'Full' : 'Fit'}
+                      </button>
+                    )}
+                    {hasImg && (
+                      <button
+                        type="button"
+                        data-no-drag="true"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          inputRefs.current[frame.id]?.click();
+                        }}
+                        title="Swap this photo"
+                        className="px-1.5 py-0.5 bg-[#192342]/88 text-white font-mono-tabular text-[6px] uppercase rounded-xs cursor-pointer"
+                      >
+                        Swap
+                      </button>
+                    )}
+                  </div>
 
                   <input
                     ref={(el) => {
@@ -2550,9 +2815,11 @@ export const JeanPocketPhotoStrip: React.FC<JeanPocketPhotoStripProps> = ({
             {isEditMode && onUpdateStripTitle ? (
               <input
                 type="text"
+                data-no-drag="true"
                 value={stripTitle}
                 onChange={(e) => onUpdateStripTitle(e.target.value)}
                 onClick={(e) => e.stopPropagation()}
+                onPointerDown={(e) => e.stopPropagation()}
                 className="w-full bg-white border border-[#b4bed9] px-1 text-center font-handwriting text-sm font-bold text-[#1e2d5c] focus:outline-none"
               />
             ) : (

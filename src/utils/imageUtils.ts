@@ -47,3 +47,42 @@ export async function processUploadedPhoto(file: File): Promise<string> {
     img.src = dataUrl;
   });
 }
+
+export function classifyAspectRatio(
+  width: number,
+  height: number
+): 'portrait' | 'square' | 'landscape' {
+  if (!width || !height) return 'square';
+  const ratio = width / height;
+  if (ratio >= 1.18) return 'landscape';
+  if (ratio <= 0.86) return 'portrait';
+  return 'square';
+}
+
+export async function detectMediaAspect(
+  src: string,
+  mediaType?: 'image' | 'video'
+): Promise<'portrait' | 'square' | 'landscape'> {
+  if (!src) return 'square';
+  if (mediaType === 'video' || src.startsWith('data:video/') || src.startsWith('blob:')) {
+    return await new Promise((resolve) => {
+      const vid = document.createElement('video');
+      vid.preload = 'metadata';
+      vid.onloadedmetadata = () => {
+        resolve(classifyAspectRatio(vid.videoWidth, vid.videoHeight));
+      };
+      vid.onerror = () => resolve('square');
+      vid.src = src;
+    });
+  }
+
+  return await new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      resolve(classifyAspectRatio(img.naturalWidth, img.naturalHeight));
+    };
+    img.onerror = () => resolve('square');
+    img.src = src;
+  });
+}
+

@@ -1,17 +1,18 @@
 import React, { useRef, useState } from 'react';
-import { Camera } from 'lucide-react';
-import { FilmFrame } from '../types/scrapbook';
+import { Camera, Maximize2, Minimize2 } from 'lucide-react';
+import { FilmFrame, MediaFitConfig } from '../types/scrapbook';
 import {
   AnimatedHogwartsInterior,
   resolveHogwartsRoomFromSrc,
 } from './AnimatedHogwartsInterior';
 import { ScrapbookVideoFrame } from './ScrapbookMedia';
-import { isVideoSrc } from '../utils/mediaStorage';
+import { isMediaFile, isVideoSrc } from '../utils/mediaStorage';
 
 interface FilmStripProps {
   frames: FilmFrame[];
   isEditMode: boolean;
   onUploadFrame: (frameId: string, file: File) => void;
+  onUpdateFit?: (frameId: string, fit: MediaFitConfig) => void;
   onUpdateLabel?: (frameId: string, label: string) => void;
   onOpenLightbox?: (frameId: string) => void;
 }
@@ -20,11 +21,13 @@ export const FilmStrip: React.FC<FilmStripProps> = ({
   frames,
   isEditMode,
   onUploadFrame,
+  onUpdateFit,
   onUpdateLabel,
   onOpenLightbox,
 }) => {
   const inputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const [failedIds, setFailedIds] = useState<Record<string, boolean>>({});
+  const [dragOverId, setDragOverId] = useState<string | null>(null);
 
   return (
     <div className="relative bg-[#1d1c26] p-2 rounded-[2px] shadow-[0_8px_16px_rgba(18,15,20,0.42)] border border-[#3a384a] w-24 shrink-0 select-none">
@@ -39,6 +42,9 @@ export const FilmStrip: React.FC<FilmStripProps> = ({
         {frames.map((frame) => {
           const hpRoom = resolveHogwartsRoomFromSrc(frame.imageSrc);
           const hasImage = Boolean(hpRoom) || (Boolean(frame.imageSrc) && !failedIds[frame.id]);
+          const isContain = frame.photoFit?.fitMode === 'contain';
+          const isDragHere = dragOverId === frame.id;
+
           return (
             <div key={frame.id} className="relative">
               <div className="flex items-center justify-between text-[8px] font-mono-tabular text-[#b8ab96] mb-0.5 px-0.5 tracking-wider">
@@ -55,67 +61,121 @@ export const FilmStrip: React.FC<FilmStripProps> = ({
                   <span>{frame.label}</span>
                 )}
               </div>
-              <button
-                type="button"
-                data-no-drag="true"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (isEditMode) {
-                    inputRefs.current[frame.id]?.click();
-                  } else if (hasImage) {
-                    onOpenLightbox?.(frame.id);
+              <div
+                onDragOver={(e) => {
+                  if (e.dataTransfer.types.includes('Files')) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setDragOverId(frame.id);
                   }
                 }}
-                disabled={!isEditMode && !hasImage}
-                title={
-                  isEditMode
-                    ? 'Attach photo to 35mm contact frame'
-                    : hasImage
-                      ? 'Click to lift and enlarge photo'
-                      : frame.label
-                }
-                className={`group relative w-full h-16 overflow-hidden bg-[#292736] border border-[#47455c] flex items-center justify-center transition-transform duration-150 ${
-                  isEditMode || hasImage
-                    ? 'cursor-pointer hover:border-[#9e94ba] hover:scale-[1.03]'
-                    : 'cursor-default'
-                }`}
+                onDragLeave={() => setDragOverId((c) => (c === frame.id ? null : c))}
+                onDrop={(e) => {
+                  setDragOverId(null);
+                  const file = e.dataTransfer.files?.[0];
+                  if (file && isMediaFile(file)) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setFailedIds((prev) => ({ ...prev, [frame.id]: false }));
+                    onUploadFrame(frame.id, file);
+                  }
+                }}
+                className="relative"
               >
-                {hpRoom ? (
-                  <AnimatedHogwartsInterior roomId={hpRoom} compact className="w-full h-full" />
-                ) : hasImage ? (
-                  isVideoSrc(frame.imageSrc, frame.mediaType) ? (
-                    <ScrapbookVideoFrame
-                      src={frame.imageSrc}
-                      alt={`35mm video frame ${frame.label}`}
-                      variant="thumb"
-                      onError={() =>
-                        setFailedIds((prev) => ({ ...prev, [frame.id]: true }))
-                      }
-                    />
+                <button
+                  type="button"
+                  data-no-drag="true"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (isEditMode) {
+                      inputRefs.current[frame.id]?.click();
+                    } else if (hasImage) {
+                      onOpenLightbox?.(frame.id);
+                    }
+                  }}
+                  disabled={!isEditMode && !hasImage}
+                  title={
+                    isEditMode
+                      ? 'Drop or attach photo to 35mm frame'
+                      : hasImage
+                        ? 'Click to lift and enlarge photo'
+                        : frame.label
+                  }
+                  className={`group relative w-full h-16 overflow-hidden bg-[#292736] border flex items-center justify-center transition-transform duration-150 ${
+                    isDragHere
+                      ? 'border-[#8e74f0] ring-2 ring-[#8e74f0] scale-[1.04]'
+                      : isEditMode || hasImage
+                        ? 'border-[#47455c] cursor-pointer hover:border-[#9e94ba] hover:scale-[1.03]'
+                        : 'border-[#47455c] cursor-default'
+                  }`}
+                >
+                  {hpRoom ? (
+                    <AnimatedHogwartsInterior roomId={hpRoom} compact className="w-full h-full" />
+                  ) : hasImage ? (
+                    isVideoSrc(frame.imageSrc, frame.mediaType) ? (
+                      <ScrapbookVideoFrame
+                        src={frame.imageSrc}
+                        alt={`35mm video frame ${frame.label}`}
+                        variant="thumb"
+                        onError={() =>
+                          setFailedIds((prev) => ({ ...prev, [frame.id]: true }))
+                        }
+                      />
+                    ) : (
+                      <>
+                        {isContain && (
+                          <img
+                            src={frame.imageSrc}
+                            alt=""
+                            aria-hidden="true"
+                            referrerPolicy="no-referrer"
+                            className="absolute inset-0 w-full h-full object-cover scale-115 blur-sm opacity-45 pointer-events-none"
+                          />
+                        )}
+                        <img
+                          src={frame.imageSrc}
+                          alt={`35mm film frame ${frame.label}`}
+                          referrerPolicy="no-referrer"
+                          onError={() =>
+                            setFailedIds((prev) => ({ ...prev, [frame.id]: true }))
+                          }
+                          className={`relative z-10 w-full h-full contrast-[1.04] ${
+                            isContain ? 'object-contain' : 'object-cover'
+                          }`}
+                        />
+                      </>
+                    )
                   ) : (
-                    <img
-                      src={frame.imageSrc}
-                      alt={`35mm film frame ${frame.label}`}
-                      referrerPolicy="no-referrer"
-                      onError={() =>
-                        setFailedIds((prev) => ({ ...prev, [frame.id]: true }))
-                      }
-                      className="w-full h-full object-cover contrast-[1.04]"
-                    />
-                  )
-                ) : (
-                  <div className="flex flex-col items-center justify-center text-[#a69e90] gap-1">
-                    <Camera className="w-3.5 h-3.5 opacity-80" />
-                    <span className="text-[9px]">Add</span>
-                  </div>
-                )}
+                    <div className="flex flex-col items-center justify-center text-[#a69e90] gap-1">
+                      <Camera className="w-3.5 h-3.5 opacity-80" />
+                      <span className="text-[9px]">Add</span>
+                    </div>
+                  )}
 
-                {isEditMode && hasImage && (
-                  <div className="opacity-0 group-hover:opacity-100 absolute inset-0 bg-black/45 flex items-center justify-center transition-opacity">
-                    <Camera className="w-3.5 h-3.5 text-white" />
-                  </div>
+                  {isEditMode && hasImage && !hpRoom && (
+                    <div className="opacity-0 group-hover:opacity-100 absolute inset-0 z-20 bg-black/45 flex items-center justify-center transition-opacity">
+                      <Camera className="w-3.5 h-3.5 text-white" />
+                    </div>
+                  )}
+                </button>
+
+                {isEditMode && hasImage && !hpRoom && onUpdateFit && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onUpdateFit(frame.id, {
+                        ...frame.photoFit,
+                        fitMode: isContain ? 'cover' : 'contain',
+                      });
+                    }}
+                    title={isContain ? 'Fill frame' : 'Fit full photo'}
+                    className="absolute bottom-0.5 right-0.5 z-30 bg-[#2c4b96]/90 text-white p-0.5 rounded-xs cursor-pointer"
+                  >
+                    {isContain ? <Maximize2 className="w-2.5 h-2.5" /> : <Minimize2 className="w-2.5 h-2.5" />}
+                  </button>
                 )}
-              </button>
+              </div>
               <input
                 ref={(el) => {
                   inputRefs.current[frame.id] = el;

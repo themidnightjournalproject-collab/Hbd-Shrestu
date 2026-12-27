@@ -1,9 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import {
   Camera,
+  Check,
   ChevronLeft,
   ChevronRight,
+  Pencil,
   RotateCcw,
+  Sparkles,
   X,
 } from 'lucide-react';
 import { LightboxPhotoEntry } from '../types/scrapbook';
@@ -14,6 +17,7 @@ import {
   AnimatedHogwartsInterior,
   resolveHogwartsRoomFromSrc,
 } from './AnimatedHogwartsInterior';
+import storybookPopupGardenImg from '../assets/images/storybook_popup_garden_1798351762476.jpg';
 
 function playKirigamiSound(type: 'unfold' | 'blow' | 'celebrate') {
   try {
@@ -350,14 +354,30 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
   const [envStage, setEnvStage] = useState<EnvelopeAnimStage>('unfolded');
   const [owlStage, setOwlStage] = useState<OwlDeliveryStage>('unfolded');
   const [noteUnfolded, setNoteUnfolded] = useState<boolean>(false);
+  const [modalEditing, setModalEditing] = useState<boolean>(isEditMode);
+
+  const effectiveEdit = isEditMode || modalEditing;
+
+  const canEditPayload = Boolean(
+    payload &&
+      (('onSave' in payload && payload.onSave) ||
+        ('onSaveLetter' in payload && payload.onSaveLetter) ||
+        ('onSaveHedwig' in payload && payload.onSaveHedwig))
+  );
 
   const startEnvelopeAnimation = () => {
+    setModalEditing(false);
     setEnvStage('sealed');
   };
 
   const startOwlFlight = () => {
+    setModalEditing(false);
     setOwlStage('flying');
   };
+
+  useEffect(() => {
+    setModalEditing(isEditMode);
+  }, [isEditMode, payload]);
 
   useEffect(() => {
     if (payload?.kind === 'final_envelope' && !isEditMode) {
@@ -376,7 +396,7 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
   }, [payload, isEditMode]);
 
   useEffect(() => {
-    if (payload?.kind !== 'final_envelope' || isEditMode) return;
+    if (payload?.kind !== 'final_envelope' || effectiveEdit) return;
     if (envStage === 'sealed') {
       const t = window.setTimeout(() => setEnvStage('flap_open'), 420);
       return () => window.clearTimeout(t);
@@ -389,10 +409,10 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
       const t = window.setTimeout(() => setEnvStage('unfolded'), 640);
       return () => window.clearTimeout(t);
     }
-  }, [payload, isEditMode, envStage]);
+  }, [payload, effectiveEdit, envStage]);
 
   useEffect(() => {
-    if (payload?.kind !== 'owl_acceptance_delivery' || isEditMode) return;
+    if (payload?.kind !== 'owl_acceptance_delivery' || effectiveEdit) return;
     if (owlStage === 'flying') {
       const t = window.setTimeout(() => setOwlStage('dropping'), 1400);
       return () => window.clearTimeout(t);
@@ -401,7 +421,7 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
       const t = window.setTimeout(() => setOwlStage('unfolded'), 780);
       return () => window.clearTimeout(t);
     }
-  }, [payload, isEditMode, owlStage]);
+  }, [payload, effectiveEdit, owlStage]);
 
   useEffect(() => {
     if (!payload) return;
@@ -418,7 +438,7 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
   if (!payload) return null;
 
   const isAnimatingEnvelope =
-    payload.kind === 'final_envelope' && !isEditMode && envStage !== 'unfolded';
+    payload.kind === 'final_envelope' && !effectiveEdit && envStage !== 'unfolded';
 
   return (
     <div
@@ -436,14 +456,39 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
         {/* Top Folded Ribbon / Wax Edge */}
         <div className="h-1.5 w-full bg-[#363d61]" />
 
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Fold and close paper"
-          className="absolute top-3.5 right-3.5 p-1.5 rounded-xs text-[#4b4459] hover:bg-[#e3dac6] transition-colors z-30"
-        >
-          <X className="w-4 h-4" />
-        </button>
+        <div className="absolute top-3 right-3.5 flex items-center gap-1.5 z-30">
+          {canEditPayload && (
+            <button
+              type="button"
+              onClick={() => setModalEditing((prev) => !prev)}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xs text-[10px] font-mono-tabular uppercase tracking-wider border transition-colors cursor-pointer ${
+                effectiveEdit
+                  ? 'bg-[#233c73] text-white border-[#1b2e59]'
+                  : 'bg-[#efe8d8]/90 text-[#3c344f] border-[#c4b496] hover:bg-[#e5dcc6]'
+              }`}
+            >
+              {effectiveEdit ? (
+                <>
+                  <Check className="w-3 h-3" />
+                  <span>Done</span>
+                </>
+              ) : (
+                <>
+                  <Pencil className="w-3 h-3" />
+                  <span>Edit Text</span>
+                </>
+              )}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Fold and close paper"
+            className="p-1.5 rounded-xs text-[#4b4459] hover:bg-[#e3dac6] transition-colors cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
 
         <div
           className={`p-6 sm:p-8 ${
@@ -453,7 +498,7 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
           {/* ================= FLYING OWL & ACCEPTANCE LETTER CEREMONY ================= */}
           {payload.kind === 'owl_acceptance_delivery' && (
             <div className="space-y-4 text-[#25212d]">
-              {!isEditMode && owlStage !== 'unfolded' ? (
+              {!effectiveEdit && owlStage !== 'unfolded' ? (
                 <div
                   onClick={() => setOwlStage('unfolded')}
                   title="Click to open acceptance letter immediately"
@@ -542,17 +587,36 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
                         className="w-full h-full object-contain sticker-cutout-shadow"
                       />
                     </div>
-                    <div className="min-w-0">
-                      <p className="font-mono-tabular text-[9px] uppercase tracking-widest text-[#564c6b]">
-                        {payload.hedwigHeadline}
-                      </p>
-                      <p className="font-handwriting text-lg leading-snug text-[#2b2540]">
-                        “{payload.hedwigMessage}”
-                      </p>
+                    <div className="min-w-0 flex-1">
+                      {effectiveEdit && payload.onSaveHedwig ? (
+                        <div className="space-y-1">
+                          <input
+                            type="text"
+                            value={payload.hedwigHeadline}
+                            onChange={(e) => payload.onSaveHedwig?.({ headline: e.target.value })}
+                            className="w-full bg-white border border-[#c9baa0] px-2 py-0.5 font-mono-tabular text-[10px] uppercase focus:outline-none"
+                          />
+                          <textarea
+                            value={payload.hedwigMessage}
+                            onChange={(e) => payload.onSaveHedwig?.({ message: e.target.value })}
+                            rows={2}
+                            className="w-full bg-white border border-[#c9baa0] px-2 py-0.5 font-handwriting text-base leading-snug focus:outline-none"
+                          />
+                        </div>
+                      ) : (
+                        <>
+                          <p className="font-mono-tabular text-[9px] uppercase tracking-widest text-[#564c6b]">
+                            {payload.hedwigHeadline}
+                          </p>
+                          <p className="font-handwriting text-lg leading-snug text-[#2b2540]">
+                            “{payload.hedwigMessage}”
+                          </p>
+                        </>
+                      )}
                     </div>
                   </div>
 
-                  {isEditMode && payload.onSaveLetter ? (
+                  {effectiveEdit && payload.onSaveLetter ? (
                     <div className="space-y-3">
                       <input
                         type="text"
@@ -632,7 +696,7 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
                 </p>
               </div>
 
-              {isEditMode && payload.onSave ? (
+              {effectiveEdit && payload.onSave ? (
                 <div className="space-y-3">
                   <input
                     type="text"
@@ -702,7 +766,7 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
                 </div>
               </div>
 
-              {isEditMode && payload.onSave ? (
+              {effectiveEdit && payload.onSave ? (
                 <div className="space-y-3">
                   <input
                     type="text"
@@ -727,7 +791,7 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
 
           {payload.kind === 'floating_letter' && (
             <div className="space-y-3 text-center py-2">
-              {isEditMode && payload.onSave ? (
+              {effectiveEdit && payload.onSave ? (
                 <div className="space-y-3">
                   <input
                     type="text"
@@ -757,7 +821,7 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
 
           {payload.kind === 'food_treat' && (
             <div className="space-y-4 text-[#25212d]">
-              {isEditMode && payload.onSave ? (
+              {effectiveEdit && payload.onSave ? (
                 <div className="space-y-2.5">
                   <input
                     type="text"
@@ -910,7 +974,7 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
 
           {payload.kind === 'easter_egg' && (
             <div className="space-y-3 text-center py-2">
-              {isEditMode && payload.onSave ? (
+              {effectiveEdit && payload.onSave ? (
                 <div className="space-y-2.5 text-left">
                   <input
                     type="text"
@@ -1002,7 +1066,7 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
 
           {payload.kind === 'ticket_surprise' && (
             <div className="space-y-4 text-[#25212d]">
-              {isEditMode && payload.onSave ? (
+              {effectiveEdit && payload.onSave ? (
                 <div className="space-y-2.5">
                   <div className="grid grid-cols-2 gap-2">
                     <input
@@ -1080,7 +1144,7 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
 
           {payload.kind === 'final_envelope' && (
             <div className="space-y-4 text-[#25212d]">
-              {!isEditMode && envStage !== 'unfolded' ? (
+              {!effectiveEdit && envStage !== 'unfolded' ? (
                 <div
                   onClick={() => setEnvStage('unfolded')}
                   title="Click to unfold immediately"
@@ -1181,7 +1245,7 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
                 <>
                   <div className="flex items-center justify-between border-b border-dashed border-[#bca988] pb-3">
                     <div>
-                      {isEditMode && payload.onSave ? (
+                      {effectiveEdit && payload.onSave ? (
                         <div className="space-y-1">
                           <input
                             type="text"
@@ -1215,7 +1279,7 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
                     </div>
                   </div>
 
-                  {isEditMode && payload.onSave ? (
+                  {effectiveEdit && payload.onSave ? (
                     <div className="space-y-3">
                       <input
                         type="text"
@@ -1685,91 +1749,12 @@ interface PopupBouquetModalProps {
   onClose: () => void;
 }
 
-const BOUQUET_BLOOMS = [
-  {
-    id: 0,
-    x: 138,
-    y: 162,
-    stemCtrlX: 174,
-    stemCtrlY: 222,
-    petalFill: '#d87a9c',
-    petalStroke: '#8d3659',
-    coreFill: '#f9d46e',
-    scale: 1,
-    wishTag: 'Main Character Energy ✨',
-  },
-  {
-    id: 1,
-    x: 170,
-    y: 130,
-    stemCtrlX: 194,
-    stemCtrlY: 206,
-    petalFill: '#8d74c7',
-    petalStroke: '#4c3880',
-    coreFill: '#fbe496',
-    scale: 1.08,
-    wishTag: 'Endless Inside Jokes 😂',
-  },
-  {
-    id: 2,
-    x: 220,
-    y: 112,
-    stemCtrlX: 220,
-    stemCtrlY: 196,
-    petalFill: '#e8b648',
-    petalStroke: '#9c6c15',
-    coreFill: '#7a4526',
-    scale: 1.18,
-    wishTag: 'Iconic Year 16 🌟',
-  },
-  {
-    id: 3,
-    x: 270,
-    y: 130,
-    stemCtrlX: 246,
-    stemCtrlY: 206,
-    petalFill: '#5d86c7',
-    petalStroke: '#2b4b82',
-    coreFill: '#fff2b2',
-    scale: 1.08,
-    wishTag: 'Late-Night Treat Runs 🧋',
-  },
-  {
-    id: 4,
-    x: 302,
-    y: 162,
-    stemCtrlX: 266,
-    stemCtrlY: 222,
-    petalFill: '#e5886c',
-    petalStroke: '#9b432a',
-    coreFill: '#fce083',
-    scale: 1,
-    wishTag: 'Unstoppable Hustle 🏀',
-  },
-  {
-    id: 5,
-    x: 185,
-    y: 176,
-    stemCtrlX: 204,
-    stemCtrlY: 225,
-    petalFill: '#a68fd9',
-    petalStroke: '#57428c',
-    coreFill: '#fff4cb',
-    scale: 0.94,
-    wishTag: 'Everyday Magic 🪄',
-  },
-  {
-    id: 6,
-    x: 255,
-    y: 176,
-    stemCtrlX: 236,
-    stemCtrlY: 225,
-    petalFill: '#e396b8',
-    petalStroke: '#914368',
-    coreFill: '#ffe794',
-    scale: 0.94,
-    wishTag: 'Pure Sunshine 💛',
-  },
+const GARDEN_WISH_CHARMS = [
+  { id: 0, left: '24%', top: '34%', badge: '01', wishTag: 'Main Character Energy ✨' },
+  { id: 1, left: '76%', top: '34%', badge: '02', wishTag: 'Endless Inside Jokes 😂' },
+  { id: 2, left: '50%', top: '26%', badge: '03', wishTag: 'Iconic Year 16 🌟' },
+  { id: 3, left: '28%', top: '68%', badge: '04', wishTag: 'Unstoppable Hustle 🏀' },
+  { id: 4, left: '72%', top: '68%', badge: '05', wishTag: 'Everyday Magic 🪄' },
 ] as const;
 
 export const PopupBouquetModal: React.FC<PopupBouquetModalProps> = ({
@@ -1781,21 +1766,27 @@ export const PopupBouquetModal: React.FC<PopupBouquetModalProps> = ({
   onSave,
   onClose,
 }) => {
-  const [bloomed, setBloomed] = useState<boolean[]>(() => Array(7).fill(false));
+  const [litCharms, setLitCharms] = useState<boolean[]>(() => Array(5).fill(false));
   const [cardStage, setCardStage] = useState<'envelope' | 'open'>('envelope');
   const [popSeed, setPopSeed] = useState(0);
-  const [bloomRunId, setBloomRunId] = useState(0);
-  const [lastWishTag, setLastWishTag] = useState<string>('Unfold to watch the Sweet 16 bouquet bloom!');
+  const [runId, setRunId] = useState(0);
+  const [modalEditing, setModalEditing] = useState<boolean>(isEditMode);
+  const [lastWishTag, setLastWishTag] = useState<string>('Unfold the gatefold card to reveal Sweet 16 wishes!');
 
   const cleanName = recipientName.replace(/^For\s+/i, '').trim() || 'Shreshtha';
+  const effectiveEdit = isEditMode || modalEditing;
+
+  useEffect(() => {
+    setModalEditing(isEditMode);
+  }, [isEditMode, isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
-    setBloomed(Array(7).fill(false));
+    setLitCharms(Array(5).fill(false));
     setCardStage(isEditMode ? 'open' : 'envelope');
     setPopSeed((s) => s + 1);
-    setBloomRunId((r) => r + 1);
-    setLastWishTag('Blooming your Sweet 16 wishes...');
+    setRunId((r) => r + 1);
+    setLastWishTag('Awakening the Enchanted Botanical Storybook Pop-Up...');
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
@@ -1808,48 +1799,48 @@ export const PopupBouquetModal: React.FC<PopupBouquetModalProps> = ({
 
   useEffect(() => {
     if (!isOpen || cardStage !== 'open') return;
-    setBloomed(Array(7).fill(false));
-    setLastWishTag('Watching your Sweet 16 bouquet bloom...');
+    setLitCharms(Array(5).fill(false));
+    setLastWishTag('Unfolding Botanical Storybook Keepsake...');
     const timers: number[] = [];
 
-    BOUQUET_BLOOMS.forEach((b, idx) => {
+    GARDEN_WISH_CHARMS.forEach((charm, idx) => {
       const t = window.setTimeout(() => {
-        setBloomed((prev) => prev.map((v, i) => (i === idx ? true : v)));
-        if (idx === BOUQUET_BLOOMS.length - 1) {
-          setLastWishTag('Full Bouquet in Bloom · Happy Sweet 16! 🌸✨');
+        setLitCharms((prev) => prev.map((v, i) => (i === idx ? true : v)));
+        if (idx === GARDEN_WISH_CHARMS.length - 1) {
+          setLastWishTag('All 5 Botanical Charms Glowing · Happy Sweet 16! 🦋✨');
           playKirigamiSound('celebrate');
         } else {
-          setLastWishTag(b.wishTag);
+          setLastWishTag(charm.wishTag);
           if (idx % 2 === 0) playKirigamiSound('blow');
         }
-      }, 320 + idx * 240);
+      }, 300 + idx * 240);
       timers.push(t);
     });
 
     return () => {
       timers.forEach((t) => window.clearTimeout(t));
     };
-  }, [isOpen, cardStage, bloomRunId]);
+  }, [isOpen, cardStage, runId]);
 
   if (!isOpen) return null;
 
-  const bloomCount = bloomed.filter(Boolean).length;
-  const allBloomed = bloomCount === BOUQUET_BLOOMS.length;
+  const litCount = litCharms.filter(Boolean).length;
+  const allLit = litCount === GARDEN_WISH_CHARMS.length;
 
-  const inspectBloom = (idx: number) => {
-    setBloomed((prev) => prev.map((v, i) => (i === idx ? true : v)));
-    setLastWishTag(BOUQUET_BLOOMS[idx].wishTag);
+  const inspectCharm = (idx: number) => {
+    setLitCharms((prev) => prev.map((v, i) => (i === idx ? true : v)));
+    setLastWishTag(GARDEN_WISH_CHARMS[idx].wishTag);
     playKirigamiSound('blow');
   };
 
-  const replayBloomAnimation = () => {
-    setBloomRunId((r) => r + 1);
+  const replayGardenAnimation = () => {
+    setRunId((r) => r + 1);
   };
 
   const openBouquetCard = () => {
     setCardStage('open');
     setPopSeed((s) => s + 1);
-    setBloomRunId((r) => r + 1);
+    setRunId((r) => r + 1);
     playKirigamiSound('unfold');
   };
 
@@ -1857,46 +1848,75 @@ export const PopupBouquetModal: React.FC<PopupBouquetModalProps> = ({
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Interactive 3D Kirigami Blooming Bouquet Pop-Up Card"
+      aria-label="Enchanted Botanical & Butterfly 3D Gatefold Pop-Up Card"
       onClick={onClose}
       className="no-print fixed inset-0 z-[85] flex items-center justify-center bg-[#141921]/84 backdrop-blur-xs p-3 sm:p-5"
     >
       <div
         key={popSeed}
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-2xl paper-parchment border-2 border-[#7b9478] shadow-2xl rounded-[4px] overflow-hidden max-h-[92vh] overflow-y-auto"
+        className="relative w-full max-w-2xl paper-parchment border-2 border-[#7b82b5] shadow-2xl rounded-[4px] overflow-hidden max-h-[92vh] overflow-y-auto"
       >
-        <div className="h-2 w-full bg-gradient-to-r from-[#587556] via-[#9ab894] to-[#685791]" />
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close pop-up bouquet card"
-          className="absolute top-3.5 right-3.5 p-1.5 text-[#354434] hover:bg-[#e1eadf] rounded-xs transition-colors z-30"
-        >
-          <X className="w-4 h-4" />
-        </button>
+        <div className="h-2 w-full bg-gradient-to-r from-[#233c73] via-[#5e4494] to-[#2c52a3]" />
 
-        <div className="p-5 sm:p-7 text-[#242b23]">
-          <div className="text-center border-b border-dashed border-[#a6b8a0] pb-3 pr-6">
-            <p className="font-mono-tabular text-[10px] uppercase tracking-[0.2em] text-[#456143]">
-              3D Kirigami Floral Keepsake · {bloomCount} / 7 Blooms Opened
+        <div className="absolute top-3 right-3.5 flex items-center gap-1.5 z-30">
+          {onSave && (
+            <button
+              type="button"
+              onClick={() => {
+                setModalEditing((prev) => !prev);
+                if (cardStage !== 'open') setCardStage('open');
+              }}
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xs text-[10px] font-mono-tabular uppercase tracking-wider border transition-colors cursor-pointer ${
+                effectiveEdit
+                  ? 'bg-[#233c73] text-white border-[#1b2e59]'
+                  : 'bg-[#ebe6f6]/95 text-[#332752] border-[#9687bf] hover:bg-[#ded6f0]'
+              }`}
+            >
+              {effectiveEdit ? (
+                <>
+                  <Check className="w-3 h-3" />
+                  <span>Done</span>
+                </>
+              ) : (
+                <>
+                  <Pencil className="w-3 h-3" />
+                  <span>Edit Text</span>
+                </>
+              )}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close pop-up garden card"
+            className="p-1.5 text-[#352b54] hover:bg-[#e5dff2] rounded-xs transition-colors cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="p-5 sm:p-7 text-[#242038]">
+          <div className="text-center border-b border-dashed border-[#a69ec9] pb-3 pr-14 pl-4">
+            <p className="font-mono-tabular text-[10px] uppercase tracking-[0.2em] text-[#453a6e]">
+              Enchanted Botanical 3D Gatefold · {litCount} / 5 Charms Glowing
             </p>
-            {isEditMode && onSave ? (
+            {effectiveEdit && onSave ? (
               <input
                 type="text"
                 value={headline}
                 onChange={(e) => onSave({ cakeHeadline: e.target.value })}
-                className="mt-1 w-full bg-[#faf7ef] border border-[#b2bfa9] px-2.5 py-1 font-display font-bold text-xl text-center text-[#243223] focus:outline-none"
+                className="mt-1 w-full bg-[#faf7ef] border border-[#b2a9cf] px-2.5 py-1 font-display font-bold text-xl text-center text-[#24203d] focus:outline-none"
               />
             ) : (
-              <h2 className="font-display font-bold text-2xl text-[#222f21] mt-0.5">
-                {headline || `A Sweet 16 Bouquet for ${cleanName}!`}
+              <h2 className="font-display font-bold text-2xl text-[#221d3b] mt-0.5">
+                {headline || `A Sweet 16 Botanical Keepsake for ${cleanName}!`}
               </h2>
             )}
           </div>
 
           {cardStage === 'envelope' ? (
-            /* ================= STAGE 1: EMBOSSED BOTANICAL LINEN SLEEVE ================= */
+            /* ================= STAGE 1: EMBOSSED STORYBOOK GATEFOLD COVER ================= */
             <div className="mt-5 flex flex-col items-center">
               <button
                 type="button"
@@ -1906,76 +1926,50 @@ export const PopupBouquetModal: React.FC<PopupBouquetModalProps> = ({
                 <div className="pointer-events-none absolute inset-3.5 border border-[#d6def8]/55" />
                 <div className="relative z-10 flex flex-col items-center justify-between h-full p-5">
                   <span className="font-mono-tabular text-[9px] uppercase tracking-[0.22em] text-[#dde5ff]">
-                    Blue &amp; Purple Floral Keepsake
+                    Botanical &amp; Butterfly Keepsake
                   </span>
-                  <div className="relative w-32 h-36 flex flex-col items-center justify-end group-hover:scale-105 transition-transform duration-300">
-                    {/* Mini Stargazer Lily Bouquet Emblem on Cover */}
-                    <div className="relative w-32 h-24">
-                      {[
-                        { l: '22%', t: '46%', s: 0.72, r: -18 },
-                        { l: '50%', t: '24%', s: 0.94, r: 0 },
-                        { l: '78%', t: '46%', s: 0.74, r: 18 },
-                        { l: '36%', t: '64%', s: 0.68, r: -8 },
-                        { l: '64%', t: '64%', s: 0.68, r: 8 },
-                      ].map((fl, i) => (
-                        <div
-                          key={i}
-                          style={{
-                            left: fl.l,
-                            top: fl.t,
-                            transform: `translate(-50%, -50%) rotate(${fl.r}deg) scale(${fl.s})`,
-                          }}
-                          className="absolute w-12 h-12 flex items-center justify-center drop-shadow-md"
-                        >
-                          {[0, 60, 120, 180, 240, 300].map((deg) => (
-                            <span
-                              key={deg}
-                              aria-hidden="true"
-                              style={{
-                                transform: `rotate(${deg}deg) translateY(-9px)`,
-                                clipPath: 'polygon(50% 0%, 84% 40%, 66% 100%, 34% 100%, 16% 40%)',
-                                background:
-                                  deg % 120 === 0
-                                    ? 'linear-gradient(to top, #f9f3fc 14%, #e38fe6 62%, #b660c9 100%)'
-                                    : 'linear-gradient(to top, #f6f0fb 12%, #cca0ec 64%, #9062cf 100%)',
-                              }}
-                              className="absolute w-4 h-7 border border-white/35"
-                            />
-                          ))}
-                          <span className="relative z-10 w-2.5 h-2.5 rounded-full bg-[#4a1829] border border-[#e3d398]" />
-                        </div>
-                      ))}
-                    </div>
-                    <div
-                      className="w-16 h-14 bg-gradient-to-b from-[#ebe6f7] to-[#cfc6e8] border border-[#8a7db8] shadow-md -mt-2"
-                      style={{ clipPath: 'polygon(0% 0%, 100% 0%, 68% 100%, 32% 100%)' }}
+
+                  {/* Framed Storybook Botanical Arch Vignette */}
+                  <div className="relative w-36 h-36 rounded-t-full rounded-b-[12px] overflow-hidden border-2 border-[#f2dca4]/85 shadow-[0_12px_28px_rgba(10,12,32,0.55)] group-hover:scale-105 transition-transform duration-300">
+                    <img
+                      src={storybookPopupGardenImg}
+                      alt="Enchanted botanical storybook pop-up"
+                      referrerPolicy="no-referrer"
+                      draggable={false}
+                      className="w-full h-full object-cover"
                     />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#191d42]/65 via-transparent to-transparent"
+                    />
+                    <Sparkles className="absolute bottom-2 right-2 w-4 h-4 text-[#f9e49e]" />
                   </div>
+
                   <div className="text-center space-y-2">
                     <p className="font-display font-bold text-xl tracking-[0.16em] text-white">
                       FOR {cleanName.toUpperCase()}
                     </p>
                     <span className="inline-flex items-center gap-2 px-4 py-1.5 bg-[#f6f4fb] border border-[#8e9ec7] text-[#1e2d5c] font-mono-tabular text-[11px] font-bold uppercase tracking-wider shadow-md group-hover:bg-white">
-                      Tap to Unfold &amp; Bloom →
+                      Tap to Unfold Garden Pop-Up →
                     </span>
                   </div>
                 </div>
               </button>
               <p className="mt-3 font-handwriting text-xl text-[#2d3866]">
-                Wrapped royal blue &amp; purple pop-up bouquet · unfold to watch all 7 flowers bloom open!
+                Illustrated storybook sanctuary · unfold to reveal all 5 birthday wish charms!
               </p>
             </div>
           ) : (
-            /* ================= STAGE 2: 90° L-FOLD 3D KIRIGAMI BLOOMING BOUQUET ================= */
+            /* ================= STAGE 2: 3D GATEFOLD BOTANICAL STORYBOOK POP-UP ================= */
             <div className="mt-4 space-y-4">
-              <div className="animate-card-unfold-3d relative mx-auto max-w-xl bg-gradient-to-b from-[#202754]/12 via-[#e3e5f5]/50 to-[#d4d8ee]/60 p-3 border border-[#8a98c9] rounded-[3px] shadow-inner overflow-hidden">
-                {allBloomed && (
+              <div className="animate-card-unfold-3d relative mx-auto max-w-xl bg-gradient-to-b from-[#202754]/10 via-[#e8e4f7]/55 to-[#d4d8ee]/65 p-3 border border-[#8a98c9] rounded-[4px] shadow-inner overflow-hidden">
+                {allLit && (
                   <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-30">
                     {[
-                      { left: '10%', top: '14%' },
-                      { left: '85%', top: '16%' },
-                      { left: '16%', top: '62%' },
-                      { left: '82%', top: '60%' },
+                      { left: '8%', top: '12%' },
+                      { left: '86%', top: '14%' },
+                      { left: '12%', top: '66%' },
+                      { left: '84%', top: '64%' },
                     ].map((dot, idx) => (
                       <img
                         key={idx}
@@ -1989,184 +1983,124 @@ export const PopupBouquetModal: React.FC<PopupBouquetModalProps> = ({
                   </div>
                 )}
 
-                {/* Animated Pop-Up Blooming Stargazer Lily Bouquet Stage (Zero Flat Photo, Zero SVG) */}
-                <div className="relative w-full max-w-lg mx-auto h-[356px] rounded-[6px] overflow-hidden border-2 border-[#7b8fd1] bg-gradient-to-b from-[#171836] via-[#272357] to-[#342f6e] shadow-xl">
+                {/* Gatefold Storybook Arch Backdrop */}
+                <div className="relative w-full max-w-lg mx-auto h-[356px] rounded-[6px] overflow-hidden border-2 border-[#7b8fd1] bg-[#171836] shadow-xl">
+                  <img
+                    src={storybookPopupGardenImg}
+                    alt="Enchanted botanical garden pop-up scene"
+                    referrerPolicy="no-referrer"
+                    draggable={false}
+                    className="w-full h-full object-cover"
+                  />
+                  {/* Soft Storybook Vignette & Sunbeam Overlay */}
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-0 hp-tile-night-stars opacity-55"
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#171936]/55 via-transparent to-[#181633]/75"
                   />
-                  <p className="relative z-10 pt-3 inset-x-0 text-center font-display font-bold text-xs tracking-[0.22em] text-[#ede7ff]">
-                    SWEET SIXTEEN · STARGAZER LILIES
+                  {/* Symmetrical Open Gatefold Edge Panels */}
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 left-0 w-7 bg-gradient-to-r from-[#232c5c]/80 via-[#3f3273]/30 to-transparent border-r border-white/25"
+                  />
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-y-0 right-0 w-7 bg-gradient-to-l from-[#232c5c]/80 via-[#3f3273]/30 to-transparent border-l border-white/25"
+                  />
+
+                  <p className="relative z-10 pt-3 inset-x-0 text-center font-display font-bold text-xs tracking-[0.22em] text-[#f5f0ff] drop-shadow-[0_2px_6px_rgba(12,10,28,0.85)]">
+                    SWEET SIXTEEN · ENCHANTED GARDEN
                   </p>
 
-                  {/* Arching Deep Sage Stems Rising Into Bouquet */}
-                  {[
-                    { rot: -30, h: 128, l: '43%' },
-                    { rot: -14, h: 152, l: '47%' },
-                    { rot: 0, h: 170, l: '50%' },
-                    { rot: 14, h: 152, l: '53%' },
-                    { rot: 30, h: 128, l: '57%' },
-                  ].map((st, idx) => (
-                    <div
-                      key={idx}
-                      style={{
-                        left: st.l,
-                        bottom: '76px',
-                        height: `${st.h}px`,
-                        transform: `translateX(-50%) rotate(${st.rot}deg)`,
-                        transformOrigin: 'bottom center',
-                      }}
-                      className="pointer-events-none absolute w-1.5 rounded-full bg-gradient-to-t from-[#2a4a46] to-[#5e967d]"
-                    >
-                      <span className="absolute top-8 -left-4 w-3 h-10 rounded-full bg-[#4a826c]/90 -rotate-40" />
-                      <span className="absolute top-14 -right-4 w-3 h-10 rounded-full bg-[#3f7560]/90 rotate-40" />
-                    </div>
-                  ))}
-
-                  {/* 7 Pointed, Speckled Purple-Pink Stargazer Lilies Blooming Open Like the Reference */}
-                  {[
-                    { id: 0, left: '26%', top: '44%', scale: 0.92, outer: '#db74e0', mid: '#f3d4fc' },
-                    { id: 1, left: '38%', top: '28%', scale: 1.0, outer: '#c76fe6', mid: '#eed8fa' },
-                    { id: 2, left: '50%', top: '34%', scale: 1.24, outer: '#e072d8', mid: '#f9e3fc' },
-                    { id: 3, left: '62%', top: '28%', scale: 1.0, outer: '#a878e8', mid: '#eae0fc' },
-                    { id: 4, left: '74%', top: '44%', scale: 0.92, outer: '#cf74e0', mid: '#f5dcfa' },
-                    { id: 5, left: '36%', top: '52%', scale: 0.86, outer: '#9b82e8', mid: '#e8e3fc' },
-                    { id: 6, left: '64%', top: '52%', scale: 0.86, outer: '#d984e3', mid: '#f5e4fa' },
-                  ].map((lily, idx) => {
-                    const isOpenBloom = bloomed[idx];
-                    const wishTag = BOUQUET_BLOOMS[idx]?.wishTag || 'Sweet 16 Wish';
+                  {/* 5 Interactive Glowing Wish Charms (Outer Anchor + Inner Interactive Button) */}
+                  {GARDEN_WISH_CHARMS.map((charm, idx) => {
+                    const isLit = litCharms[idx];
                     return (
-                      <button
-                        key={`${bloomRunId}-${lily.id}`}
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          inspectBloom(idx);
-                        }}
-                        style={{
-                          left: lily.left,
-                          top: lily.top,
-                          transform: `translate(-50%, -50%) scale(${isOpenBloom ? lily.scale : 0.25})`,
-                          opacity: isOpenBloom ? 1 : 0.3,
-                        }}
-                        aria-label={`Read birthday wish from lily ${idx + 1}: ${wishTag}`}
-                        className="absolute w-24 h-24 cursor-pointer transition-all duration-700 ease-[cubic-bezier(0.2,0.9,0.28,1)] hover:scale-115 focus:outline-none z-20"
+                      <div
+                        key={`${runId}-${charm.id}`}
+                        style={{ left: charm.left, top: charm.top }}
+                        className="absolute -translate-x-1/2 -translate-y-1/2 z-20"
                       >
-                        {/* 6 Pointed Arching Stargazer Lily Petals with Cream Throat & Dark Plum Freckles */}
-                        {[0, 60, 120, 180, 240, 300].map((deg, pIdx) => (
-                          <span
-                            key={deg}
-                            style={
-                              {
-                                '--petal-deg': `${deg}deg`,
-                                animationDelay: `${pIdx * 0.06}s`,
-                                background: `linear-gradient(to top, #9db867 0%, #f9f0e1 18%, ${lily.mid} 40%, ${lily.outer} 84%, #b54ec2 100%)`,
-                                clipPath: 'polygon(50% 0%, 74% 32%, 88% 66%, 50% 100%, 12% 66%, 26% 32%)',
-                                transformOrigin: 'bottom center',
-                              } as React.CSSProperties
-                            }
-                            className={`absolute left-1/2 top-1/2 w-[26px] h-[44px] shadow-[0_2px_8px_rgba(24,10,44,0.35)] ${
-                              isOpenBloom ? 'animate-lily-petal' : 'opacity-20'
-                            }`}
-                          >
-                            {/* Delicate Speckled Dark-Plum Lily Spots */}
-                            <span
-                              aria-hidden="true"
-                              className="pointer-events-none absolute inset-x-1.5 bottom-2.5 h-4 opacity-75"
-                              style={{
-                                backgroundImage:
-                                  'radial-gradient(circle, #5e1d4a 1.2px, transparent 1.6px)',
-                                backgroundSize: '5px 5px',
-                              }}
-                            />
-                            {/* Center Lily Rib Stripe */}
-                            <span
-                              aria-hidden="true"
-                              className="pointer-events-none absolute left-1/2 -translate-x-1/2 top-2 bottom-1 w-0.5 bg-white/45"
-                            />
-                          </span>
-                        ))}
-
-                        {/* Radiating Stargazer Lily Stamens & Dark Burgundy Anthers */}
-                        <div
-                          className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-10 h-10 pointer-events-none ${
-                            isOpenBloom ? 'animate-lily-stamen' : 'opacity-0'
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            inspectCharm(idx);
+                          }}
+                          aria-label={`Reveal birthday wish charm ${idx + 1}: ${charm.wishTag}`}
+                          className={`group flex flex-col items-center cursor-pointer transition-all duration-500 hover:scale-110 focus:outline-none ${
+                            isLit ? 'opacity-100 scale-100' : 'opacity-65 scale-90'
                           }`}
                         >
-                          {[-52, -26, 0, 26, 52, 180].map((sDeg) => (
-                            <span
-                              key={sDeg}
-                              style={{
-                                transform: `translate(-50%, -100%) rotate(${sDeg}deg)`,
-                                transformOrigin: 'bottom center',
-                              }}
-                              className="absolute left-1/2 top-1/2 w-[1.5px] h-5 bg-[#f2e2ca]"
-                            >
-                              <span className="absolute -top-1 left-1/2 -translate-x-1/2 w-1.5 h-2.5 rounded-full bg-[#5c0d24] rotate-12" />
-                            </span>
-                          ))}
-                          {/* Bright Lime-Cream Lily Center */}
-                          <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full bg-gradient-to-br from-[#c9db7a] to-[#6b8a3f] border border-white/80 shadow" />
-                        </div>
-                      </button>
+                          <span
+                            className={`w-10 h-10 rounded-full border-2 flex items-center justify-center shadow-lg transition-all ${
+                              isLit
+                                ? 'bg-gradient-to-br from-[#f8e7ac] via-[#dfbdf7] to-[#7c9be8] border-white shadow-[0_0_20px_rgba(244,218,148,0.85)]'
+                                : 'bg-[#232a54]/85 border-[#c3cff5]/70'
+                            }`}
+                          >
+                            <Sparkles
+                              className={`w-4 h-4 ${isLit ? 'text-[#2b1e4d]' : 'text-[#dfe7ff]'}`}
+                            />
+                          </span>
+                          <span className="mt-1 px-2 py-0.5 rounded-[2px] bg-[#191d3b]/85 border border-[#c5cef5]/60 font-mono-tabular text-[8px] font-bold uppercase tracking-wider text-[#f3f0ff] whitespace-nowrap shadow-sm">
+                            {isLit ? charm.wishTag.split(' ')[0] : `Wish ${charm.badge}`}
+                          </span>
+                        </button>
+                      </div>
                     );
                   })}
 
-                  {/* Wrapped Lavender-Blue Paper Bouquet Cone */}
-                  <div className="pointer-events-none absolute bottom-0 left-1/2 -translate-x-1/2 w-48 h-24 z-25 flex flex-col items-center">
-                    <div
-                      className="w-40 h-24 bg-gradient-to-br from-[#ebe6f7] via-[#cfc6e8] to-[#aeb6de] border-t-2 border-[#7b88bd] shadow-[0_10px_24px_rgba(12,14,38,0.42)]"
-                      style={{ clipPath: 'polygon(0% 0%, 100% 0%, 66% 100%, 34% 100%)' }}
-                    />
-                    <div className="absolute top-[50%] left-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center gap-0.5">
-                      <span className="w-7 h-4 rounded-full bg-[#5a3f94] border border-[#d6c7fa] -rotate-12 shadow-sm" />
-                      <span className="w-3.5 h-3.5 rounded-full bg-[#2c52a3] border border-white shadow z-10" />
-                      <span className="w-7 h-4 rounded-full bg-[#5a3f94] border border-[#d6c7fa] rotate-12 shadow-sm" />
+                  {/* Bottom Arch Banner */}
+                  <div className="pointer-events-none absolute bottom-3 inset-x-0 flex justify-center z-20">
+                    <div className="px-4 py-1 bg-[#f7f4fc]/92 border border-[#7c84bd] shadow-md rounded-[2px]">
+                      <span className="font-handwriting font-bold text-lg text-[#1f2647]">
+                        Happy Sweet 16, {cleanName} 🦋
+                      </span>
                     </div>
                   </div>
                 </div>
 
-                {/* Live Petal Wish Tag Display */}
+                {/* Live Wish Tag Display */}
                 <div className="mt-2.5 text-center">
                   <span className="inline-block px-3.5 py-1 bg-[#f6f4fb] border border-[#7282b5] font-handwriting text-lg text-[#1e2d5c] shadow-xs">
                     {lastWishTag}
                   </span>
                 </div>
 
-                {/* Action Bar Inside Bouquet Card */}
+                {/* Action Bar Inside Garden Card */}
                 <div className="mt-2.5 flex flex-wrap items-center justify-center gap-2 relative z-20">
                   <button
                     type="button"
-                    onClick={replayBloomAnimation}
+                    onClick={replayGardenAnimation}
                     className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-[#1e2d5c] hover:bg-[#4f367a] text-white text-xs font-bold uppercase tracking-wider cursor-pointer shadow-sm transition-colors"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                     Replay Wishes
                   </button>
-                  {!isEditMode && (
+                  {!effectiveEdit && (
                     <button
                       type="button"
                       onClick={() => setCardStage('envelope')}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#e4ecdf] hover:bg-[#d6e2cf] text-[#354c33] border border-[#8fa88a] text-xs font-medium cursor-pointer"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#e7e4f5] hover:bg-[#dad4ef] text-[#352b54] border border-[#8e86b8] text-xs font-medium cursor-pointer"
                     >
-                      Fold Back Into Sleeve
+                      Fold Back Into Cover
                     </button>
                   )}
                 </div>
               </div>
 
               {/* Revealed Keepsake Note */}
-              <div className="bg-[#faf6ea] border border-[#a8b8a0] p-3.5 text-center paper-fibers">
-                {isEditMode && onSave ? (
+              <div className="bg-[#faf6ea] border border-[#a8a4c2] p-3.5 text-center paper-fibers">
+                {effectiveEdit && onSave ? (
                   <textarea
                     value={wishMessage}
                     onChange={(e) => onSave({ wishMessage: e.target.value })}
                     rows={2}
-                    className="w-full bg-[#fffdf7] border border-[#b4c2ab] px-2.5 py-1.5 font-handwriting text-xl text-center text-[#243223] focus:outline-none"
+                    className="w-full bg-[#fffdf7] border border-[#b4b0cc] px-2.5 py-1.5 font-handwriting text-xl text-center text-[#242038] focus:outline-none"
                   />
                 ) : (
-                  <p className="font-handwriting text-2xl leading-snug text-[#263624]">
-                    {allBloomed ? `All 7 Wishes Blooming! “${wishMessage}”` : wishMessage}
+                  <p className="font-handwriting text-2xl leading-snug text-[#26223b]">
+                    {allLit ? `All 5 Charms Glowing! “${wishMessage}”` : wishMessage}
                   </p>
                 )}
               </div>

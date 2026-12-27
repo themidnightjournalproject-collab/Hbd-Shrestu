@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { RotateCcw, X } from 'lucide-react';
 import { FriendshipQuizData } from '../types/scrapbook';
 import { SortingHatIllustration } from './InteractiveScrapbookFeatures';
+import hogwartsCastleImg from '../assets/images/hogwarts_castle_medieval_1796962301018.jpg';
 
 interface FriendshipQuizModalProps {
   isOpen: boolean;
@@ -478,15 +479,18 @@ export const HogwartsHouseModal: React.FC<HogwartsHouseModalProps> = ({
             </h2>
           </div>
 
-          {/* Illustrated Great Hall Starlit Sorting Stage (Zero Real Photos, Zero SVG) */}
-          <div className="relative mx-auto w-full h-56 border-2 border-[#4f367a] bg-gradient-to-b from-[#13193b] via-[#2b2663] to-[#1a1f47] overflow-hidden shadow-xl select-none">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 hp-tile-night-stars opacity-75"
+          {/* Hogwarts Great Hall Sorting Stage */}
+          <div className="relative mx-auto w-full h-56 border-2 border-[#4f367a] bg-[#13193b] overflow-hidden shadow-xl select-none">
+            <img
+              src={hogwartsCastleImg}
+              alt="Hogwarts Great Hall and Castle Towers"
+              referrerPolicy="no-referrer"
+              draggable={false}
+              className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-85"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0d1129]/85 via-transparent to-[#0d1229]/45"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0d1129]/88 via-[#191d42]/28 to-[#0d1229]/55"
             />
 
             {/* Floating House Crest Emblems During Deliberation */}
@@ -514,7 +518,7 @@ export const HogwartsHouseModal: React.FC<HogwartsHouseModalProps> = ({
                       backgroundColor: h.color,
                       transform: `translate(-50%, -50%) scale(${stage === 'ravenclaw' && isRavenclaw ? 1.32 : 1})`,
                     }}
-                    className={`absolute w-9 h-9 rounded-full border-2 flex items-center justify-center font-display font-bold text-sm text-white shadow-lg transition-all duration-300 ${
+                    className={`absolute w-9 h-9 rounded-full border-2 flex items-center justify-center font-display font-bold text-sm text-white shadow-lg transition-all duration-300 z-10 ${
                       isRavenclaw ? 'border-[#e8c36b]' : 'border-white/65'
                     }`}
                   >
@@ -523,19 +527,47 @@ export const HogwartsHouseModal: React.FC<HogwartsHouseModalProps> = ({
                 );
               })}
 
-            {/* Center Sorting Hat Die-Cut Sticker */}
+            {/* Ravenclaw Golden & Sapphire Spark Burst */}
+            {sparks.map((sp) => (
+              <span
+                key={sp.id}
+                aria-hidden="true"
+                style={{
+                  left: `${(sp.x / 420) * 100}%`,
+                  top: `${(sp.y / 210) * 100}%`,
+                  width: `${sp.r * 2.4}px`,
+                  height: `${sp.r * 2.4}px`,
+                  opacity: sp.alpha,
+                  backgroundColor: sp.color,
+                  boxShadow: `0 0 8px ${sp.color}`,
+                }}
+                className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 rounded-full z-20"
+              />
+            ))}
+
+            {/* Center Sorting Hat Die-Cut Sticker + Spoken Brim Aura */}
             <div
               style={{
                 transform: `translate(-50%, -50%) translateY(${hatYOffset * 0.65}px) rotate(${hatTiltDeg}deg)`,
               }}
               className="absolute left-1/2 top-[48%] z-10 transition-transform duration-150"
             >
+              {mouthOpen > 0.05 && (
+                <span
+                  aria-hidden="true"
+                  style={{
+                    opacity: Math.min(0.85, mouthOpen * 0.85),
+                    transform: `translate(-50%, -50%) scale(${0.85 + mouthOpen * 0.45})`,
+                  }}
+                  className="pointer-events-none absolute left-1/2 top-[72%] w-16 h-6 rounded-full bg-radial from-[#9ebeff] via-[#e6c167]/60 to-transparent blur-xs"
+                />
+              )}
               <img
                 src="/assets/stickers/hp_sorting_hat_sticker.png"
                 alt="Sorting Hat"
                 referrerPolicy="no-referrer"
                 draggable={false}
-                className="w-32 h-32 object-contain drop-shadow-[0_14px_24px_rgba(0,0,0,0.75)]"
+                className="relative w-32 h-32 object-contain drop-shadow-[0_14px_24px_rgba(0,0,0,0.75)]"
               />
             </div>
 
@@ -545,7 +577,7 @@ export const HogwartsHouseModal: React.FC<HogwartsHouseModalProps> = ({
                 alt="Hogwarts House Crest"
                 referrerPolicy="no-referrer"
                 draggable={false}
-                className="absolute top-3 left-3 w-12 h-12 object-contain drop-shadow-lg animate-bounce"
+                className="absolute top-3 left-3 w-12 h-12 object-contain drop-shadow-lg animate-bounce z-20"
               />
             )}
 

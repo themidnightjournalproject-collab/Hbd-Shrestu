@@ -3,6 +3,8 @@ import {
   Archive,
   Book,
   BookOpen,
+  Camera,
+  Check,
   Pencil,
   Sparkles,
 } from 'lucide-react';
@@ -21,7 +23,7 @@ import {
   StickerKind,
   StickyNoteItem,
 } from './types/scrapbook';
-import { processUploadedPhoto } from './utils/imageUtils';
+import { detectMediaAspect, processUploadedPhoto } from './utils/imageUtils';
 import { deleteVideoBlob, processUploadedMedia } from './utils/mediaStorage';
 import {
   countAttachedPhotos,
@@ -70,6 +72,10 @@ import {
   TicketMachineModal,
 } from './components/HarryPotterModals';
 import { VintageScrapbookBackdrop } from './components/VintageScrapbookBackdrop';
+import {
+  PolaroidCameraModal,
+  PolaroidCameraTarget,
+} from './components/PolaroidCameraModal';
 
 function normalizeBook(candidate: ScrapbookBook): ScrapbookBook {
   const isOlderV3 = !candidate.version || candidate.version < 3;
@@ -759,6 +765,7 @@ export default function App() {
   const [openedEnvelope, setOpenedEnvelope] = useState(false);
   const [harrySpellOpen, setHarrySpellOpen] = useState(false);
   const [dobbyFreed, setDobbyFreed] = useState(false);
+  const [cameraTarget, setCameraTarget] = useState<PolaroidCameraTarget | null>(null);
 
   const saveTimerRef = useRef<number | null>(null);
 
@@ -956,10 +963,20 @@ export default function App() {
   const handleUploadPolaroidPhoto = async (spreadId: string, id: string, file: File) => {
     try {
       const { src, mediaType } = await processUploadedMedia(file);
-      handleUpdatePolaroid(spreadId, id, { imageSrc: src, mediaType });
+      const detectedAspect = await detectMediaAspect(src, mediaType);
+      handleUpdatePolaroid(spreadId, id, {
+        imageSrc: src,
+        mediaType,
+        aspect: detectedAspect,
+        photoFit: { fitMode: 'smart', zoom: 1, offsetX: 0, offsetY: 0 },
+      });
       setIsEditMode(true);
       setSelectedItem({ spreadId, type: 'polaroid', id });
-      showToast(mediaType === 'video' ? 'Video clipping attached' : 'Photo attached');
+      showToast(
+        mediaType === 'video'
+          ? 'Video clipping attached (Smart Fit)'
+          : 'Photo attached & Smart Fitted'
+      );
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Could not load media');
     }
@@ -971,7 +988,7 @@ export default function App() {
       setBook((prev) => ({
         ...prev,
         coverPhoto: dataUrl,
-        coverPhotoFit: { scale: 1, offsetX: 0, offsetY: 0 },
+        coverPhotoFit: { scale: 1, offsetX: 0, offsetY: 0, fitMode: 'cover' },
         updatedAt: new Date().toISOString(),
       }));
       showToast('Cover photo added');
@@ -984,7 +1001,7 @@ export default function App() {
     setBook((prev) => ({
       ...prev,
       coverPhoto: '',
-      coverPhotoFit: { scale: 1, offsetX: 0, offsetY: 0 },
+      coverPhotoFit: { scale: 1, offsetX: 0, offsetY: 0, fitMode: 'cover' },
       updatedAt: new Date().toISOString(),
     }));
     showToast('Cover photo removed');
@@ -1007,6 +1024,7 @@ export default function App() {
       const file = files[i];
       try {
         const { src, mediaType } = await processUploadedMedia(file);
+        const detectedAspect = await detectMediaAspect(src, mediaType);
         if (mediaType === 'video') videoCount += 1;
         const offset = i * 5;
         created.push({
@@ -1024,7 +1042,8 @@ export default function App() {
               : target.theme === 'italian'
                 ? 'sage'
                 : 'burgundy',
-          aspect: 'square',
+          aspect: detectedAspect,
+          photoFit: { fitMode: 'smart', zoom: 1, offsetX: 0, offsetY: 0 },
         });
       } catch {
         // skip invalid file
@@ -1044,10 +1063,109 @@ export default function App() {
         videoCount === created.length
           ? `Added ${videoCount} video clipping${videoCount > 1 ? 's' : ''}`
           : videoCount > 0
-            ? `Added ${created.length} photos & videos`
-            : `Added ${created.length} Polaroid${created.length > 1 ? 's' : ''}`
+            ? `Added ${created.length} photos & videos (Smart Fit)`
+            : `Added ${created.length} Polaroid${created.length > 1 ? 's' : ''} (Smart Fit)`
       );
     }
+  };
+
+  const handleSavePolaroidShot = async (shot: {
+    imageSrc: string;
+    caption: string;
+    dateStamp: string;
+    targetKind: 'polaroid' | 'digicam' | 'denimFrame';
+    side: PageSide;
+    polaroidId?: string;
+    frameId?: string;
+  }) => {
+    const spreadId = cameraTarget?.spreadId || activeSpread.id;
+    const target = book.spreads.find((s) => s.id === spreadId) || activeSpread;
+    if (!target) return;
+    if (!isBookOpen) setOpenSheet(1);
+
+    const detectedAspect = await detectMediaAspect(shot.imageSrc, 'image');
+    const smartFit = { fitMode: 'smart' as const, zoom: 1, offsetX: 0, offsetY: 0 };
+
+    if (shot.targetKind === 'digicam') {
+      updateSpread(target.id, {
+        digicam: {
+          ...target.digicam,
+          enabled: true,
+          imageSrc: shot.imageSrc,
+          mediaType: 'image',
+          dateStamp: shot.dateStamp,
+          caption: shot.caption,
+          photoFit: smartFit,
+        },
+      });
+      setCameraTarget(null);
+      showToast('Instant photo snapped to camera card!');
+      return;
+    }
+
+    if (shot.targetKind === 'denimFrame' && shot.frameId) {
+      const stripFrames = target.denimPhotoStrip?.frames || [];
+      const inDenim = stripFrames.some((f) => f.id === shot.frameId);
+      if (inDenim && target.denimPhotoStrip) {
+        updateSpread(target.id, {
+          denimPhotoStrip: {
+            ...target.denimPhotoStrip,
+            frames: stripFrames.map((f) =>
+              f.id === shot.frameId
+                ? { ...f, imageSrc: shot.imageSrc, mediaType: 'image', photoFit: smartFit }
+                : f
+            ),
+          },
+        });
+      } else {
+        updateSpread(target.id, {
+          filmStrip: {
+            ...target.filmStrip,
+            frames: target.filmStrip.frames.map((f) =>
+              f.id === shot.frameId
+                ? { ...f, imageSrc: shot.imageSrc, mediaType: 'image', photoFit: smartFit }
+                : f
+            ),
+          },
+        });
+      }
+      setCameraTarget(null);
+      showToast('Instant Polaroid added to photo booth strip!');
+      return;
+    }
+
+    if (shot.polaroidId) {
+      handleUpdatePolaroid(target.id, shot.polaroidId, {
+        imageSrc: shot.imageSrc,
+        mediaType: 'image',
+        aspect: detectedAspect,
+        photoFit: smartFit,
+        caption: shot.caption,
+        date: shot.dateStamp,
+      });
+      setSelectedItem({ spreadId: target.id, type: 'polaroid', id: shot.polaroidId });
+    } else {
+      const newPol: PolaroidItem = {
+        id: `pol-cam-${Date.now()}`,
+        side: shot.side,
+        x: 16 + (target.polaroids.length % 3) * 14,
+        y: 18 + (target.polaroids.length % 2) * 16,
+        rotation: target.polaroids.length % 2 === 0 ? -3 : 3,
+        imageSrc: shot.imageSrc,
+        mediaType: 'image',
+        caption: shot.caption || 'Sweet 16 Polaroid ✨',
+        date: shot.dateStamp,
+        tapeStyle: target.theme === 'indian' ? 'saffron' : target.theme === 'italian' ? 'sage' : 'gold',
+        aspect: detectedAspect,
+        photoFit: smartFit,
+      };
+      updateSpread(target.id, {
+        polaroids: [...target.polaroids, newPol],
+      });
+      setSelectedItem({ spreadId: target.id, type: 'polaroid', id: newPol.id });
+    }
+    setCameraTarget(null);
+    showToast('Polaroid developed & pasted onto page!');
   };
 
   const handleAddNote = (side: PageSide = 'left') => {
@@ -1335,6 +1453,25 @@ export default function App() {
   return (
     <div className="min-h-screen desk-wood text-[#221f1b] flex flex-col justify-center relative overflow-hidden">
       <VintageScrapbookBackdrop />
+
+      {/* Top Edit Mode Helper Banner */}
+      {isEditMode && (
+        <div className="no-print fixed top-3 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-4 py-2 bg-[#1e2d5c]/95 text-[#f5f3ff] border border-[#7c8ec4] rounded-xs shadow-xl backdrop-blur-xs max-w-[92vw]">
+          <Pencil className="w-3.5 h-3.5 text-[#ffc72c] shrink-0" />
+          <span className="font-mono-tabular text-[11px] tracking-wide truncate">
+            Edit Mode Active · Edit any text inline, drag photos, or pull corner handles to resize
+          </span>
+          <button
+            type="button"
+            onClick={() => setIsEditMode(false)}
+            className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 bg-[#f5f3ff] hover:bg-white text-[#1e2d5c] font-mono-tabular text-[10px] font-bold uppercase tracking-wider rounded-xs cursor-pointer"
+          >
+            <Check className="w-3 h-3" />
+            Done
+          </button>
+        </div>
+      )}
+
       {/* ================= FULL-DESK 3D FLIPPABLE BOOK STAGE ================= */}
       <main className="no-print relative z-10 w-full px-3 sm:px-8 lg:px-10 py-8 pb-20 flex items-center justify-center">
         <div className="flex-1 min-w-0">
@@ -1381,6 +1518,16 @@ export default function App() {
             onDeleteSticker={handleDeleteSticker}
             onUploadFilmFrame={handleUploadFilmFrame}
             onUploadDigicamPhoto={handleUploadDigicamPhoto}
+            onEnableEditMode={() => setIsEditMode(true)}
+            onOpenPolaroidCamera={(target) =>
+              setCameraTarget(
+                target || {
+                  spreadId: activeSpread.id,
+                  side: 'left',
+                  targetKind: 'polaroid',
+                }
+              )
+            }
             dobbyFreed={dobbyFreed}
             onFreeDobby={() => setDobbyFreed(true)}
             onTriggerHarrySpell={() => setHarrySpellOpen(true)}
@@ -1389,13 +1536,13 @@ export default function App() {
       </main>
 
       {/* ================= DISCREET FLOATING DESK CORNERS ================= */}
-      <div className="no-print fixed bottom-4 left-4 sm:left-6 z-40 flex items-center gap-2">
+      <div className="no-print fixed bottom-4 left-4 sm:left-6 z-40 flex flex-wrap items-center gap-2">
         {isAwayFromFrontCover && (
           <button
             type="button"
             onClick={() => setOpenSheet(0)}
             title="Close book cover"
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium bg-[#f4eee0]/95 hover:bg-[#fcf8ef] border border-[#967754] text-[#2b2017] rounded-xs shadow-md transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium bg-[#f4eee0]/95 hover:bg-[#fcf8ef] border border-[#967754] text-[#2b2017] rounded-xs shadow-md transition-colors whitespace-nowrap cursor-pointer"
           >
             <Book className="w-3.5 h-3.5 text-[#8f2e28]" />
             Cover
@@ -1405,7 +1552,7 @@ export default function App() {
         <button
           type="button"
           onClick={() => setIsEditMode((prev) => !prev)}
-          className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border rounded-xs shadow-md transition-colors whitespace-nowrap ${
+          className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border rounded-xs shadow-md transition-colors whitespace-nowrap cursor-pointer ${
             isEditMode
               ? 'bg-[#2b2017] border-[#2b2017] text-[#f4eee0]'
               : 'bg-[#f4eee0]/95 border-[#967754] text-[#2b2017] hover:bg-[#fcf8ef]'
@@ -1425,18 +1572,35 @@ export default function App() {
         </button>
 
         {isBookOpen && (
-          <button
-            type="button"
-            onClick={() => setIsCraftOpen((prev) => !prev)}
-            className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border rounded-xs shadow-md transition-colors whitespace-nowrap ${
-              isCraftOpen
-                ? 'bg-[#8f2e28] border-[#8f2e28] text-[#f4eee0]'
-                : 'bg-[#f4eee0]/95 border-[#967754] text-[#2b2017] hover:bg-[#fcf8ef]'
-            }`}
-          >
-            <Sparkles className="w-3.5 h-3.5" />
-            Ephemera &amp; Photos
-          </button>
+          <>
+            <button
+              type="button"
+              onClick={() =>
+                setCameraTarget({
+                  spreadId: activeSpread.id,
+                  side: 'left',
+                  targetKind: 'polaroid',
+                })
+              }
+              title="Open instant Polaroid camera"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium bg-[#4f367a] hover:bg-[#614594] border border-[#322052] text-[#f5f0ff] rounded-xs shadow-md transition-colors whitespace-nowrap cursor-pointer"
+            >
+              <Camera className="w-3.5 h-3.5" />
+              Snap Polaroid
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsCraftOpen((prev) => !prev)}
+              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border rounded-xs shadow-md transition-colors whitespace-nowrap cursor-pointer ${
+                isCraftOpen
+                  ? 'bg-[#8f2e28] border-[#8f2e28] text-[#f4eee0]'
+                  : 'bg-[#f4eee0]/95 border-[#967754] text-[#2b2017] hover:bg-[#fcf8ef]'
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              Ephemera &amp; Photos
+            </button>
+          </>
         )}
       </div>
 
@@ -1445,7 +1609,7 @@ export default function App() {
         <button
           type="button"
           onClick={() => setIsBackupOpen(true)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium bg-[#2b2017] hover:bg-[#3d2e21] text-[#f4eee0] border border-[#1a130d] rounded-xs shadow-md transition-colors whitespace-nowrap"
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium bg-[#2b2017] hover:bg-[#3d2e21] text-[#f4eee0] border border-[#1a130d] rounded-xs shadow-md transition-colors whitespace-nowrap cursor-pointer"
         >
           <Archive className="w-3.5 h-3.5" />
           Save &amp; Backup
@@ -1463,6 +1627,14 @@ export default function App() {
         onAttachPhotos={(files, side) =>
           handleAttachNewPhotos(activeSpread.id, files, side)
         }
+        onOpenCamera={(side) => {
+          setIsCraftOpen(false);
+          setCameraTarget({
+            spreadId: activeSpread.id,
+            side,
+            targetKind: 'polaroid',
+          });
+        }}
         onAddNote={handleAddNote}
         onSelectSpread={(idx) => {
           setOpenSheet(idx + 1);
@@ -1730,6 +1902,18 @@ export default function App() {
           });
         }}
         onClose={() => setHarrySpellOpen(false)}
+      />
+
+      {/* Live Instant Polaroid Camera Developer */}
+      <PolaroidCameraModal
+        isOpen={Boolean(cameraTarget)}
+        initialTarget={cameraTarget}
+        spreadLabel={
+          (book.spreads.find((s) => s.id === cameraTarget?.spreadId) || activeSpread)
+            ?.tabLabel || 'Scrapbook'
+        }
+        onClose={() => setCameraTarget(null)}
+        onSaveShot={handleSavePolaroidShot}
       />
 
       {/* Save & Backup Modal */}

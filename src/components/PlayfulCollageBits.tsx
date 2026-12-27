@@ -28,8 +28,11 @@ export const RansomCutoutWord: React.FC<{
       <input
         type="text"
         autoFocus
+        data-no-drag="true"
         value={word}
-        onChange={(e) => onChange(e.target.value.slice(0, 14))}
+        onChange={(e) => onChange(e.target.value.slice(0, 18))}
+        onClick={(e) => e.stopPropagation()}
+        onPointerDown={(e) => e.stopPropagation()}
         onBlur={() => setEditing(false)}
         onKeyDown={(e) => e.key === 'Enter' && setEditing(false)}
         className="bg-[#f6f4fb] border border-[#4a3b75] px-2 py-1 text-sm font-display font-bold text-[#1f2442] focus:outline-none shadow-sm"
@@ -41,10 +44,18 @@ export const RansomCutoutWord: React.FC<{
 
   return (
     <div
-      onClick={() => isEditMode && setEditing(true)}
+      data-no-drag="true"
+      onClick={(e) => {
+        if (isEditMode) {
+          e.stopPropagation();
+          setEditing(true);
+        }
+      }}
       title={isEditMode ? 'Click to edit cutout title' : undefined}
       className={`inline-flex flex-wrap items-center gap-[3px] select-none ${
-        isEditMode ? 'cursor-text hover:scale-[1.02] transition-transform' : ''
+        isEditMode
+          ? 'cursor-text hover:scale-[1.02] transition-transform ring-1 ring-dashed ring-[#5c48b8]/70 p-0.5 rounded-xs'
+          : ''
       }`}
     >
       {chars.map((ch, idx) => {
@@ -79,9 +90,12 @@ export const BlackTornTag: React.FC<{
     {isEditMode ? (
       <input
         type="text"
+        data-no-drag="true"
         value={text}
+        onClick={(e) => e.stopPropagation()}
+        onPointerDown={(e) => e.stopPropagation()}
         onChange={(e) => onChange(e.target.value)}
-        className="w-28 bg-transparent text-center font-display tracking-[0.18em] uppercase text-xs font-medium text-[#f4f1fa] focus:outline-none"
+        className="w-32 bg-transparent text-center font-display tracking-[0.18em] uppercase text-xs font-medium text-[#f4f1fa] focus:outline-none border-b border-dashed border-white/40"
       />
     ) : (
       <span className="font-display tracking-[0.18em] uppercase text-xs font-medium">
@@ -104,10 +118,13 @@ export const SpeechBubbleCard: React.FC<{
     />
     {isEditMode ? (
       <textarea
+        data-no-drag="true"
         value={text}
+        onClick={(e) => e.stopPropagation()}
+        onPointerDown={(e) => e.stopPropagation()}
         onChange={(e) => onChange(e.target.value)}
         rows={2}
-        className="w-full bg-transparent font-handwriting text-base leading-tight text-[#252242] text-center resize-none focus:outline-none"
+        className="w-full bg-transparent font-handwriting text-base leading-tight text-[#252242] text-center resize-none focus:outline-none border-b border-dashed border-[#7d86b8]"
       />
     ) : (
       <p className="font-handwriting text-base leading-tight text-[#252242] text-center">
@@ -136,9 +153,12 @@ export const MiniCalendarCard: React.FC<{
         {isEditMode ? (
           <input
             type="text"
+            data-no-drag="true"
             value={month}
+            onClick={(e) => e.stopPropagation()}
+            onPointerDown={(e) => e.stopPropagation()}
             onChange={(e) => onChangeMonth(e.target.value)}
-            className="w-full bg-transparent text-center font-display text-xs font-semibold tracking-wide text-[#21254a] focus:outline-none"
+            className="w-full bg-transparent text-center font-display text-xs font-semibold tracking-wide text-[#21254a] focus:outline-none border-b border-dashed border-[#8a7fb3]"
           />
         ) : (
           <p className="font-display text-xs font-semibold tracking-wide text-[#21254a]">
@@ -162,7 +182,14 @@ export const MiniCalendarCard: React.FC<{
             <button
               key={d}
               type="button"
-              onClick={() => isEditMode && onSelectDay(d)}
+              data-no-drag="true"
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={(e) => {
+                if (isEditMode) {
+                  e.stopPropagation();
+                  onSelectDay(d);
+                }
+              }}
               className={`h-4 w-4 mx-auto flex items-center justify-center rounded-full transition-colors ${
                 isMarked
                   ? 'border-2 border-[#463487] text-[#2d1e66] font-bold bg-[#dfd7f5]'

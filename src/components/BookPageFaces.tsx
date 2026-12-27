@@ -14,6 +14,7 @@ import {
 import {
   BasketballCardData,
   CoverColor,
+  MediaFitMode,
   PageSide,
   PlayableModalKind,
   PolaroidItem,
@@ -181,18 +182,25 @@ interface FrontCoverFaceProps {
   coverColor: CoverColor;
   coverPhoto?: string;
   coverPhotoFit?: {
+    fitMode?: MediaFitMode;
     scale: number;
     offsetX: number;
     offsetY: number;
   };
   isEditMode: boolean;
+  onEnableEditMode?: () => void;
   onUpdateBookMeta: (patch: {
     recipientName?: string;
     coverLabel?: string;
     coverYear?: string;
     coverColor?: CoverColor;
     coverPhoto?: string;
-    coverPhotoFit?: { scale: number; offsetX: number; offsetY: number };
+    coverPhotoFit?: {
+      fitMode?: MediaFitMode;
+      scale: number;
+      offsetX: number;
+      offsetY: number;
+    };
   }) => void;
   onUploadCoverPhoto: (file: File) => void;
   onClearCoverPhoto: () => void;
@@ -204,10 +212,13 @@ interface FrontCoverFaceProps {
 
 export const FrontCoverFace: React.FC<FrontCoverFaceProps> = ({
   recipientName,
+  coverLabel,
+  coverYear,
   coverColor,
   coverPhoto,
   coverPhotoFit,
   isEditMode,
+  onEnableEditMode,
   onUpdateBookMeta,
   onUploadCoverPhoto,
   onClearCoverPhoto,
@@ -220,11 +231,14 @@ export const FrontCoverFace: React.FC<FrontCoverFaceProps> = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [photoDragOver, setPhotoDragOver] = useState(false);
 
-  const fit = coverPhotoFit || { scale: 1, offsetX: 0, offsetY: 0 };
+  const fit = coverPhotoFit || { fitMode: 'cover' as MediaFitMode, scale: 1, offsetX: 0, offsetY: 0 };
 
-  const nudgeFit = (patch: Partial<{ scale: number; offsetX: number; offsetY: number }>) => {
+  const nudgeFit = (
+    patch: Partial<{ fitMode?: MediaFitMode; scale: number; offsetX: number; offsetY: number }>
+  ) => {
     const next = {
-      scale: Math.max(0.8, Math.min(2.2, Number((patch.scale ?? fit.scale).toFixed(2)))),
+      fitMode: patch.fitMode ?? fit.fitMode ?? 'cover',
+      scale: Math.max(0.7, Math.min(2.2, Number((patch.scale ?? fit.scale).toFixed(2)))),
       offsetX: Math.max(-45, Math.min(45, patch.offsetX ?? fit.offsetX)),
       offsetY: Math.max(-45, Math.min(45, patch.offsetY ?? fit.offsetY)),
     };
@@ -238,7 +252,12 @@ export const FrontCoverFace: React.FC<FrontCoverFaceProps> = ({
   };
 
   const isInteractiveTarget = (target: HTMLElement) =>
-    Boolean(target.closest('input, button, label, [data-cover-photo]'));
+    Boolean(target.closest('input, button, label, [data-cover-photo], [data-cover-edit]'));
+
+  const coverLines = (coverLabel || 'HAPPY BIRTH DAY').trim().split(/\s+/);
+  const row1Chars = (coverLines[0] || 'HAPPY').slice(0, 8).split('');
+  const row2Chars = (coverLines[1] || 'BIRTH').slice(0, 8).split('');
+  const row3Chars = (coverLines.slice(2).join('') || 'DAY').slice(0, 8).split('');
 
   return (
     <div
@@ -253,6 +272,15 @@ export const FrontCoverFace: React.FC<FrontCoverFaceProps> = ({
       onPointerUp={(e) => {
         if (isInteractiveTarget(e.target as HTMLElement)) return;
         onEdgePointerUp?.(e);
+      }}
+      onPointerCancel={(e) => {
+        onEdgePointerUp?.(e);
+      }}
+      onDoubleClick={(e) => {
+        if (!isEditMode && onEnableEditMode) {
+          e.stopPropagation();
+          onEnableEditMode();
+        }
       }}
       onClick={(e) => {
         if (isInteractiveTarget(e.target as HTMLElement)) return;
@@ -314,12 +342,36 @@ export const FrontCoverFace: React.FC<FrontCoverFaceProps> = ({
 
       {/* ================= UNIFIED PURPLE & BLUE "HAPPY / BIRTH / DAY" ================= */}
       <div
-        aria-hidden="true"
-        className="pointer-events-none relative z-20 pt-[10%] pl-[12%] pr-[6%] -rotate-[10deg] flex flex-col gap-2.5"
+        data-cover-edit="true"
+        className="relative z-20 pt-[10%] pl-[12%] pr-[6%] -rotate-[10deg] flex flex-col gap-2.5 pointer-events-none"
       >
-        {/* Row 1: H A P P Y */}
+        {isEditMode && (
+          <div className="pointer-events-auto flex items-center gap-1.5 mb-1">
+            <input
+              type="text"
+              value={coverLabel}
+              onClick={(e) => e.stopPropagation()}
+              onPointerDown={(e) => e.stopPropagation()}
+              onChange={(e) => onUpdateBookMeta({ coverLabel: e.target.value })}
+              placeholder="HAPPY BIRTH DAY"
+              aria-label="Cover title tiles"
+              className="w-44 bg-[#f5f3fa]/95 border border-[#5c48b8] px-2 py-0.5 rounded-xs font-mono-tabular text-[11px] font-bold uppercase text-[#1e2d5c] shadow focus:outline-none"
+            />
+            <input
+              type="text"
+              value={coverYear}
+              onClick={(e) => e.stopPropagation()}
+              onPointerDown={(e) => e.stopPropagation()}
+              onChange={(e) => onUpdateBookMeta({ coverYear: e.target.value })}
+              placeholder="Sweet 16"
+              aria-label="Cover year badge"
+              className="w-20 bg-[#f5f3fa]/95 border border-[#5c48b8] px-2 py-0.5 rounded-xs font-mono-tabular text-[11px] font-bold text-[#4f367a] shadow focus:outline-none"
+            />
+          </div>
+        )}
+        {/* Row 1 */}
         <div className="flex items-end gap-1.5 sm:gap-2">
-          {['H', 'A', 'P', 'P', 'Y'].map((ch, idx) => (
+          {row1Chars.map((ch, idx) => (
             <div
               key={ch + idx}
               className={`w-[50px] ${idx % 2 === 1 ? 'h-[68px] -translate-y-1' : 'h-[64px]'} ${
@@ -337,9 +389,9 @@ export const FrontCoverFace: React.FC<FrontCoverFaceProps> = ({
           ))}
         </div>
 
-        {/* Row 2: B I R T H */}
+        {/* Row 2 */}
         <div className="flex items-center gap-1.5 sm:gap-2 pl-[17%]">
-          {['B', 'I', 'R', 'T', 'H'].map((ch, idx) => (
+          {row2Chars.map((ch, idx) => (
             <div
               key={ch + idx}
               className={`${ch === 'I' ? 'w-[38px]' : 'w-[50px]'} h-[64px] ${
@@ -358,7 +410,7 @@ export const FrontCoverFace: React.FC<FrontCoverFaceProps> = ({
         </div>
 
         {/* Small Glitter Star Cutout Tucked Between Rows */}
-        <div className="pl-[58%] -my-2">
+        <div className="pl-[58%] -my-2 flex items-center gap-2">
           <img
             src="/assets/stickers/holo_star_single.png"
             alt=""
@@ -366,11 +418,16 @@ export const FrontCoverFace: React.FC<FrontCoverFaceProps> = ({
             draggable={false}
             className="w-9 h-9 object-contain sticker-cutout-shadow rotate-12 select-none"
           />
+          {coverYear && (
+            <span className="px-2 py-0.5 bg-[#f5f3fa]/90 border border-[#8e74c4] font-mono-tabular text-[10px] font-bold text-[#332054] shadow-xs rotate-3">
+              {coverYear}
+            </span>
+          )}
         </div>
 
-        {/* Row 3: D A Y */}
+        {/* Row 3 */}
         <div className="flex items-start gap-2 pl-[46%] -mt-1">
-          {['D', 'A', 'Y'].map((ch, idx) => (
+          {row3Chars.map((ch, idx) => (
             <div
               key={ch + idx}
               className={`w-[50px] ${idx === 2 ? 'h-[68px]' : 'h-[64px]'} ${
@@ -468,6 +525,15 @@ export const FrontCoverFace: React.FC<FrontCoverFaceProps> = ({
         >
           {coverPhoto ? (
             <>
+              {fit.fitMode === 'contain' && (
+                <img
+                  src={coverPhoto}
+                  alt=""
+                  aria-hidden="true"
+                  referrerPolicy="no-referrer"
+                  className="absolute inset-0 w-full h-full object-cover scale-115 blur-md opacity-45 pointer-events-none"
+                />
+              )}
               <img
                 src={coverPhoto}
                 alt="Cover photo"
@@ -475,17 +541,38 @@ export const FrontCoverFace: React.FC<FrontCoverFaceProps> = ({
                 style={{
                   transform: `translate(${fit.offsetX}%, ${fit.offsetY}%) scale(${fit.scale})`,
                 }}
-                className="w-full h-full object-cover transition-transform duration-150 select-none pointer-events-none"
+                className={`relative z-10 w-full h-full transition-transform duration-150 select-none pointer-events-none ${
+                  fit.fitMode === 'contain' ? 'object-contain' : 'object-cover'
+                }`}
               />
 
-              {/* Subtle Hover / Edit Controls to Align Under Party Hat or Replace/Clear */}
+              {/* Subtle Hover / Edit Controls to Align Under Party Hat or Toggle Smart Fit */}
               <div
                 data-cover-photo="true"
                 onClick={(e) => e.stopPropagation()}
-                className={`absolute inset-x-2 bottom-2 z-30 flex flex-wrap items-center justify-center gap-1 bg-[#261c14]/82 text-[#fbf5ea] px-2 py-1.5 rounded-sm shadow-lg transition-opacity ${
+                className={`absolute inset-x-2 bottom-2 z-30 flex flex-wrap items-center justify-center gap-1 bg-[#1e1b33]/88 text-[#fbf5ea] px-2 py-1.5 rounded-sm shadow-lg transition-opacity ${
                   isEditMode ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
                 }`}
               >
+                <button
+                  type="button"
+                  onClick={() =>
+                    nudgeFit({
+                      fitMode: fit.fitMode === 'contain' ? 'cover' : 'contain',
+                      scale: 1,
+                      offsetX: 0,
+                      offsetY: 0,
+                    })
+                  }
+                  title="Toggle Full Fit vs Fill Frame"
+                  className={`px-1.5 py-0.5 text-[10px] font-medium rounded-xs cursor-pointer ${
+                    fit.fitMode === 'contain'
+                      ? 'bg-[#533a91] text-white'
+                      : 'bg-white/15 hover:bg-white/25'
+                  }`}
+                >
+                  {fit.fitMode === 'contain' ? 'Full' : 'Fit'}
+                </button>
                 <button
                   type="button"
                   onClick={() => nudgeFit({ offsetY: fit.offsetY - 5 })}
@@ -871,6 +958,14 @@ interface PageFaceCommonProps {
   onUpdateSticker: (id: string, patch: Partial<StickerItem>) => void;
   onDeleteSticker: (id: string) => void;
   onUploadDigicamPhoto?: (file: File) => void;
+  onEnableEditMode?: () => void;
+  onOpenPolaroidCamera?: (target?: {
+    spreadId: string;
+    side?: PageSide;
+    polaroidId?: string;
+    targetKind?: 'polaroid' | 'digicam' | 'denimFrame';
+    frameId?: string;
+  }) => void;
   dobbyFreed?: boolean;
   onFreeDobby?: () => void;
   onTriggerHarrySpell?: () => void;
@@ -1028,19 +1123,50 @@ const PartyDrinkSticker: React.FC<{ className?: string }> = ({ className = '' })
   />
 );
 
-const GoodieBagSticker: React.FC<{ label: string; className?: string }> = ({ label, className = '' }) => (
+const GoodieBagSticker: React.FC<{
+  label: string;
+  subLabel?: string;
+  isEditMode?: boolean;
+  onChangeLabel?: (val: string) => void;
+  onChangeSubLabel?: (val: string) => void;
+  className?: string;
+}> = ({ label, subLabel = 'special', isEditMode, onChangeLabel, onChangeSubLabel, className = '' }) => (
   <div
-    aria-hidden="true"
-    className={`pointer-events-none bg-[#fbf8f2] border-2 border-white shadow-[0_4px_10px_rgba(45,24,10,0.26)] p-1.5 pb-2 rounded-xs flex flex-col items-center ${className}`}
+    data-interactive-item={isEditMode ? 'true' : undefined}
+    className={`bg-[#fbf8f2] border-2 border-white shadow-[0_4px_10px_rgba(45,24,10,0.26)] p-1.5 pb-2 rounded-xs flex flex-col items-center ${
+      isEditMode ? 'pointer-events-auto' : 'pointer-events-none'
+    } ${className}`}
   >
     <div className="w-5 h-2.5 border-2 border-b-0 border-[#b5946e] rounded-t-full -mb-0.5" />
     <div className="w-full bg-[#f5eee1] border border-[#d6c2a3] px-2 py-2.5 text-center rounded-[2px]">
-      <span className="block font-display italic text-[9px] text-[#8f2e28] leading-none">
-        special
-      </span>
-      <span className="block font-sans font-bold text-[10px] text-[#2b2017] tracking-tight mt-0.5 truncate max-w-[66px]">
-        {label}
-      </span>
+      {isEditMode && onChangeSubLabel ? (
+        <input
+          type="text"
+          value={subLabel}
+          onChange={(e) => onChangeSubLabel(e.target.value)}
+          onClick={(e) => e.stopPropagation()}
+          onPointerDown={(e) => e.stopPropagation()}
+          className="w-full bg-white/80 text-center font-display italic text-[9px] text-[#4f367a] focus:outline-none"
+        />
+      ) : (
+        <span className="block font-display italic text-[9px] text-[#4f367a] leading-none">
+          {subLabel}
+        </span>
+      )}
+      {isEditMode && onChangeLabel ? (
+        <input
+          type="text"
+          value={label}
+          onChange={(e) => onChangeLabel(e.target.value)}
+          onClick={(e) => e.stopPropagation()}
+          onPointerDown={(e) => e.stopPropagation()}
+          className="w-full mt-0.5 bg-white/80 text-center font-sans font-bold text-[10px] text-[#2b2017] focus:outline-none"
+        />
+      ) : (
+        <span className="block font-sans font-bold text-[10px] text-[#2b2017] tracking-tight mt-0.5 truncate max-w-[66px]">
+          {label}
+        </span>
+      )}
       <div className="mt-1.5 mx-auto w-10 h-5 rounded-xs paper-gingham-blue border border-[#5f74ab]" />
     </div>
   </div>
@@ -1051,6 +1177,8 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
   isEditMode,
   selectedItem = null,
   discoveredEggs = {},
+  onEnableEditMode,
+  onOpenPolaroidCamera,
   onSelectItem,
   onClearSelection,
   onOpenLightbox,
@@ -1163,6 +1291,14 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
     <section
       ref={pageRef}
       onClick={handleBackgroundClick}
+      onDoubleClick={(e) => {
+        const target = e.target as HTMLElement;
+        if (target.closest('button, input, textarea, [data-interactive-item]')) return;
+        if (!isEditMode && onEnableEditMode) {
+          e.stopPropagation();
+          onEnableEditMode();
+        }
+      }}
       onDragOver={(e) => {
         e.preventDefault();
         setDragOver(true);
@@ -1219,21 +1355,60 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
             />
           </div>
 
-          {/* Left Half of "HaPpY BiRtHdAy" Varsity Cutout Letters (matching Front Cover tiles) */}
+          {/* Left Half of "HaPpY BiRtHdAy" Varsity Cutout Letters (editable in Edit Mode) */}
           <div
-            aria-hidden="true"
-            className="pointer-events-none absolute right-[2%] top-[30%] z-20 flex flex-col items-end gap-1.5 -rotate-2"
+            data-interactive-item={isEditMode ? 'true' : undefined}
+            className="absolute right-[2%] top-[30%] z-20 flex flex-col items-end gap-1.5 -rotate-2"
           >
-            <div className="flex items-center gap-1">
-              <CutoutTileLetter char="H" bg="bg-[#1e2d5c]" fg="text-[#f5f3fb]" rot={-3} />
-              <CutoutTileLetter char="a" bg="bg-[#4f367a]" fg="text-[#f8f5fc]" fontClass="font-serif-body font-bold" rot={2} />
-              <CutoutTileLetter char="P" bg="bg-[#2b4d91]" fg="text-[#f5f8ff]" rot={-2} />
-            </div>
-            <div className="flex items-center gap-1 pr-1">
-              <CutoutTileLetter char="B" bg="bg-[#f4f2fa]" fg="text-[#1e2d5c]" rot={-2} />
-              <CutoutTileLetter char="i" bg="bg-[#1e2d5c]" fg="text-[#f5f3fb]" rot={2} />
-              <CutoutTileLetter char="R" bg="bg-[#4f367a]" fg="text-[#f8f5fc]" fontClass="font-sans font-black" rot={-2} />
-            </div>
+            {isEditMode ? (
+              <div className="flex flex-col gap-1 bg-white/95 border border-[#5c48b8] p-1 rounded-xs shadow-sm">
+                <input
+                  type="text"
+                  value={getTxt('openTilesLeftTop', 'HaP')}
+                  onChange={(e) => setTxt('openTilesLeftTop', e.target.value)}
+                  onClick={(e) => e.stopPropagation()}
+                  className="w-16 text-center font-display font-bold text-xs text-[#1e2d5c] border-b border-[#b9b2d4] focus:outline-none"
+                />
+                <input
+                  type="text"
+                  value={getTxt('openTilesLeftBot', 'BiR')}
+                  onChange={(e) => setTxt('openTilesLeftBot', e.target.value)}
+                  onClick={(e) => e.stopPropagation()}
+                  className="w-16 text-center font-display font-bold text-xs text-[#4f367a] focus:outline-none"
+                />
+              </div>
+            ) : (
+              <>
+                <div className="pointer-events-none flex items-center gap-1">
+                  {getTxt('openTilesLeftTop', 'HaP')
+                    .split('')
+                    .map((ch, i) => (
+                      <CutoutTileLetter
+                        key={i}
+                        char={ch}
+                        bg={i === 0 ? 'bg-[#1e2d5c]' : i === 1 ? 'bg-[#4f367a]' : 'bg-[#2b4d91]'}
+                        fg="text-[#f5f3fb]"
+                        fontClass={i === 1 ? 'font-serif-body font-bold' : 'font-display font-black'}
+                        rot={i % 2 === 0 ? -3 : 2}
+                      />
+                    ))}
+                </div>
+                <div className="pointer-events-none flex items-center gap-1 pr-1">
+                  {getTxt('openTilesLeftBot', 'BiR')
+                    .split('')
+                    .map((ch, i) => (
+                      <CutoutTileLetter
+                        key={i}
+                        char={ch}
+                        bg={i === 0 ? 'bg-[#f4f2fa]' : i === 1 ? 'bg-[#1e2d5c]' : 'bg-[#4f367a]'}
+                        fg={i === 0 ? 'text-[#1e2d5c]' : 'text-[#f8f5fc]'}
+                        fontClass={i === 2 ? 'font-sans font-black' : 'font-display font-black'}
+                        rot={i % 2 === 0 ? -2 : 2}
+                      />
+                    ))}
+                </div>
+              </>
+            )}
           </div>
 
           {/* Curled Metallic Foil Streamers, Marbled Star & Holographic Silver Stars */}
@@ -1262,19 +1437,39 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
           />
           <PartyDrinkSticker className="absolute left-[43%] top-[53%] w-16 h-24 -rotate-3 z-20" />
 
-          {/* Handwritten Doodle Annotations on Dot Grid */}
-          <p
-            aria-hidden="true"
-            className="pointer-events-none absolute top-[6%] left-[35%] font-handwriting text-xs leading-tight text-[#3b2916] z-10"
-          >
-            best chaos!
-          </p>
-          <p
-            aria-hidden="true"
-            className="pointer-events-none absolute top-[50%] left-[66%] font-handwriting text-xs leading-tight text-[#3b2916] z-10"
-          >
-            cheers &amp; laughs!
-          </p>
+          {/* Handwritten Doodle Annotations on Dot Grid (Editable in Edit Mode) */}
+          {isEditMode ? (
+            <input
+              type="text"
+              value={getTxt('openDoodle1', 'best chaos!')}
+              onChange={(e) => setTxt('openDoodle1', e.target.value)}
+              onClick={(e) => e.stopPropagation()}
+              className="absolute top-[5%] left-[33%] w-24 bg-white/85 border border-dashed border-[#5c48b8] px-1 font-handwriting text-xs text-[#3b2916] z-20 focus:outline-none"
+            />
+          ) : (
+            <p
+              aria-hidden="true"
+              className="pointer-events-none absolute top-[6%] left-[35%] font-handwriting text-xs leading-tight text-[#3b2916] z-10"
+            >
+              {getTxt('openDoodle1', 'best chaos!')}
+            </p>
+          )}
+          {isEditMode ? (
+            <input
+              type="text"
+              value={getTxt('openDoodle2', 'cheers & laughs!')}
+              onChange={(e) => setTxt('openDoodle2', e.target.value)}
+              onClick={(e) => e.stopPropagation()}
+              className="absolute top-[49%] left-[64%] w-28 bg-white/85 border border-dashed border-[#5c48b8] px-1 font-handwriting text-xs text-[#3b2916] z-20 focus:outline-none"
+            />
+          ) : (
+            <p
+              aria-hidden="true"
+              className="pointer-events-none absolute top-[50%] left-[66%] font-handwriting text-xs leading-tight text-[#3b2916] z-10"
+            >
+              {getTxt('openDoodle2', 'cheers & laughs!')}
+            </p>
+          )}
 
           {/* Draggable Silver Canon-Style Retro Digicam at Bottom-Left */}
           {spread.digicam.enabled && (
@@ -1295,11 +1490,27 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
               <DigicamFrame
                 imageSrc={spread.digicam.imageSrc}
                 mediaType={spread.digicam.mediaType}
+                photoFit={spread.digicam.photoFit}
                 dateStamp={spread.digicam.dateStamp}
                 caption={spread.digicam.caption}
                 isEditMode={isEditMode}
                 variant="retro_cam"
                 onUploadPhoto={(file) => onUploadDigicamPhoto?.(file)}
+                onUpdateFit={(photoFit) =>
+                  onUpdateSpread({
+                    digicam: { ...spread.digicam, photoFit },
+                  })
+                }
+                onOpenCamera={
+                  onOpenPolaroidCamera
+                    ? () =>
+                        onOpenPolaroidCamera({
+                          spreadId: spread.id,
+                          targetKind: 'digicam',
+                          side: 'left',
+                        })
+                    : undefined
+                }
                 onUpdateDateStamp={(val) =>
                   onUpdateSpread({
                     digicam: { ...spread.digicam, dateStamp: val },
@@ -2440,6 +2651,31 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
                   }
                   onUpdatePocketTag={(val) => setTxt('denimPocketTag', val)}
                   onOpenLightbox={(frameId) => onOpenLightbox?.(frameId)}
+                  onOpenCamera={
+                    onOpenPolaroidCamera
+                      ? (frameId) =>
+                          onOpenPolaroidCamera({
+                            spreadId: spread.id,
+                            targetKind: 'denimFrame',
+                            frameId,
+                            side: 'left',
+                          })
+                      : undefined
+                  }
+                  onUpdateFrameFit={(frameId, photoFit) => {
+                    const currentFrames =
+                      spread.denimPhotoStrip?.frames ||
+                      spread.filmStrip?.frames ||
+                      [];
+                    onUpdateSpread({
+                      denimPhotoStrip: {
+                        title: spread.denimPhotoStrip?.title || 'Sweet 16 Booth',
+                        frames: currentFrames.map((f) =>
+                          f.id === frameId ? { ...f, photoFit } : f
+                        ),
+                      },
+                    });
+                  }}
                   onUploadFrame={async (frameId, file) => {
                     try {
                       const { src, mediaType } = await processUploadedMedia(file);
@@ -2632,6 +2868,17 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
           containerRef={pageRef}
           onSelect={(id) => onSelectItem?.({ type: 'polaroid', id })}
           onOpenLightbox={(pid) => onOpenLightbox?.(pid)}
+          onOpenCamera={
+            onOpenPolaroidCamera
+              ? (polaroidId, side) =>
+                  onOpenPolaroidCamera({
+                    spreadId: spread.id,
+                    polaroidId,
+                    side,
+                    targetKind: 'polaroid',
+                  })
+              : undefined
+          }
           onUpdate={onUpdatePolaroid}
           onDelete={onDeletePolaroid}
           onUploadPhoto={onUploadPolaroidPhoto}
@@ -2849,6 +3096,13 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
             zIndexClass="z-20"
           >
             <MiniBasketballCourtIllustration
+              isEditMode={isEditMode}
+              headerText={getTxt('bballCourtTitle', 'Playbook Diagram')}
+              subtitleText={getTxt('bballCourtSub', 'No. 30 Sweet 16 Play')}
+              badgeText={getTxt('bballCourtBadge', 'Open Playbook →')}
+              onChangeHeader={(val) => setTxt('bballCourtTitle', val)}
+              onChangeSubtitle={(val) => setTxt('bballCourtSub', val)}
+              onChangeBadge={(val) => setTxt('bballCourtBadge', val)}
               onOpenPlaybook={() => onOpenPlayableModal?.('basketball_playbook')}
             />
           </DraggableScrap>
@@ -3156,22 +3410,30 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
             onPointerDown={onEdgePointerDown}
             onPointerMove={onEdgePointerMove}
             onPointerUp={onEdgePointerUp}
+            onPointerCancel={onEdgePointerUp}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (!onEdgePointerDown) onFlipPrev();
+            }}
             title="Drag or click edge to flip back"
-            className="no-print absolute inset-y-0 left-0 w-5 z-20 cursor-grab active:cursor-grabbing"
+            className="no-print absolute inset-y-0 left-0 w-10 z-40 cursor-grab active:cursor-grabbing"
           />
           <button
             type="button"
             onPointerDown={onEdgePointerDown}
             onPointerMove={onEdgePointerMove}
             onPointerUp={onEdgePointerUp}
+            onPointerCancel={onEdgePointerUp}
             onClick={(e) => {
               e.stopPropagation();
               if (!onEdgePointerDown) onFlipPrev();
             }}
             aria-label="Flip page backward"
             title="Flip back"
-            className="no-print absolute bottom-0 left-0 w-14 h-14 hover:w-16 hover:h-16 transition-all duration-200 z-30 page-curl-left cursor-pointer focus:outline-none"
-          />
+            className="no-print absolute bottom-0 left-0 w-16 h-16 hover:w-18 hover:h-18 transition-all duration-200 z-[45] page-curl-left cursor-pointer focus:outline-none flex items-end justify-start p-1.5"
+          >
+            <ChevronLeft className="w-3.5 h-3.5 text-[#3b295e]/65" />
+          </button>
         </>
       )}
 
@@ -3197,6 +3459,8 @@ export const RightPageFace: React.FC<RightPageFaceProps> = ({
   isEditMode,
   selectedItem = null,
   openedEnvelope = false,
+  onEnableEditMode,
+  onOpenPolaroidCamera,
   onSelectItem,
   onClearSelection,
   onOpenLightbox,
@@ -3310,6 +3574,14 @@ export const RightPageFace: React.FC<RightPageFaceProps> = ({
     <section
       ref={pageRef}
       onClick={handleBackgroundClick}
+      onDoubleClick={(e) => {
+        const target = e.target as HTMLElement;
+        if (target.closest('button, input, textarea, [data-interactive-item]')) return;
+        if (!isEditMode && onEnableEditMode) {
+          e.stopPropagation();
+          onEnableEditMode();
+        }
+      }}
       onDragOver={(e) => {
         e.preventDefault();
         setDragOver(true);
@@ -3376,22 +3648,64 @@ export const RightPageFace: React.FC<RightPageFaceProps> = ({
             />
           </div>
 
-          {/* Right Half of "HaPpY BiRtHdAy" Varsity Cutout Letters (matching Front Cover tiles) */}
+          {/* Right Half of "HaPpY BiRtHdAy" Varsity Cutout Letters (editable in Edit Mode) */}
           <div
-            aria-hidden="true"
-            className="pointer-events-none absolute left-[2%] top-[30%] z-20 flex flex-col items-start gap-1.5 rotate-1"
+            data-interactive-item={isEditMode ? 'true' : undefined}
+            className="absolute left-[2%] top-[30%] z-20 flex flex-col items-start gap-1.5 rotate-1"
           >
-            <div className="flex items-center gap-1">
-              <CutoutTileLetter char="p" bg="bg-[#2b4d91]" fg="text-[#f5f8ff]" rot={2} />
-              <CutoutTileLetter char="Y" bg="bg-[#f4f2fa]" fg="text-[#4f367a]" rot={-2} />
-            </div>
-            <div className="flex items-center gap-1">
-              <CutoutTileLetter char="t" bg="bg-[#4f367a]" fg="text-[#f8f5fc]" rot={2} />
-              <CutoutTileLetter char="H" bg="bg-[#1e2d5c]" fg="text-[#f5f3fb]" rot={-2} />
-              <CutoutTileLetter char="d" bg="bg-[#f4f2fa]" fg="text-[#1e2d5c]" rot={2} />
-              <CutoutTileLetter char="A" bg="bg-[#2b4d91]" fg="text-[#f5f8ff]" rot={-2} />
-              <CutoutTileLetter char="y" bg="bg-[#4f367a]" fg="text-[#f8f5fc]" rot={3} />
-            </div>
+            {isEditMode ? (
+              <div className="flex flex-col gap-1 bg-white/95 border border-[#5c48b8] p-1 rounded-xs shadow-sm">
+                <input
+                  type="text"
+                  value={getTxt('openTilesRightTop', 'pY')}
+                  onChange={(e) => setTxt('openTilesRightTop', e.target.value)}
+                  onClick={(e) => e.stopPropagation()}
+                  className="w-24 text-center font-display font-bold text-xs text-[#2b4d91] border-b border-[#b9b2d4] focus:outline-none"
+                />
+                <input
+                  type="text"
+                  value={getTxt('openTilesRightBot', 'tHdAy')}
+                  onChange={(e) => setTxt('openTilesRightBot', e.target.value)}
+                  onClick={(e) => e.stopPropagation()}
+                  className="w-24 text-center font-display font-bold text-xs text-[#4f367a] focus:outline-none"
+                />
+              </div>
+            ) : (
+              <>
+                <div className="pointer-events-none flex items-center gap-1">
+                  {getTxt('openTilesRightTop', 'pY')
+                    .split('')
+                    .map((ch, i) => (
+                      <CutoutTileLetter
+                        key={i}
+                        char={ch}
+                        bg={i % 2 === 0 ? 'bg-[#2b4d91]' : 'bg-[#f4f2fa]'}
+                        fg={i % 2 === 0 ? 'text-[#f5f8ff]' : 'text-[#4f367a]'}
+                        rot={i % 2 === 0 ? 2 : -2}
+                      />
+                    ))}
+                </div>
+                <div className="pointer-events-none flex items-center gap-1">
+                  {getTxt('openTilesRightBot', 'tHdAy')
+                    .split('')
+                    .map((ch, i) => (
+                      <CutoutTileLetter
+                        key={i}
+                        char={ch}
+                        bg={
+                          i % 3 === 0
+                            ? 'bg-[#4f367a]'
+                            : i % 3 === 1
+                              ? 'bg-[#1e2d5c]'
+                              : 'bg-[#f4f2fa]'
+                        }
+                        fg={i % 3 === 2 ? 'text-[#1e2d5c]' : 'text-[#f8f5fc]'}
+                        rot={i % 2 === 0 ? 2 : -2}
+                      />
+                    ))}
+                </div>
+              </>
+            )}
           </div>
 
           {/* Striped Party Hat, Curled Foil Streamer & Sparkle Accents */}
@@ -3408,21 +3722,41 @@ export const RightPageFace: React.FC<RightPageFaceProps> = ({
           <InkStarAccent className="absolute bottom-[18%] left-[12%] rotate-12 z-10" />
           <InkStarAccent className="absolute top-[47%] right-[6%] -rotate-12 z-10" />
 
-          {/* Tiny Vertical Handwritten Margin Captions */}
-          <p
-            aria-hidden="true"
-            style={{ writingMode: 'vertical-rl' }}
-            className="pointer-events-none absolute top-[28%] left-[37%] font-mono-tabular text-[9px] tracking-[0.22em] uppercase text-[#3b2916] z-10"
-          >
-            PICNIC ON
-          </p>
-          <p
-            aria-hidden="true"
-            style={{ writingMode: 'vertical-rl' }}
-            className="pointer-events-none absolute top-[27%] right-[12%] font-mono-tabular text-[9px] tracking-[0.22em] uppercase text-[#3b2916] z-10"
-          >
-            THE BEACH
-          </p>
+          {/* Tiny Vertical Handwritten Margin Captions (Editable in Edit Mode) */}
+          {isEditMode ? (
+            <input
+              type="text"
+              value={getTxt('openMarginLeft', 'PICNIC ON')}
+              onChange={(e) => setTxt('openMarginLeft', e.target.value)}
+              onClick={(e) => e.stopPropagation()}
+              className="absolute top-[27%] left-[31%] w-24 bg-white/90 border border-dashed border-[#5c48b8] px-1 font-mono-tabular text-[9px] uppercase text-[#3b2916] z-20 focus:outline-none"
+            />
+          ) : (
+            <p
+              aria-hidden="true"
+              style={{ writingMode: 'vertical-rl' }}
+              className="pointer-events-none absolute top-[28%] left-[37%] font-mono-tabular text-[9px] tracking-[0.22em] uppercase text-[#3b2916] z-10"
+            >
+              {getTxt('openMarginLeft', 'PICNIC ON')}
+            </p>
+          )}
+          {isEditMode ? (
+            <input
+              type="text"
+              value={getTxt('openMarginRight', 'THE BEACH')}
+              onChange={(e) => setTxt('openMarginRight', e.target.value)}
+              onClick={(e) => e.stopPropagation()}
+              className="absolute top-[26%] right-[6%] w-24 bg-white/90 border border-dashed border-[#5c48b8] px-1 font-mono-tabular text-[9px] uppercase text-[#3b2916] z-20 focus:outline-none"
+            />
+          ) : (
+            <p
+              aria-hidden="true"
+              style={{ writingMode: 'vertical-rl' }}
+              className="pointer-events-none absolute top-[27%] right-[12%] font-mono-tabular text-[9px] tracking-[0.22em] uppercase text-[#3b2916] z-10"
+            >
+              {getTxt('openMarginRight', 'THE BEACH')}
+            </p>
+          )}
 
           {/* Marbled Paper Star Between Lower Photos */}
           <img
@@ -3451,7 +3785,11 @@ export const RightPageFace: React.FC<RightPageFaceProps> = ({
 
           {/* Cute Cream Goodie Bag Sticker */}
           <GoodieBagSticker
-            label="shreshtha"
+            label={getTxt('goodieBagLabel', 'shreshtha')}
+            subLabel={getTxt('goodieBagSub', 'special')}
+            isEditMode={isEditMode}
+            onChangeLabel={(val) => setTxt('goodieBagLabel', val)}
+            onChangeSubLabel={(val) => setTxt('goodieBagSub', val)}
             className="absolute bottom-[5%] right-[5%] w-20 -rotate-2 z-20"
           />
         </>
@@ -3798,9 +4136,19 @@ export const RightPageFace: React.FC<RightPageFaceProps> = ({
               <div className="w-full h-full overflow-hidden bg-[#161c38]">
                 <AnimatedHogwartsInterior roomId="great-hall" compact className="w-full h-full" />
               </div>
-              <span className="absolute -bottom-2.5 inset-x-1 bg-[#f5e7ca] border border-[#7c6038] font-mono-tabular text-[7px] uppercase tracking-wider text-[#332218] py-0.5 shadow-xs group-hover:bg-[#3f2f69] group-hover:text-white transition-colors">
-                {getTxt('hpFrameBadge', 'Inside Hogwarts →')}
-              </span>
+              {isEditMode ? (
+                <input
+                  type="text"
+                  value={getTxt('hpFrameBadge', 'Inside Hogwarts →')}
+                  onChange={(e) => setTxt('hpFrameBadge', e.target.value)}
+                  onClick={(e) => e.stopPropagation()}
+                  className="absolute -bottom-2.5 inset-x-1 bg-[#faf4e4] border border-[#7c6038] text-center font-mono-tabular text-[7px] uppercase text-[#332218] py-0.5 focus:outline-none"
+                />
+              ) : (
+                <span className="absolute -bottom-2.5 inset-x-1 bg-[#f5e7ca] border border-[#7c6038] font-mono-tabular text-[7px] uppercase tracking-wider text-[#332218] py-0.5 shadow-xs group-hover:bg-[#3f2f69] group-hover:text-white transition-colors">
+                  {getTxt('hpFrameBadge', 'Inside Hogwarts →')}
+                </span>
+              )}
             </button>
           </DraggableScrap>
 
@@ -4310,6 +4658,16 @@ export const RightPageFace: React.FC<RightPageFaceProps> = ({
                 frames={spread.filmStrip.frames}
                 isEditMode={isEditMode}
                 onUploadFrame={onUploadFilmFrame}
+                onUpdateFit={(frameId, photoFit) =>
+                  onUpdateSpread({
+                    filmStrip: {
+                      ...spread.filmStrip,
+                      frames: spread.filmStrip.frames.map((f) =>
+                        f.id === frameId ? { ...f, photoFit } : f
+                      ),
+                    },
+                  })
+                }
                 onUpdateLabel={(frameId, label) =>
                   onUpdateSpread({
                     filmStrip: {
@@ -4642,9 +5000,19 @@ export const RightPageFace: React.FC<RightPageFaceProps> = ({
                 />
               </div>
 
-              <span className="-mt-1.5 px-2.5 py-0.5 bg-[#3c2d6e] text-[#f7f4ff] border border-[#b4a1db] font-mono-tabular text-[8px] uppercase tracking-wider shadow-sm group-hover:bg-[#2a1f52]">
-                Tap Curry · Big View →
-              </span>
+              {isEditMode ? (
+                <input
+                  type="text"
+                  value={getTxt('curryTapBadge', 'Tap Curry · Big View →')}
+                  onChange={(e) => setTxt('curryTapBadge', e.target.value)}
+                  onClick={(e) => e.stopPropagation()}
+                  className="-mt-1.5 w-36 bg-[#faf4e4] border border-[#4f3e80] text-center font-mono-tabular text-[8px] uppercase text-[#2b214d] focus:outline-none"
+                />
+              ) : (
+                <span className="-mt-1.5 px-2.5 py-0.5 bg-[#3c2d6e] text-[#f7f4ff] border border-[#b4a1db] font-mono-tabular text-[8px] uppercase tracking-wider shadow-sm group-hover:bg-[#2a1f52]">
+                  {getTxt('curryTapBadge', 'Tap Curry · Big View →')}
+                </span>
+              )}
             </button>
           </div>
         </DraggableScrap>
@@ -4932,10 +5300,26 @@ export const RightPageFace: React.FC<RightPageFaceProps> = ({
           <DigicamFrame
             imageSrc={spread.digicam.imageSrc}
             mediaType={spread.digicam.mediaType}
+            photoFit={spread.digicam.photoFit}
             dateStamp={spread.digicam.dateStamp}
             caption={spread.digicam.caption}
             isEditMode={isEditMode}
             onUploadPhoto={onUploadDigicamPhoto}
+            onUpdateFit={(photoFit) =>
+              onUpdateSpread({
+                digicam: { ...spread.digicam, photoFit },
+              })
+            }
+            onOpenCamera={
+              onOpenPolaroidCamera
+                ? () =>
+                    onOpenPolaroidCamera({
+                      spreadId: spread.id,
+                      targetKind: 'digicam',
+                      side: 'right',
+                    })
+                : undefined
+            }
             onUpdateDateStamp={(val) =>
               onUpdateSpread({
                 digicam: { ...spread.digicam, dateStamp: val },
@@ -4961,6 +5345,17 @@ export const RightPageFace: React.FC<RightPageFaceProps> = ({
           containerRef={pageRef}
           onSelect={(id) => onSelectItem?.({ type: 'polaroid', id })}
           onOpenLightbox={(pid) => onOpenLightbox?.(pid)}
+          onOpenCamera={
+            onOpenPolaroidCamera
+              ? (polaroidId, side) =>
+                  onOpenPolaroidCamera({
+                    spreadId: spread.id,
+                    polaroidId,
+                    side,
+                    targetKind: 'polaroid',
+                  })
+              : undefined
+          }
           onUpdate={onUpdatePolaroid}
           onDelete={onDeletePolaroid}
           onUploadPhoto={onUploadPolaroidPhoto}
@@ -5059,22 +5454,30 @@ export const RightPageFace: React.FC<RightPageFaceProps> = ({
             onPointerDown={onEdgePointerDown}
             onPointerMove={onEdgePointerMove}
             onPointerUp={onEdgePointerUp}
+            onPointerCancel={onEdgePointerUp}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (!onEdgePointerDown) onFlipNext();
+            }}
             title="Drag or click edge to flip page"
-            className="no-print absolute inset-y-0 right-0 w-5 z-20 cursor-grab active:cursor-grabbing"
+            className="no-print absolute inset-y-0 right-0 w-10 z-40 cursor-grab active:cursor-grabbing"
           />
           <button
             type="button"
             onPointerDown={onEdgePointerDown}
             onPointerMove={onEdgePointerMove}
             onPointerUp={onEdgePointerUp}
+            onPointerCancel={onEdgePointerUp}
             onClick={(e) => {
               e.stopPropagation();
               if (!onEdgePointerDown) onFlipNext();
             }}
             aria-label="Flip page forward"
             title="Flip page"
-            className="no-print absolute bottom-0 right-0 w-14 h-14 hover:w-16 hover:h-16 transition-all duration-200 z-30 page-curl-right cursor-pointer focus:outline-none"
-          />
+            className="no-print absolute bottom-0 right-0 w-16 h-16 hover:w-18 hover:h-18 transition-all duration-200 z-[45] page-curl-right cursor-pointer focus:outline-none flex items-end justify-end p-1.5"
+          >
+            <ChevronRight className="w-3.5 h-3.5 text-[#3b295e]/65" />
+          </button>
         </>
       )}
 

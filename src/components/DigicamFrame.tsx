@@ -1,36 +1,45 @@
 import React, { useRef, useState } from 'react';
-import { Camera } from 'lucide-react';
+import { Camera, Maximize2, Minimize2, Sparkles } from 'lucide-react';
+import { MediaFitConfig } from '../types/scrapbook';
 import { ScrapbookVideoFrame } from './ScrapbookMedia';
 import { isMediaFile, isVideoSrc } from '../utils/mediaStorage';
 
 interface DigicamFrameProps {
   imageSrc: string;
   mediaType?: 'image' | 'video';
+  photoFit?: MediaFitConfig;
   dateStamp: string;
   caption: string;
   isEditMode: boolean;
   variant?: 'proof' | 'retro_cam';
   onUploadPhoto: (file: File) => void;
+  onUpdateFit?: (fit: MediaFitConfig) => void;
   onUpdateDateStamp: (val: string) => void;
   onUpdateCaption?: (val: string) => void;
   onOpenLightbox?: () => void;
+  onOpenCamera?: () => void;
 }
 
 export const DigicamFrame: React.FC<DigicamFrameProps> = ({
   imageSrc,
   mediaType,
+  photoFit,
   dateStamp,
   caption,
   isEditMode,
   variant = 'proof',
   onUploadPhoto,
+  onUpdateFit,
   onUpdateDateStamp,
   onUpdateCaption,
   onOpenLightbox,
+  onOpenCamera,
 }) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const [imgError, setImgError] = useState(false);
+  const [isDragOver, setIsDragOver] = useState(false);
   const isVideo = isVideoSrc(imageSrc, mediaType);
+  const isContain = photoFit?.fitMode === 'contain';
 
   const handleScreenClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -46,6 +55,7 @@ export const DigicamFrame: React.FC<DigicamFrameProps> = ({
   };
 
   const handleDropPhoto = (e: React.DragEvent) => {
+    setIsDragOver(false);
     const file = e.dataTransfer.files?.[0];
     if (file && isMediaFile(file)) {
       e.preventDefault();
@@ -55,6 +65,14 @@ export const DigicamFrame: React.FC<DigicamFrameProps> = ({
     }
   };
 
+  const toggleFit = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onUpdateFit?.({
+      ...photoFit,
+      fitMode: isContain ? 'cover' : 'contain',
+    });
+  };
+
   if (variant === 'retro_cam') {
     return (
       <div
@@ -62,12 +80,15 @@ export const DigicamFrame: React.FC<DigicamFrameProps> = ({
           if (e.dataTransfer.types.includes('Files')) {
             e.preventDefault();
             e.stopPropagation();
+            setIsDragOver(true);
           }
         }}
+        onDragLeave={() => setIsDragOver(false)}
         onDrop={handleDropPhoto}
-        className="relative w-60 sm:w-[272px] aspect-[520/345] select-none sticker-cutout-shadow"
+        className={`relative w-60 sm:w-[272px] aspect-[520/345] select-none sticker-cutout-shadow transition-transform duration-150 ${
+          isDragOver ? 'scale-[1.03]' : ''
+        }`}
       >
-        {/* Real Photographed Brushed-Silver Canon Compact Camera Die-Cut Sticker */}
         <img
           src="/assets/stickers/retro_digicam.png"
           alt="Retro silver compact digital camera"
@@ -81,7 +102,9 @@ export const DigicamFrame: React.FC<DigicamFrameProps> = ({
           data-no-drag="true"
           onClick={handleScreenClick}
           title={imageSrc && !imgError ? 'Click to view or swap photo' : 'Click or drop photo onto camera screen'}
-          className="absolute left-[8.5%] top-[14.5%] w-[58.5%] h-[66.5%] rounded-[2px] overflow-hidden cursor-pointer group bg-[#12141a]"
+          className={`absolute left-[8.5%] top-[14.5%] w-[58.5%] h-[66.5%] rounded-[2px] overflow-hidden cursor-pointer group bg-[#12141a] ${
+            isDragOver ? 'ring-2 ring-[#8e74f0]' : ''
+          }`}
         >
           {imageSrc && !imgError ? (
             isVideo ? (
@@ -91,23 +114,43 @@ export const DigicamFrame: React.FC<DigicamFrameProps> = ({
                 variant="inline"
                 compact
                 onError={() => setImgError(true)}
-                className="w-full h-full object-cover"
+                className={`w-full h-full ${isContain ? 'object-contain bg-black' : 'object-cover'}`}
               />
             ) : (
-              <img
-                src={imageSrc}
-                alt={caption || 'Camera memory'}
-                referrerPolicy="no-referrer"
-                onError={() => setImgError(true)}
-                className="w-full h-full object-cover contrast-[1.04]"
-              />
+              <>
+                {isContain && (
+                  <img
+                    src={imageSrc}
+                    alt=""
+                    aria-hidden="true"
+                    referrerPolicy="no-referrer"
+                    className="absolute inset-0 w-full h-full object-cover scale-115 blur-md opacity-45 pointer-events-none"
+                  />
+                )}
+                <img
+                  src={imageSrc}
+                  alt={caption || 'Camera memory'}
+                  referrerPolicy="no-referrer"
+                  onError={() => setImgError(true)}
+                  className={`relative z-10 w-full h-full contrast-[1.04] ${
+                    isContain ? 'object-contain' : 'object-cover'
+                  }`}
+                />
+              </>
             )
           ) : (
             <div className="w-full h-full flex flex-col items-center justify-center gap-1 p-1.5 text-center bg-gradient-to-b from-[#232736] to-[#141720] text-[#e7e9ef] hover:text-white">
               <Camera className="w-4 h-4 opacity-85 text-[#a9b4e8]" />
               <span className="font-handwriting text-sm leading-none">
-                Tap for photo / video
+                Tap or drop photo
               </span>
+            </div>
+          )}
+
+          {isDragOver && (
+            <div className="absolute inset-0 z-30 bg-[#32469c]/75 flex items-center justify-center text-white text-[10px] font-medium">
+              <Sparkles className="w-3 h-3 mr-1" />
+              Drop on LCD
             </div>
           )}
 
@@ -131,6 +174,36 @@ export const DigicamFrame: React.FC<DigicamFrameProps> = ({
             </div>
           )}
 
+          {isEditMode && (
+            <div className="absolute top-1 left-1 right-1 z-20 flex items-center justify-between gap-1">
+              {onUpdateFit && imageSrc && !imgError && (
+                <button
+                  type="button"
+                  onClick={toggleFit}
+                  title={isContain ? 'Fill screen' : 'Smart Fit full photo'}
+                  className="inline-flex items-center gap-0.5 bg-black/80 text-white text-[8px] px-1.5 py-0.5 rounded-xs cursor-pointer"
+                >
+                  {isContain ? <Maximize2 className="w-2.5 h-2.5" /> : <Minimize2 className="w-2.5 h-2.5" />}
+                  {isContain ? 'Fill' : 'Fit'}
+                </button>
+              )}
+              {onOpenCamera && (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onOpenCamera();
+                  }}
+                  title="Snap with webcam"
+                  className="ml-auto inline-flex items-center gap-0.5 bg-[#4b388c]/90 text-white text-[8px] px-1.5 py-0.5 rounded-xs cursor-pointer"
+                >
+                  <Camera className="w-2.5 h-2.5" />
+                  Snap
+                </button>
+              )}
+            </div>
+          )}
+
           {isEditMode && imageSrc && !imgError && (
             isVideo ? (
               <button
@@ -139,13 +212,13 @@ export const DigicamFrame: React.FC<DigicamFrameProps> = ({
                   e.stopPropagation();
                   inputRef.current?.click();
                 }}
-                className="absolute top-1 right-1 z-20 inline-flex items-center gap-1 bg-black/80 text-white text-[9px] px-1.5 py-0.5 rounded-xs cursor-pointer"
+                className="absolute bottom-1 left-1 z-20 inline-flex items-center gap-1 bg-black/80 text-white text-[9px] px-1.5 py-0.5 rounded-xs cursor-pointer"
               >
                 <Camera className="w-2.5 h-2.5" />
                 Swap
               </button>
             ) : (
-              <div className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+              <div className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center pointer-events-none">
                 <span className="inline-flex items-center gap-1 bg-black/80 text-white text-[10px] px-2 py-0.5 rounded-xs">
                   <Camera className="w-3 h-3" />
                   Swap
@@ -179,12 +252,15 @@ export const DigicamFrame: React.FC<DigicamFrameProps> = ({
         if (e.dataTransfer.types.includes('Files')) {
           e.preventDefault();
           e.stopPropagation();
+          setIsDragOver(true);
         }
       }}
+      onDragLeave={() => setIsDragOver(false)}
       onDrop={handleDropPhoto}
-      className="relative bg-[#f2ecdf] paper-fibers p-2.5 pb-2 border border-[#cfc4ae] scrap-shadow w-56 sm:w-60 select-none"
+      className={`relative bg-[#f2ecdf] paper-fibers p-2.5 pb-2 border border-[#cfc4ae] scrap-shadow w-56 sm:w-60 select-none ${
+        isDragOver ? 'ring-2 ring-[#4b388c]' : ''
+      }`}
     >
-      {/* Top corner translucent masking tape */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -top-2 left-4 w-12 h-3.5 bg-[#cdd8e8]/85 border-y border-[#96acc9]/45 tape-crinkle -rotate-6 z-10"
@@ -194,13 +270,11 @@ export const DigicamFrame: React.FC<DigicamFrameProps> = ({
         className="pointer-events-none absolute -top-2 right-4 w-11 h-3.5 bg-[#dfd3b8]/85 border-y border-[#b5a382]/45 tape-crinkle rotate-6 z-10"
       />
 
-      {/* Archival Contact Proof Header */}
       <div className="flex items-center justify-between text-[9px] font-mono-tabular uppercase tracking-widest text-[#696058] mb-1.5 px-0.5">
         <span>35mm Proof</span>
         <span>Frame No. 08</span>
       </div>
 
-      {/* Glossy Photograph Inset */}
       <div
         data-no-drag="true"
         onClick={handleScreenClick}
@@ -214,16 +288,29 @@ export const DigicamFrame: React.FC<DigicamFrameProps> = ({
               variant="inline"
               compact
               onError={() => setImgError(true)}
-              className="w-full h-full object-cover"
+              className={`w-full h-full ${isContain ? 'object-contain bg-black' : 'object-cover'}`}
             />
           ) : (
-            <img
-              src={imageSrc}
-              alt={caption || '35mm proof photograph'}
-              referrerPolicy="no-referrer"
-              onError={() => setImgError(true)}
-              className="w-full h-full object-cover sepia-[0.05] contrast-[1.03]"
-            />
+            <>
+              {isContain && (
+                <img
+                  src={imageSrc}
+                  alt=""
+                  aria-hidden="true"
+                  referrerPolicy="no-referrer"
+                  className="absolute inset-0 w-full h-full object-cover scale-115 blur-md opacity-45 pointer-events-none"
+                />
+              )}
+              <img
+                src={imageSrc}
+                alt={caption || '35mm proof photograph'}
+                referrerPolicy="no-referrer"
+                onError={() => setImgError(true)}
+                className={`relative z-10 w-full h-full sepia-[0.05] contrast-[1.03] ${
+                  isContain ? 'object-contain' : 'object-cover'
+                }`}
+              />
+            </>
           )
         ) : (
           <div className="w-full h-full flex items-center justify-center text-[#b5b0a6] font-handwriting text-lg">
@@ -231,8 +318,13 @@ export const DigicamFrame: React.FC<DigicamFrameProps> = ({
           </div>
         )}
 
-        {/* Warm Analog Quartz Date Stamp */}
-        <div className="absolute bottom-1.5 right-2 pointer-events-auto">
+        {isDragOver && (
+          <div className="absolute inset-0 z-30 bg-[#32469c]/75 flex items-center justify-center text-white text-xs font-medium">
+            Drop Here
+          </div>
+        )}
+
+        <div className="absolute bottom-1.5 right-2 z-20 pointer-events-auto">
           {isEditMode ? (
             <input
               type="text"
@@ -249,22 +341,44 @@ export const DigicamFrame: React.FC<DigicamFrameProps> = ({
         </div>
 
         {isEditMode && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              inputRef.current?.click();
-            }}
-            title="Swap proof photograph"
-            className="absolute top-1.5 left-1.5 inline-flex items-center gap-1 bg-black/70 hover:bg-black/85 text-white text-[10px] px-2 py-1 rounded-xs transition-colors"
-          >
-            <Camera className="w-3 h-3" />
-            Photo
-          </button>
+          <div className="absolute top-1.5 left-1.5 right-1.5 z-20 flex items-center gap-1">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                inputRef.current?.click();
+              }}
+              title="Swap proof photograph"
+              className="inline-flex items-center gap-1 bg-black/70 hover:bg-black/85 text-white text-[10px] px-2 py-1 rounded-xs transition-colors cursor-pointer"
+            >
+              <Camera className="w-3 h-3" />
+              Photo
+            </button>
+            {onUpdateFit && imageSrc && !imgError && (
+              <button
+                type="button"
+                onClick={toggleFit}
+                className="inline-flex items-center gap-1 bg-[#2c4b96]/90 text-white text-[10px] px-2 py-1 rounded-xs cursor-pointer"
+              >
+                {isContain ? 'Fill' : 'Fit'}
+              </button>
+            )}
+            {onOpenCamera && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onOpenCamera();
+                }}
+                className="ml-auto inline-flex items-center gap-1 bg-[#533a91]/90 text-white text-[10px] px-2 py-1 rounded-xs cursor-pointer"
+              >
+                Snap
+              </button>
+            )}
+          </div>
         )}
       </div>
 
-      {/* Handwritten Margin Proof Note */}
       {isEditMode && onUpdateCaption ? (
         <input
           type="text"

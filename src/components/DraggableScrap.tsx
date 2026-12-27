@@ -176,8 +176,11 @@ export const DraggableScrap: React.FC<DraggableScrapProps> = ({
         top: `${effectiveY}%`,
         transform: transformStyle,
         touchAction: canDrag ? 'none' : 'auto',
+        willChange: dragOffset ? 'transform' : 'auto',
       }}
       className={`group/scrap absolute ${
+        dragOffset ? 'transition-none' : 'transition-[box-shadow] duration-150'
+      } ${
         isSelected && isEditMode
           ? 'z-50 ring-2 ring-dashed ring-[#6b56c4]/85 rounded-md'
           : dragOffset

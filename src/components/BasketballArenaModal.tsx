@@ -1513,7 +1513,7 @@ export const LeBronGreetingModal: React.FC<PlayerGreetingModalProps> = ({
                 Chase Center · Jersey #30 · Dec 28
               </p>
               <h2 className="font-display font-bold text-2xl sm:text-3xl text-[#ffffff] leading-tight">
-                Chef Curry Shoutout!
+                Steph Curry Shoutout!
               </h2>
             </div>
             <img
