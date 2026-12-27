@@ -1,7 +1,7 @@
 import { ScrapbookBook } from '../types/scrapbook';
 
 export const DEFAULT_SCRAPBOOK: ScrapbookBook = {
-  version: 26,
+  version: 27,
   recipientName: 'For Shreshtha',
   coverLabel: 'A Handmade Birthday Keepsake',
   coverYear: 'December 28 · Vol. I',
@@ -222,7 +222,7 @@ export const DEFAULT_SCRAPBOOK: ScrapbookBook = {
         stamp: 'APPROVED',
         surpriseMessage: {
           title: 'Hogwarts Express Compartment 11B',
-          subtitle: 'All Trolley Sweets Reserved for Shreshtha',
+          subtitle: 'All Trolley Sweets Reserved Forever',
           body: 'Anything off the trolley? Officially approved for unlimited Chocolate Frogs, Cauldron Cakes, and warm frothy Butterbeer on marathon nights.',
         },
       },
@@ -266,7 +266,8 @@ export const DEFAULT_SCRAPBOOK: ScrapbookBook = {
         easterEgg: { x: 0, y: 86, rotation: 0 },
         hpMap: { x: 36.2, y: 52.8, rotation: 0 },
         hpTitle: { x: 62.7, y: 74, rotation: -2 },
-        hpHarry: { x: 24, y: 56, rotation: 0 },
+        hpHarry: { x: 67, y: 47, rotation: 0 },
+        hpDecorWandL: { x: 26, y: 19, rotation: -12 },
       },
       hogwartsLetter: {
         recipientLine: 'Dear Ms. Shreshtha,',
@@ -307,7 +308,7 @@ export const DEFAULT_SCRAPBOOK: ScrapbookBook = {
         label: 'Catch Snitch',
         secretTitle: 'You Caught the Golden Snitch!',
         secretBody:
-          '150 Birthday Points awarded to Shreshtha! Secret decree: your next coffee & pastry run is officially sponsored by Hogwarts Owl Post.',
+          '150 Birthday Points awarded! Secret decree: your next coffee & pastry run is officially sponsored by Hogwarts Owl Post.',
       },
     },
     {
@@ -332,7 +333,7 @@ export const DEFAULT_SCRAPBOOK: ScrapbookBook = {
         surpriseMessage: {
           title: 'Courtside VIP Pass Unlocked!',
           subtitle: 'Section 104 · Row A · Seat 07 · Jersey #30',
-          body: 'Official Bench Decree: Shreshtha gets permanent front-row seats, halftime pretzel & soda privileges, and automatic bragging rights on every Steph-range three-pointer!',
+          body: 'Official Bench Decree: permanent front-row seats, halftime pretzel & soda privileges, and automatic bragging rights on every Steph-range three-pointer!',
         },
       },
       polaroids: [
@@ -572,7 +573,7 @@ export const DEFAULT_SCRAPBOOK: ScrapbookBook = {
         easterEgg: { x: 0, y: 86, rotation: 0 },
       },
       foodMenu: {
-        title: 'Trattoria Shreshtha',
+        title: 'Trattoria La Dolce Vita',
         subtitle: 'Tap any course for a treat & fact',
         items: [
           {
@@ -914,7 +915,7 @@ export const DEFAULT_SCRAPBOOK: ScrapbookBook = {
         enabled: true,
         variant: 'bouquet',
         cardTitle: 'Blooming Pop-Up Bouquet',
-        cakeHeadline: 'A Sweet 16 Bouquet for Shreshtha!',
+        cakeHeadline: 'A Sweet 16 Pop-Up Bouquet!',
         wishMessage: 'Seven blooming wishes tucked inside—may Year 16 blossom brighter than every chapter before!',
         candlesCount: 7,
       },
@@ -925,7 +926,7 @@ export const DEFAULT_SCRAPBOOK: ScrapbookBook = {
           x: 38,
           y: 74,
           rotation: -3,
-          label: 'Midnight Pocket Note',
+          label: 'Memory Pocket Note',
           secretTitle: 'Tucked Inside the Memory Vault',
           secretBody:
             'Reminder for whenever we look back at Sweet 16: every chaotic inside joke, late-night drive, and spontaneous dessert run made this year unforgettable.',
@@ -1081,12 +1082,12 @@ export const DEFAULT_SCRAPBOOK: ScrapbookBook = {
       ],
       finalEnvelope: {
         sealInitial: 'S',
-        toLabel: 'For Shreshtha · Open With Love',
+        toLabel: 'For Sweet 16 · Open With Love',
         fromLabel: 'Sealed by Your Friend',
         letterHeading: 'Happy Birthday, Shreshtha,',
         letterBody:
           'I wanted to make you something you could actually flip through whenever you need a smile—full of the little worlds you love most.\n\nThank you for being the kindest, funniest, sharpest, most loyal friend anyone could ever ask for. Whether we are rewatching Hogwarts under blankets, cheering at a game, dressed up over Italian pasta, or standing at a roadside chaat stall laughing over extra spicy pani puri, you turn every ordinary day into a favorite memory.\n\nMay this new year bring you endless magic, big goals crushed, peaceful mornings, and reasons to celebrate every single week. I am so proud of you and so grateful you are in my life.',
-        signOff: 'Happy Birthday, Shreshtha,\nLove Always & Forever',
+        signOff: 'With All My Love,\nAlways & Forever',
       },
       easterEgg: {
         id: 'egg-finale',

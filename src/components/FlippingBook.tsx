@@ -44,6 +44,8 @@ interface FlippingBookProps {
     coverPhoto?: string;
     coverPhotoFit?: { scale: number; offsetX: number; offsetY: number };
     backCoverNote?: string;
+    spineBookmarkLabel?: string;
+    monochromeMode?: boolean;
   }) => void;
   onUploadCoverPhoto: (file: File) => void;
   onClearCoverPhoto: () => void;
@@ -59,13 +61,6 @@ interface FlippingBookProps {
   onUploadFilmFrame: (spreadId: string, frameId: string, file: File) => void;
   onUploadDigicamPhoto: (spreadId: string, file: File) => void;
   onEnableEditMode?: () => void;
-  onOpenPolaroidCamera?: (target?: {
-    spreadId: string;
-    side?: PageSide;
-    polaroidId?: string;
-    targetKind?: 'polaroid' | 'digicam' | 'denimFrame';
-    frameId?: string;
-  }) => void;
   dobbyFreed?: boolean;
   onFreeDobby?: () => void;
   onTriggerHarrySpell?: () => void;
@@ -131,7 +126,6 @@ export const FlippingBook: React.FC<FlippingBookProps> = ({
   onUploadFilmFrame,
   onUploadDigicamPhoto,
   onEnableEditMode,
-  onOpenPolaroidCamera,
   dobbyFreed,
   onFreeDobby,
   onTriggerHarrySpell,
@@ -324,10 +318,10 @@ export const FlippingBook: React.FC<FlippingBookProps> = ({
             style={{ transform: containerShift }}
             className="relative w-full h-full transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] book-sheet-3d"
           >
-            {/* Physical Bookmark Tabs Sticking Out Right Side */}
+            {/* Physical Bookmark Tabs Sticking Out Right Side (Editable in Edit Mode) */}
             <div
               aria-label="Chapter bookmark tabs"
-              className={`no-print flex flex-col gap-2 absolute -right-14 top-12 z-0 transition-opacity duration-300 ${
+              className={`no-print flex flex-col gap-2 absolute -right-14 top-12 z-20 transition-opacity duration-300 ${
                 !isBookOpen ? 'opacity-0 pointer-events-none' : 'opacity-100'
               }`}
             >
@@ -335,12 +329,35 @@ export const FlippingBook: React.FC<FlippingBookProps> = ({
                 const targetSheet = idx + 1;
                 const isCurrent = openSheet === targetSheet;
                 const colorCls = TAB_COLORS[idx % TAB_COLORS.length];
-                return (
+                return isEditMode ? (
+                  <div
+                    key={sp.id}
+                    onClick={() => jumpToSheet(targetSheet)}
+                    className={`w-24 pl-4 pr-1.5 py-1.5 rounded-r-md shadow-sm transition-transform duration-150 flex items-center cursor-pointer ${colorCls} ${
+                      isCurrent
+                        ? 'translate-x-2 font-semibold shadow-md ring-1 ring-white/50'
+                        : 'opacity-85 hover:translate-x-1 hover:opacity-100'
+                    }`}
+                  >
+                    <input
+                      type="text"
+                      value={sp.tabLabel}
+                      onFocus={() => jumpToSheet(targetSheet)}
+                      onClick={(e) => e.stopPropagation()}
+                      onKeyDown={(e) => e.stopPropagation()}
+                      onChange={(e) =>
+                        onUpdateSpread(sp.id, { tabLabel: e.target.value })
+                      }
+                      aria-label={`Edit bookmark tab ${idx + 1}`}
+                      className="w-full bg-white/15 border border-white/25 rounded-[2px] px-1 py-0.5 text-[10.5px] font-display italic text-white focus:bg-white focus:text-[#1c2345] focus:outline-none"
+                    />
+                  </div>
+                ) : (
                   <button
                     key={sp.id}
                     type="button"
                     onClick={() => jumpToSheet(targetSheet)}
-                    className={`w-20 pl-5 pr-2.5 py-2 text-left text-[11px] font-display italic rounded-r-md shadow-sm transition-transform duration-150 ${colorCls} ${
+                    className={`w-20 pl-5 pr-2.5 py-2 text-left text-[11px] font-display italic rounded-r-md shadow-sm transition-transform duration-150 cursor-pointer ${colorCls} ${
                       isCurrent
                         ? 'translate-x-2 font-semibold shadow-md'
                         : 'opacity-80 hover:translate-x-1 hover:opacity-100'
@@ -378,18 +395,37 @@ export const FlippingBook: React.FC<FlippingBookProps> = ({
               <div className="pointer-events-none absolute inset-y-2.5 right-1.5 w-2.5 book-pages-stack-right rounded-r-xs" />
             </div>
 
-            {/* Ribbon Bookmark Hanging from Spine */}
+            {/* Ribbon Bookmark Hanging from Spine (Editable Label in Edit Mode) */}
             <div
-              aria-hidden="true"
-              className={`absolute -top-3 left-1/2 -translate-x-1/2 w-5 h-14 ${
+              className={`absolute -top-3 left-1/2 -translate-x-1/2 min-w-5 px-1 h-14 flex items-center justify-center ${
                 RIBBON_COLORS[activeSpread?.theme || 'cover'] || 'bg-[#b83a32]'
               } z-50 shadow-sm transition-opacity duration-300 ${
-                !isBookOpen ? 'opacity-0' : 'opacity-100'
+                !isBookOpen ? 'opacity-0 pointer-events-none' : 'opacity-100'
               }`}
               style={{
                 clipPath: 'polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%)',
               }}
-            />
+            >
+              {isEditMode ? (
+                <input
+                  type="text"
+                  value={book.spineBookmarkLabel ?? ''}
+                  placeholder="★"
+                  maxLength={6}
+                  onClick={(e) => e.stopPropagation()}
+                  onKeyDown={(e) => e.stopPropagation()}
+                  onChange={(e) =>
+                    onUpdateBookMeta({ spineBookmarkLabel: e.target.value })
+                  }
+                  aria-label="Spine ribbon bookmark text"
+                  className="w-7 -mt-2 bg-white/20 border border-white/35 text-center font-mono-tabular text-[8px] font-bold text-white placeholder:text-white/70 focus:bg-white focus:text-[#1c2345] focus:outline-none"
+                />
+              ) : book.spineBookmarkLabel ? (
+                <span className="-mt-2 font-mono-tabular text-[8px] font-bold tracking-wider text-white/95">
+                  {book.spineBookmarkLabel}
+                </span>
+              ) : null}
+            </div>
 
             {/* 3D Turning Leaves */}
             {turningSheets.map((sheetIdx) => {
@@ -468,11 +504,11 @@ export const FlippingBook: React.FC<FlippingBookProps> = ({
                       <RightPageFace
                         spread={spreadForFront}
                         isEditMode={isEditMode}
+                        globalMonochrome={Boolean(book.monochromeMode)}
                         selectedItem={selectedItem}
                         discoveredEggs={discoveredEggs}
                         openedEnvelope={openedEnvelope}
                         onEnableEditMode={onEnableEditMode}
-                        onOpenPolaroidCamera={onOpenPolaroidCamera}
                         onSelectItem={(item) => onSelectItem(spreadForFront.id, item)}
                         onClearSelection={onClearSelection}
                         onOpenLightbox={onOpenLightbox}
@@ -562,11 +598,11 @@ export const FlippingBook: React.FC<FlippingBookProps> = ({
                       <LeftPageFace
                         spread={spreadForBack}
                         isEditMode={isEditMode}
+                        globalMonochrome={Boolean(book.monochromeMode)}
                         selectedItem={selectedItem}
                         discoveredEggs={discoveredEggs}
                         openedEnvelope={openedEnvelope}
                         onEnableEditMode={onEnableEditMode}
-                        onOpenPolaroidCamera={onOpenPolaroidCamera}
                         onSelectItem={(item) => onSelectItem(spreadForBack.id, item)}
                         onClearSelection={onClearSelection}
                         onOpenLightbox={onOpenLightbox}

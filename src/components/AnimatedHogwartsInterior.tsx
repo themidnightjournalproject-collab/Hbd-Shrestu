@@ -1,4 +1,5 @@
 import React from 'react';
+import storybookGreatHallUrl from '../assets/images/storybook_great_hall_1798356016908.jpg';
 import storybookStaircaseUrl from '../assets/images/storybook_grand_staircase_1798351760853.jpg';
 import storybookLibraryUrl from '../assets/images/storybook_spell_library_1798351760439.jpg';
 import storybookCommonRoomUrl from '../assets/images/storybook_common_room_1798351761055.jpg';
@@ -43,6 +44,7 @@ const ROOM_CONFIGS: Record<HogwartsInteriorRoomId, RoomVisualConfig> = {
   'great-hall': {
     label: 'Drawn storybook illustration of the Great Hall under a starry vaulted ceiling with floating candles',
     caption: 'Great Hall',
+    imageSrc: storybookGreatHallUrl,
   },
   staircase: {
     label: 'Drawn storybook illustration of the Moving Grand Staircase with framed wizard portraits',

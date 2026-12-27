@@ -77,6 +77,8 @@ function playKirigamiSound(type: 'unfold' | 'blow' | 'celebrate') {
 interface PhotoLightboxModalProps {
   photos: LightboxPhotoEntry[];
   activeIndex: number | null;
+  globalMonochrome?: boolean;
+  onTogglePhotoMonochrome?: (photoId: string) => void;
   onClose: () => void;
   onSelectIndex: (nextIndex: number) => void;
 }
@@ -84,10 +86,13 @@ interface PhotoLightboxModalProps {
 export const PhotoLightboxModal: React.FC<PhotoLightboxModalProps> = ({
   photos,
   activeIndex,
+  globalMonochrome = false,
+  onTogglePhotoMonochrome,
   onClose,
   onSelectIndex,
 }) => {
   const isOpen = activeIndex !== null && photos[activeIndex] !== undefined;
+  const [localMonoOverride, setLocalMonoOverride] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (!isOpen || activeIndex === null) return;
@@ -109,6 +114,10 @@ export const PhotoLightboxModal: React.FC<PhotoLightboxModalProps> = ({
 
   if (!isOpen || activeIndex === null) return null;
   const current = photos[activeIndex];
+  const isMono =
+    localMonoOverride[current.id] !== undefined
+      ? localMonoOverride[current.id]
+      : Boolean(globalMonochrome || current.monochrome);
 
   return (
     <div
@@ -127,7 +136,30 @@ export const PhotoLightboxModal: React.FC<PhotoLightboxModalProps> = ({
             {current.spreadTitle}
             {current.date ? ` · ${current.date}` : ''}
           </span>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
+            {current.imageSrc && !resolveHogwartsRoomFromSrc(current.imageSrc) && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (onTogglePhotoMonochrome) {
+                    onTogglePhotoMonochrome(current.id);
+                  } else {
+                    setLocalMonoOverride((prev) => ({
+                      ...prev,
+                      [current.id]: !isMono,
+                    }));
+                  }
+                }}
+                title="Toggle Monochrome / Color view"
+                className={`px-2 py-0.5 font-mono-tabular text-[10px] uppercase tracking-wider border rounded-xs cursor-pointer transition-colors ${
+                  isMono
+                    ? 'bg-[#222436] text-white border-[#222436]'
+                    : 'bg-[#faf6eb] text-[#443c52] border-[#bfb29b] hover:bg-[#ece4d3]'
+                }`}
+              >
+                {isMono ? 'B&W On' : 'Monochrome'}
+              </button>
+            )}
             <span className="font-mono-tabular">
               {activeIndex + 1} / {photos.length}
             </span>
@@ -155,6 +187,7 @@ export const PhotoLightboxModal: React.FC<PhotoLightboxModalProps> = ({
                     src={current.imageSrc}
                     alt={current.caption || 'Scrapbook video clipping'}
                     variant="lightbox"
+                    className={isMono ? 'grayscale contrast-[1.08]' : ''}
                   />
                 );
               }
@@ -163,7 +196,9 @@ export const PhotoLightboxModal: React.FC<PhotoLightboxModalProps> = ({
                   src={current.imageSrc}
                   alt={current.caption || 'Scrapbook photograph'}
                   referrerPolicy="no-referrer"
-                  className="w-full h-full object-contain bg-[#1e1e26]"
+                  className={`w-full h-full object-contain bg-[#1e1e26] transition-all duration-200 ${
+                    isMono ? 'grayscale contrast-[1.08]' : ''
+                  }`}
                 />
               );
             }
@@ -351,6 +386,7 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
   isEditMode,
   onClose,
 }) => {
+  const [draft, setDraft] = useState<SecretModalPayload | null>(payload);
   const [envStage, setEnvStage] = useState<EnvelopeAnimStage>('unfolded');
   const [owlStage, setOwlStage] = useState<OwlDeliveryStage>('unfolded');
   const [noteUnfolded, setNoteUnfolded] = useState<boolean>(false);
@@ -374,6 +410,10 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
     setModalEditing(false);
     setOwlStage('flying');
   };
+
+  useEffect(() => {
+    setDraft(payload);
+  }, [payload]);
 
   useEffect(() => {
     setModalEditing(isEditMode);
@@ -435,10 +475,10 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
     return () => window.removeEventListener('keydown', handleKey, true);
   }, [payload, onClose]);
 
-  if (!payload) return null;
+  if (!payload || !draft) return null;
 
   const isAnimatingEnvelope =
-    payload.kind === 'final_envelope' && !effectiveEdit && envStage !== 'unfolded';
+    draft.kind === 'final_envelope' && !effectiveEdit && envStage !== 'unfolded';
 
   return (
     <div
@@ -496,7 +536,7 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
           }`}
         >
           {/* ================= FLYING OWL & ACCEPTANCE LETTER CEREMONY ================= */}
-          {payload.kind === 'owl_acceptance_delivery' && (
+          {draft.kind === 'owl_acceptance_delivery' && (
             <div className="space-y-4 text-[#25212d]">
               {!effectiveEdit && owlStage !== 'unfolded' ? (
                 <div
@@ -548,7 +588,7 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
                           className="w-32 h-22 object-contain sticker-cutout-shadow"
                         />
                         <span className="-mt-2 px-2 py-0.5 bg-[#f4ebd8] border border-[#c3b395] font-handwriting text-xs text-[#2d2440] shadow-xs">
-                          {payload.recipientLine}
+                          {draft.recipientLine}
                         </span>
                       </div>
                     )}
@@ -588,17 +628,35 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
                       />
                     </div>
                     <div className="min-w-0 flex-1">
-                      {effectiveEdit && payload.onSaveHedwig ? (
+                      {effectiveEdit && draft.onSaveHedwig ? (
                         <div className="space-y-1">
                           <input
                             type="text"
-                            value={payload.hedwigHeadline}
-                            onChange={(e) => payload.onSaveHedwig?.({ headline: e.target.value })}
+                            value={draft.hedwigHeadline}
+                            onKeyDown={(e) => e.stopPropagation()}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setDraft((prev) =>
+                                prev?.kind === 'owl_acceptance_delivery'
+                                  ? { ...prev, hedwigHeadline: val }
+                                  : prev
+                              );
+                              draft.onSaveHedwig?.({ headline: val });
+                            }}
                             className="w-full bg-white border border-[#c9baa0] px-2 py-0.5 font-mono-tabular text-[10px] uppercase focus:outline-none"
                           />
                           <textarea
-                            value={payload.hedwigMessage}
-                            onChange={(e) => payload.onSaveHedwig?.({ message: e.target.value })}
+                            value={draft.hedwigMessage}
+                            onKeyDown={(e) => e.stopPropagation()}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setDraft((prev) =>
+                                prev?.kind === 'owl_acceptance_delivery'
+                                  ? { ...prev, hedwigMessage: val }
+                                  : prev
+                              );
+                              draft.onSaveHedwig?.({ message: val });
+                            }}
                             rows={2}
                             className="w-full bg-white border border-[#c9baa0] px-2 py-0.5 font-handwriting text-base leading-snug focus:outline-none"
                           />
@@ -606,35 +664,58 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
                       ) : (
                         <>
                           <p className="font-mono-tabular text-[9px] uppercase tracking-widest text-[#564c6b]">
-                            {payload.hedwigHeadline}
+                            {draft.hedwigHeadline}
                           </p>
                           <p className="font-handwriting text-lg leading-snug text-[#2b2540]">
-                            “{payload.hedwigMessage}”
+                            “{draft.hedwigMessage}”
                           </p>
                         </>
                       )}
                     </div>
                   </div>
 
-                  {effectiveEdit && payload.onSaveLetter ? (
+                  {effectiveEdit && draft.onSaveLetter ? (
                     <div className="space-y-3">
                       <input
                         type="text"
-                        value={payload.recipientLine}
-                        onChange={(e) =>
-                          payload.onSaveLetter?.({ recipientLine: e.target.value })
-                        }
+                        value={draft.recipientLine}
+                        onKeyDown={(e) => e.stopPropagation()}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setDraft((prev) =>
+                            prev?.kind === 'owl_acceptance_delivery'
+                              ? { ...prev, recipientLine: val }
+                              : prev
+                          );
+                          draft.onSaveLetter?.({ recipientLine: val });
+                        }}
                         className="w-full bg-[#faf6ec] border border-[#c9baa0] px-2.5 py-1.5 font-handwriting text-2xl focus:outline-none"
                       />
                       <textarea
-                        value={payload.body}
-                        onChange={(e) => payload.onSaveLetter?.({ body: e.target.value })}
+                        value={draft.body}
+                        onKeyDown={(e) => e.stopPropagation()}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setDraft((prev) =>
+                            prev?.kind === 'owl_acceptance_delivery' ? { ...prev, body: val } : prev
+                          );
+                          draft.onSaveLetter?.({ body: val });
+                        }}
                         rows={5}
                         className="w-full bg-[#faf6ec] border border-[#c9baa0] px-2.5 py-2 font-serif-body text-sm leading-relaxed focus:outline-none"
                       />
                       <textarea
-                        value={payload.signOff}
-                        onChange={(e) => payload.onSaveLetter?.({ signOff: e.target.value })}
+                        value={draft.signOff}
+                        onKeyDown={(e) => e.stopPropagation()}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setDraft((prev) =>
+                            prev?.kind === 'owl_acceptance_delivery'
+                              ? { ...prev, signOff: val }
+                              : prev
+                          );
+                          draft.onSaveLetter?.({ signOff: val });
+                        }}
                         rows={2}
                         className="w-full bg-[#faf6ec] border border-[#c9baa0] px-2.5 py-1.5 font-handwriting text-xl text-right focus:outline-none"
                       />
@@ -642,10 +723,10 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
                   ) : (
                     <>
                       <p className="font-handwriting text-2xl font-bold text-[#2b2442]">
-                        {payload.recipientLine}
+                        {draft.recipientLine}
                       </p>
                       <p className="font-serif-body text-[14.5px] leading-relaxed whitespace-pre-line text-[#332d3b]">
-                        {payload.body}
+                        {draft.body}
                       </p>
 
                       <div className="bg-[#e8e1d2]/70 border border-[#c9bc9f] p-3.5 space-y-1.5">
@@ -653,7 +734,7 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
                           Enclosed Birthday Requisites
                         </p>
                         <ul className="space-y-1 text-xs font-serif-body text-[#352f42]">
-                          {payload.supplies.map((item, i) => (
+                          {draft.supplies.map((item, i) => (
                             <li key={i}>— {item}</li>
                           ))}
                         </ul>
@@ -669,7 +750,7 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
                           <span>Replay Owl Delivery</span>
                         </button>
                         <p className="font-handwriting text-xl text-right whitespace-pre-line text-[#2d2542]">
-                          {payload.signOff}
+                          {draft.signOff}
                         </p>
                       </div>
                     </>
@@ -679,7 +760,7 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
             </div>
           )}
 
-          {payload.kind === 'hogwarts_letter' && (
+          {draft.kind === 'hogwarts_letter' && (
             <div className="space-y-4 text-[#25212d]">
               <div className="text-center border-b border-dashed border-[#bca988] pb-3">
                 <div
@@ -696,23 +777,44 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
                 </p>
               </div>
 
-              {effectiveEdit && payload.onSave ? (
+              {effectiveEdit && draft.onSave ? (
                 <div className="space-y-3">
                   <input
                     type="text"
-                    value={payload.recipientLine}
-                    onChange={(e) => payload.onSave?.({ recipientLine: e.target.value })}
+                    value={draft.recipientLine}
+                    onKeyDown={(e) => e.stopPropagation()}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setDraft((prev) =>
+                        prev?.kind === 'hogwarts_letter' ? { ...prev, recipientLine: val } : prev
+                      );
+                      draft.onSave?.({ recipientLine: val });
+                    }}
                     className="w-full bg-[#faf6ec] border border-[#c9baa0] px-2.5 py-1.5 font-handwriting text-2xl focus:outline-none"
                   />
                   <textarea
-                    value={payload.body}
-                    onChange={(e) => payload.onSave?.({ body: e.target.value })}
+                    value={draft.body}
+                    onKeyDown={(e) => e.stopPropagation()}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setDraft((prev) =>
+                        prev?.kind === 'hogwarts_letter' ? { ...prev, body: val } : prev
+                      );
+                      draft.onSave?.({ body: val });
+                    }}
                     rows={5}
                     className="w-full bg-[#faf6ec] border border-[#c9baa0] px-2.5 py-2 font-serif-body text-sm leading-relaxed focus:outline-none"
                   />
                   <textarea
-                    value={payload.signOff}
-                    onChange={(e) => payload.onSave?.({ signOff: e.target.value })}
+                    value={draft.signOff}
+                    onKeyDown={(e) => e.stopPropagation()}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setDraft((prev) =>
+                        prev?.kind === 'hogwarts_letter' ? { ...prev, signOff: val } : prev
+                      );
+                      draft.onSave?.({ signOff: val });
+                    }}
                     rows={2}
                     className="w-full bg-[#faf6ec] border border-[#c9baa0] px-2.5 py-1.5 font-handwriting text-xl text-right focus:outline-none"
                   />
@@ -720,10 +822,10 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
               ) : (
                 <>
                   <p className="font-handwriting text-2xl font-bold text-[#2b2442]">
-                    {payload.recipientLine}
+                    {draft.recipientLine}
                   </p>
                   <p className="font-serif-body text-[14.5px] leading-relaxed whitespace-pre-line text-[#332d3b]">
-                    {payload.body}
+                    {draft.body}
                   </p>
 
                   <div className="bg-[#e8e1d2]/70 border border-[#c9bc9f] p-3.5 space-y-1.5">
@@ -731,21 +833,21 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
                       Enclosed Birthday Requisites
                     </p>
                     <ul className="space-y-1 text-xs font-serif-body text-[#352f42]">
-                      {payload.supplies.map((item, i) => (
+                      {draft.supplies.map((item, i) => (
                         <li key={i}>— {item}</li>
                       ))}
                     </ul>
                   </div>
 
                   <p className="font-handwriting text-xl text-right whitespace-pre-line text-[#2d2542]">
-                    {payload.signOff}
+                    {draft.signOff}
                   </p>
                 </>
               )}
             </div>
           )}
 
-          {payload.kind === 'hedwig_secret' && (
+          {draft.kind === 'hedwig_secret' && (
             <div className="space-y-4 text-[#25212d]">
               <div className="flex items-center gap-3 border-b border-dashed border-[#bca988] pb-3">
                 <div className="w-12 h-14 overflow-hidden border border-[#c7b89c] bg-[#22274a] shrink-0 flex items-center justify-center p-1">
@@ -758,50 +860,78 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
                 </div>
                 <div>
                   <p className="font-mono-tabular text-[10px] uppercase tracking-widest text-[#564c6b]">
-                    Midnight Owl Post
+                    Owl Post Dispatch
                   </p>
                   <h2 className="font-display font-semibold text-xl text-[#242038]">
-                    {payload.headline}
+                    {draft.headline}
                   </h2>
                 </div>
               </div>
 
-              {effectiveEdit && payload.onSave ? (
+              {effectiveEdit && draft.onSave ? (
                 <div className="space-y-3">
                   <input
                     type="text"
-                    value={payload.headline}
-                    onChange={(e) => payload.onSave?.({ headline: e.target.value })}
+                    value={draft.headline}
+                    onKeyDown={(e) => e.stopPropagation()}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setDraft((prev) =>
+                        prev?.kind === 'hedwig_secret' ? { ...prev, headline: val } : prev
+                      );
+                      draft.onSave?.({ headline: val });
+                    }}
                     className="w-full bg-[#faf6ec] border border-[#c9baa0] px-2.5 py-1.5 font-display text-lg focus:outline-none"
                   />
                   <textarea
-                    value={payload.message}
-                    onChange={(e) => payload.onSave?.({ message: e.target.value })}
+                    value={draft.message}
+                    onKeyDown={(e) => e.stopPropagation()}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setDraft((prev) =>
+                        prev?.kind === 'hedwig_secret' ? { ...prev, message: val } : prev
+                      );
+                      draft.onSave?.({ message: val });
+                    }}
                     rows={4}
                     className="w-full bg-[#faf6ec] border border-[#c9baa0] px-2.5 py-2 font-handwriting text-2xl leading-snug focus:outline-none"
                   />
                 </div>
               ) : (
                 <p className="font-handwriting text-2xl leading-snug text-[#2b2540]">
-                  “{payload.message}”
+                  “{draft.message}”
                 </p>
               )}
             </div>
           )}
 
-          {payload.kind === 'floating_letter' && (
+          {draft.kind === 'floating_letter' && (
             <div className="space-y-3 text-center py-2">
-              {effectiveEdit && payload.onSave ? (
+              {effectiveEdit && draft.onSave ? (
                 <div className="space-y-3">
                   <input
                     type="text"
-                    value={payload.label}
-                    onChange={(e) => payload.onSave?.({ label: e.target.value })}
+                    value={draft.label}
+                    onKeyDown={(e) => e.stopPropagation()}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setDraft((prev) =>
+                        prev?.kind === 'floating_letter' ? { ...prev, label: val } : prev
+                      );
+                      draft.onSave?.({ label: val });
+                    }}
                     className="w-full bg-[#faf6ec] border border-[#c9baa0] px-2.5 py-1 font-mono-tabular text-xs uppercase text-center focus:outline-none"
                   />
                   <textarea
-                    value={payload.whisper}
-                    onChange={(e) => payload.onSave?.({ whisper: e.target.value })}
+                    value={draft.whisper}
+                    onKeyDown={(e) => e.stopPropagation()}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setDraft((prev) =>
+                        prev?.kind === 'floating_letter' ? { ...prev, whisper: val } : prev
+                      );
+                      draft.onSave?.({ whisper: val });
+                    }}
                     rows={4}
                     className="w-full bg-[#faf6ec] border border-[#c9baa0] px-2.5 py-2 font-handwriting text-2xl leading-snug text-center focus:outline-none"
                   />
@@ -809,41 +939,69 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
               ) : (
                 <>
                   <p className="font-mono-tabular text-[10px] uppercase tracking-widest text-[#59506b]">
-                    {payload.label}
+                    {draft.label}
                   </p>
                   <p className="font-handwriting text-3xl leading-snug text-[#272238] max-w-md mx-auto">
-                    “{payload.whisper}”
+                    “{draft.whisper}”
                   </p>
                 </>
               )}
             </div>
           )}
 
-          {payload.kind === 'food_treat' && (
+          {draft.kind === 'food_treat' && (
             <div className="space-y-4 text-[#25212d]">
-              {effectiveEdit && payload.onSave ? (
+              {effectiveEdit && draft.onSave ? (
                 <div className="space-y-2.5">
                   <input
                     type="text"
-                    value={payload.dish}
-                    onChange={(e) => payload.onSave?.({ dish: e.target.value })}
+                    value={draft.dish}
+                    onKeyDown={(e) => e.stopPropagation()}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setDraft((prev) =>
+                        prev?.kind === 'food_treat' ? { ...prev, dish: val } : prev
+                      );
+                      draft.onSave?.({ dish: val });
+                    }}
                     className="w-full bg-[#faf6ec] border border-[#c9baa0] px-2.5 py-1.5 font-display text-xl focus:outline-none"
                   />
                   <input
                     type="text"
-                    value={payload.treatName}
-                    onChange={(e) => payload.onSave?.({ treatName: e.target.value })}
+                    value={draft.treatName}
+                    onKeyDown={(e) => e.stopPropagation()}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setDraft((prev) =>
+                        prev?.kind === 'food_treat' ? { ...prev, treatName: val } : prev
+                      );
+                      draft.onSave?.({ treatName: val });
+                    }}
                     className="w-full bg-[#faf6ec] border border-[#c9baa0] px-2.5 py-1.5 font-display italic text-base focus:outline-none"
                   />
                   <textarea
-                    value={payload.funnyMessage}
-                    onChange={(e) => payload.onSave?.({ funnyMessage: e.target.value })}
+                    value={draft.funnyMessage}
+                    onKeyDown={(e) => e.stopPropagation()}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setDraft((prev) =>
+                        prev?.kind === 'food_treat' ? { ...prev, funnyMessage: val } : prev
+                      );
+                      draft.onSave?.({ funnyMessage: val });
+                    }}
                     rows={2}
                     className="w-full bg-[#faf6ec] border border-[#c9baa0] px-2.5 py-1.5 font-handwriting text-xl focus:outline-none"
                   />
                   <textarea
-                    value={payload.funFact || ''}
-                    onChange={(e) => payload.onSave?.({ funFact: e.target.value })}
+                    value={draft.funFact || ''}
+                    onKeyDown={(e) => e.stopPropagation()}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setDraft((prev) =>
+                        prev?.kind === 'food_treat' ? { ...prev, funFact: val } : prev
+                      );
+                      draft.onSave?.({ funFact: val });
+                    }}
                     rows={2}
                     placeholder="Fun food fact..."
                     className="w-full bg-[#faf6ec] border border-[#c9baa0] px-2.5 py-1.5 font-serif-body text-xs focus:outline-none"
@@ -853,10 +1011,10 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
                 <>
                   <div className="border-b border-dashed border-[#bca988] pb-3">
                     <p className="font-mono-tabular text-[10px] uppercase tracking-widest text-[#5d526b]">
-                      Kitchen Ticket · {payload.tag}
+                      Kitchen Ticket · {draft.tag}
                     </p>
                     <h2 className="font-display font-semibold text-2xl text-[#262238] mt-0.5">
-                      {payload.dish}
+                      {draft.dish}
                     </h2>
                   </div>
 
@@ -865,21 +1023,21 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
                       Birthday Voucher Issued
                     </p>
                     <p className="font-display italic font-semibold text-lg text-[#2c2545]">
-                      {payload.treatName}
+                      {draft.treatName}
                     </p>
                   </div>
 
                   <p className="font-handwriting text-2xl leading-snug text-[#342d3d]">
-                    {payload.funnyMessage}
+                    {draft.funnyMessage}
                   </p>
 
-                  {payload.funFact && (
+                  {draft.funFact && (
                     <div className="bg-[#f8f3e8] border border-[#cfc1a5] p-3.5 paper-fibers">
                       <p className="font-mono-tabular text-[9px] uppercase tracking-widest text-[#4a3c6b] mb-1">
                         Little Culinary Fact
                       </p>
                       <p className="font-serif-body text-xs leading-relaxed text-[#352f42]">
-                        {payload.funFact}
+                        {draft.funFact}
                       </p>
                     </div>
                   )}
@@ -888,29 +1046,29 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
             </div>
           )}
 
-          {payload.kind === 'food_recipe' && (
+          {draft.kind === 'food_recipe' && (
             <div className="space-y-4 text-[#25212d]">
               {/* Thermal Kitchen Receipt Header */}
               <div className="relative bg-[#fbf7ed] border border-dashed border-[#a69880] p-4 shadow-sm torn-paper-edge paper-fibers">
                 <div className="flex items-start justify-between gap-3 border-b border-dashed border-[#bfb094] pb-3">
                   <div className="min-w-0">
                     <p className="font-mono-tabular text-[9px] uppercase tracking-[0.2em] text-[#5e5078]">
-                      {payload.recipe.kitchenName} · {payload.recipe.cuisine}
+                      {draft.recipe.kitchenName} · {draft.recipe.cuisine}
                     </p>
                     <h2 className="font-display font-bold text-2xl text-[#211d36] leading-tight mt-0.5">
-                      {payload.recipe.dish}
+                      {draft.recipe.dish}
                     </h2>
                     <div className="mt-1.5 flex flex-wrap items-center gap-3 font-mono-tabular text-[10px] text-[#5c5368]">
-                      <span>ORDER #{payload.recipe.orderNo}</span>
-                      <span>PREP: {payload.recipe.prepTime}</span>
-                      <span>{payload.recipe.servings}</span>
+                      <span>ORDER #{draft.recipe.orderNo}</span>
+                      <span>PREP: {draft.recipe.prepTime}</span>
+                      <span>{draft.recipe.servings}</span>
                     </div>
                   </div>
-                  {payload.stickerSrc && (
+                  {draft.stickerSrc && (
                     <div className="w-18 h-18 shrink-0 bg-[#f0e8d7] border border-[#cabba0] p-1 flex items-center justify-center rotate-3 shadow-xs">
                       <img
-                        src={payload.stickerSrc}
-                        alt={payload.recipe.dish}
+                        src={draft.stickerSrc}
+                        alt={draft.recipe.dish}
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-contain sticker-cutout-shadow"
                       />
@@ -924,7 +1082,7 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
                     Ingredients Receipt
                   </p>
                   <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 font-serif-body text-xs text-[#2d2738]">
-                    {payload.recipe.ingredients.map((item, idx) => (
+                    {draft.recipe.ingredients.map((item, idx) => (
                       <li key={idx} className="flex items-start gap-1.5">
                         <span className="font-mono-tabular text-[10px] text-[#614e87] mt-0.5">
                           □
@@ -941,7 +1099,7 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
                     Chef Method
                   </p>
                   <ol className="space-y-1.5 font-serif-body text-xs leading-relaxed text-[#2f293b] list-decimal list-inside">
-                    {payload.recipe.steps.map((step, idx) => (
+                    {draft.recipe.steps.map((step, idx) => (
                       <li key={idx}>{step}</li>
                     ))}
                   </ol>
@@ -956,7 +1114,7 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
               {/* Handwritten Chef Note */}
               <div className="bg-[#f3ecf9] border border-[#c0b2d9] px-3.5 py-2.5 paper-fibers">
                 <p className="font-handwriting text-xl leading-snug text-[#2d2147]">
-                  “{payload.recipe.chefNote}”
+                  “{draft.recipe.chefNote}”
                 </p>
               </div>
 
@@ -966,31 +1124,52 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
                   Little Food Fact
                 </p>
                 <p className="font-serif-body text-xs leading-relaxed text-[#352f42]">
-                  {payload.recipe.funFact}
+                  {draft.recipe.funFact}
                 </p>
               </div>
             </div>
           )}
 
-          {payload.kind === 'easter_egg' && (
+          {draft.kind === 'easter_egg' && (
             <div className="space-y-3 text-center py-2">
-              {effectiveEdit && payload.onSave ? (
+              {effectiveEdit && draft.onSave ? (
                 <div className="space-y-2.5 text-left">
                   <input
                     type="text"
-                    value={payload.label}
-                    onChange={(e) => payload.onSave?.({ label: e.target.value })}
+                    value={draft.label}
+                    onKeyDown={(e) => e.stopPropagation()}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setDraft((prev) =>
+                        prev?.kind === 'easter_egg' ? { ...prev, label: val } : prev
+                      );
+                      draft.onSave?.({ label: val });
+                    }}
                     className="w-full bg-[#faf6ec] border border-[#c9baa0] px-2.5 py-1 font-mono-tabular text-xs uppercase focus:outline-none"
                   />
                   <input
                     type="text"
-                    value={payload.secretTitle}
-                    onChange={(e) => payload.onSave?.({ secretTitle: e.target.value })}
+                    value={draft.secretTitle}
+                    onKeyDown={(e) => e.stopPropagation()}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setDraft((prev) =>
+                        prev?.kind === 'easter_egg' ? { ...prev, secretTitle: val } : prev
+                      );
+                      draft.onSave?.({ secretTitle: val });
+                    }}
                     className="w-full bg-[#faf6ec] border border-[#c9baa0] px-2.5 py-1.5 font-display text-xl focus:outline-none"
                   />
                   <textarea
-                    value={payload.secretBody}
-                    onChange={(e) => payload.onSave?.({ secretBody: e.target.value })}
+                    value={draft.secretBody}
+                    onKeyDown={(e) => e.stopPropagation()}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setDraft((prev) =>
+                        prev?.kind === 'easter_egg' ? { ...prev, secretBody: val } : prev
+                      );
+                      draft.onSave?.({ secretBody: val });
+                    }}
                     rows={4}
                     className="w-full bg-[#faf6ec] border border-[#c9baa0] px-2.5 py-2 font-handwriting text-2xl leading-snug focus:outline-none"
                   />
@@ -1024,7 +1203,7 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
                       Folded Keepsake Note
                     </p>
                     <h3 className="font-display font-bold text-xl text-[#271f3b] mt-1">
-                      {payload.label}
+                      {draft.label}
                     </h3>
                     <span className="mt-3 inline-flex items-center gap-1.5 px-3.5 py-1 bg-[#3e315c] text-[#f7f2ff] font-mono-tabular text-[10px] uppercase tracking-wider shadow-xs">
                       Tap to Unfold Secret Note →
@@ -1038,15 +1217,15 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
                     <div className="flex items-center justify-center gap-2">
                       <span className="h-px w-8 bg-[#bfa983]" />
                       <p className="font-mono-tabular text-[10px] uppercase tracking-widest text-[#5b526e]">
-                        Unfolded Secret Note · {payload.label}
+                        Unfolded Secret Note · {draft.label}
                       </p>
                       <span className="h-px w-8 bg-[#bfa983]" />
                     </div>
                     <h2 className="font-display font-semibold text-2xl text-[#262238]">
-                      {payload.secretTitle}
+                      {draft.secretTitle}
                     </h2>
                     <p className="font-handwriting text-2xl leading-snug text-[#352d45] max-w-md mx-auto whitespace-pre-line">
-                      {payload.secretBody}
+                      {draft.secretBody}
                     </p>
                     <div className="pt-1">
                       <button
@@ -1064,46 +1243,88 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
             </div>
           )}
 
-          {payload.kind === 'ticket_surprise' && (
+          {draft.kind === 'ticket_surprise' && (
             <div className="space-y-4 text-[#25212d]">
-              {effectiveEdit && payload.onSave ? (
+              {effectiveEdit && draft.onSave ? (
                 <div className="space-y-2.5">
                   <div className="grid grid-cols-2 gap-2">
                     <input
                       type="text"
-                      value={payload.label}
-                      onChange={(e) => payload.onSave?.({ label: e.target.value })}
+                      value={draft.label}
+                      onKeyDown={(e) => e.stopPropagation()}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setDraft((prev) =>
+                          prev?.kind === 'ticket_surprise' ? { ...prev, label: val } : prev
+                        );
+                        draft.onSave?.({ label: val });
+                      }}
                       className="bg-[#faf6ec] border border-[#c9baa0] px-2 py-1 font-mono-tabular text-xs uppercase focus:outline-none"
                     />
                     <input
                       type="text"
-                      value={payload.stamp}
-                      onChange={(e) => payload.onSave?.({ stamp: e.target.value })}
+                      value={draft.stamp}
+                      onKeyDown={(e) => e.stopPropagation()}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setDraft((prev) =>
+                          prev?.kind === 'ticket_surprise' ? { ...prev, stamp: val } : prev
+                        );
+                        draft.onSave?.({ stamp: val });
+                      }}
                       className="bg-[#faf6ec] border border-[#c9baa0] px-2 py-1 font-mono-tabular text-xs uppercase focus:outline-none"
                     />
                   </div>
                   <input
                     type="text"
-                    value={payload.title}
-                    onChange={(e) => payload.onSave?.({ title: e.target.value })}
+                    value={draft.title}
+                    onKeyDown={(e) => e.stopPropagation()}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setDraft((prev) =>
+                        prev?.kind === 'ticket_surprise' ? { ...prev, title: val } : prev
+                      );
+                      draft.onSave?.({ title: val });
+                    }}
                     className="w-full bg-[#faf6ec] border border-[#c9baa0] px-2.5 py-1.5 font-display text-xl focus:outline-none"
                   />
                   <input
                     type="text"
-                    value={payload.subtitle || ''}
-                    onChange={(e) => payload.onSave?.({ subtitle: e.target.value })}
+                    value={draft.subtitle || ''}
+                    onKeyDown={(e) => e.stopPropagation()}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setDraft((prev) =>
+                        prev?.kind === 'ticket_surprise' ? { ...prev, subtitle: val } : prev
+                      );
+                      draft.onSave?.({ subtitle: val });
+                    }}
                     placeholder="Ticket subtitle..."
                     className="w-full bg-[#faf6ec] border border-[#c9baa0] px-2.5 py-1 font-serif-body italic text-xs focus:outline-none"
                   />
                   <input
                     type="text"
-                    value={payload.headline}
-                    onChange={(e) => payload.onSave?.({ headline: e.target.value })}
+                    value={draft.headline}
+                    onKeyDown={(e) => e.stopPropagation()}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setDraft((prev) =>
+                        prev?.kind === 'ticket_surprise' ? { ...prev, headline: val } : prev
+                      );
+                      draft.onSave?.({ headline: val });
+                    }}
                     className="w-full bg-[#faf6ec] border border-[#c9baa0] px-2.5 py-1 font-mono-tabular text-xs uppercase focus:outline-none"
                   />
                   <textarea
-                    value={payload.body}
-                    onChange={(e) => payload.onSave?.({ body: e.target.value })}
+                    value={draft.body}
+                    onKeyDown={(e) => e.stopPropagation()}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setDraft((prev) =>
+                        prev?.kind === 'ticket_surprise' ? { ...prev, body: val } : prev
+                      );
+                      draft.onSave?.({ body: val });
+                    }}
                     rows={3}
                     className="w-full bg-[#faf6ec] border border-[#c9baa0] px-2.5 py-2 font-handwriting text-2xl focus:outline-none"
                   />
@@ -1113,28 +1334,28 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
                   <div className="flex items-start justify-between gap-3 border-b border-dashed border-[#bca988] pb-3">
                     <div>
                       <p className="font-mono-tabular text-[10px] uppercase tracking-widest text-[#544c69]">
-                        {payload.label}
+                        {draft.label}
                       </p>
                       <h2 className="font-display font-semibold text-2xl text-[#242038] mt-0.5">
-                        {payload.title}
+                        {draft.title}
                       </h2>
-                      {payload.subtitle && (
+                      {draft.subtitle && (
                         <p className="font-serif-body italic text-xs text-[#645a6e] mt-0.5">
-                          {payload.subtitle}
+                          {draft.subtitle}
                         </p>
                       )}
                     </div>
                     <span className="font-mono-tabular text-[10px] uppercase tracking-wider px-2 py-0.5 border border-[#3e466e] text-[#2c345c] -rotate-3 shrink-0 mt-1">
-                      {payload.stamp}
+                      {draft.stamp}
                     </span>
                   </div>
 
                   <div className="bg-[#faf6ec] border border-[#cfc1a5] p-3.5">
                     <p className="font-mono-tabular text-[9px] uppercase tracking-widest text-[#564d6e] mb-1">
-                      {payload.headline}
+                      {draft.headline}
                     </p>
                     <p className="font-handwriting text-2xl leading-snug text-[#2b2540]">
-                      “{payload.body}”
+                      “{draft.body}”
                     </p>
                   </div>
                 </>
@@ -1142,7 +1363,7 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
             </div>
           )}
 
-          {payload.kind === 'final_envelope' && (
+          {draft.kind === 'final_envelope' && (
             <div className="space-y-4 text-[#25212d]">
               {!effectiveEdit && envStage !== 'unfolded' ? (
                 <div
@@ -1164,7 +1385,7 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
                       }`}
                     >
                       <p className="font-handwriting text-xl font-bold text-[#2b2442]">
-                        {payload.letterHeading}
+                        {draft.letterHeading}
                       </p>
                       <div className="mt-2 space-y-1.5 opacity-45">
                         <div className="h-2 bg-[#9c8c78]/45 w-4/5" />
@@ -1245,28 +1466,42 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
                 <>
                   <div className="flex items-center justify-between border-b border-dashed border-[#bca988] pb-3">
                     <div>
-                      {effectiveEdit && payload.onSave ? (
+                      {effectiveEdit && draft.onSave ? (
                         <div className="space-y-1">
                           <input
                             type="text"
-                            value={payload.toLabel}
-                            onChange={(e) => payload.onSave?.({ toLabel: e.target.value })}
+                            value={draft.toLabel}
+                            onKeyDown={(e) => e.stopPropagation()}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setDraft((prev) =>
+                                prev?.kind === 'final_envelope' ? { ...prev, toLabel: val } : prev
+                              );
+                              draft.onSave?.({ toLabel: val });
+                            }}
                             className="w-56 bg-[#faf6ec] border border-[#c9baa0] px-2 py-0.5 font-mono-tabular text-[10px] uppercase focus:outline-none"
                           />
                           <input
                             type="text"
-                            value={payload.fromLabel}
-                            onChange={(e) => payload.onSave?.({ fromLabel: e.target.value })}
+                            value={draft.fromLabel}
+                            onKeyDown={(e) => e.stopPropagation()}
+                            onChange={(e) => {
+                              const val = e.target.value;
+                              setDraft((prev) =>
+                                prev?.kind === 'final_envelope' ? { ...prev, fromLabel: val } : prev
+                              );
+                              draft.onSave?.({ fromLabel: val });
+                            }}
                             className="w-56 bg-[#faf6ec] border border-[#c9baa0] px-2 py-0.5 font-serif-body italic text-xs focus:outline-none"
                           />
                         </div>
                       ) : (
                         <>
                           <p className="font-mono-tabular text-[10px] uppercase tracking-widest text-[#574f68]">
-                            {payload.toLabel}
+                            {draft.toLabel}
                           </p>
                           <p className="text-xs font-serif-body italic text-[#6b6078] mt-0.5">
-                            {payload.fromLabel}
+                            {draft.fromLabel}
                           </p>
                         </>
                       )}
@@ -1279,23 +1514,44 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
                     </div>
                   </div>
 
-                  {effectiveEdit && payload.onSave ? (
+                  {effectiveEdit && draft.onSave ? (
                     <div className="space-y-3">
                       <input
                         type="text"
-                        value={payload.letterHeading}
-                        onChange={(e) => payload.onSave?.({ letterHeading: e.target.value })}
+                        value={draft.letterHeading}
+                        onKeyDown={(e) => e.stopPropagation()}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setDraft((prev) =>
+                            prev?.kind === 'final_envelope' ? { ...prev, letterHeading: val } : prev
+                          );
+                          draft.onSave?.({ letterHeading: val });
+                        }}
                         className="w-full bg-[#faf6ec] border border-[#c9baa0] px-2.5 py-1.5 font-handwriting text-2xl focus:outline-none"
                       />
                       <textarea
-                        value={payload.letterBody}
-                        onChange={(e) => payload.onSave?.({ letterBody: e.target.value })}
+                        value={draft.letterBody}
+                        onKeyDown={(e) => e.stopPropagation()}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setDraft((prev) =>
+                            prev?.kind === 'final_envelope' ? { ...prev, letterBody: val } : prev
+                          );
+                          draft.onSave?.({ letterBody: val });
+                        }}
                         rows={8}
                         className="w-full bg-[#faf6ec] border border-[#c9baa0] px-2.5 py-2 font-handwriting text-xl leading-snug focus:outline-none"
                       />
                       <textarea
-                        value={payload.signOff}
-                        onChange={(e) => payload.onSave?.({ signOff: e.target.value })}
+                        value={draft.signOff}
+                        onKeyDown={(e) => e.stopPropagation()}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setDraft((prev) =>
+                            prev?.kind === 'final_envelope' ? { ...prev, signOff: val } : prev
+                          );
+                          draft.onSave?.({ signOff: val });
+                        }}
                         rows={2}
                         className="w-full bg-[#faf6ec] border border-[#c9baa0] px-2.5 py-1.5 font-handwriting text-xl text-right focus:outline-none"
                       />
@@ -1303,10 +1559,10 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
                   ) : (
                     <>
                       <p className="font-handwriting text-3xl font-bold text-[#2b2442]">
-                        {payload.letterHeading}
+                        {draft.letterHeading}
                       </p>
                       <p className="font-handwriting text-[22px] leading-relaxed whitespace-pre-line text-[#2f2938]">
-                        {payload.letterBody}
+                        {draft.letterBody}
                       </p>
                       <div className="flex items-end justify-between gap-4 pt-2">
                         <button
@@ -1318,7 +1574,7 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
                           <span>Replay Unsealing</span>
                         </button>
                         <p className="font-handwriting text-2xl text-right whitespace-pre-line text-[#2d2542]">
-                          {payload.signOff}
+                          {draft.signOff}
                         </p>
                       </div>
                     </>
@@ -1750,11 +2006,11 @@ interface PopupBouquetModalProps {
 }
 
 const GARDEN_WISH_CHARMS = [
-  { id: 0, left: '20%', top: '34%', badge: '01', wishTag: 'Main Character Energy ✨' },
-  { id: 1, left: '80%', top: '34%', badge: '02', wishTag: 'Endless Inside Jokes 😂' },
-  { id: 2, left: '50%', top: '18%', badge: '03', wishTag: 'Iconic Year 16 🌟' },
-  { id: 3, left: '25%', top: '72%', badge: '04', wishTag: 'Unstoppable Hustle 🏀' },
-  { id: 4, left: '75%', top: '72%', badge: '05', wishTag: 'Everyday Magic 🪄' },
+  { id: 0, left: '14%', top: '34%', badge: '01', wishTag: 'Main Character Energy ✨' },
+  { id: 1, left: '86%', top: '34%', badge: '02', wishTag: 'Endless Inside Jokes 😂' },
+  { id: 2, left: '82%', top: '16%', badge: '03', wishTag: 'Iconic Year 16 🌟' },
+  { id: 3, left: '14%', top: '72%', badge: '04', wishTag: 'Unstoppable Hustle 🏀' },
+  { id: 4, left: '86%', top: '72%', badge: '05', wishTag: 'Everyday Magic 🪄' },
 ] as const;
 
 const BUTTERFLY_POPUP_CARD_IMG = '/assets/aistudio/71RD_qvt5XL_8f561f79.webp';
@@ -1773,7 +2029,7 @@ export const PopupBouquetModal: React.FC<PopupBouquetModalProps> = ({
   const [popSeed, setPopSeed] = useState(0);
   const [runId, setRunId] = useState(0);
   const [modalEditing, setModalEditing] = useState<boolean>(isEditMode);
-  const [lastWishTag, setLastWishTag] = useState<string>('Open the floral pop-up card to reveal Sweet 16 wishes!');
+  const [lastWishTag, setLastWishTag] = useState<string>('Open the pop-up card to spring open the butterflies!');
 
   const cleanName = recipientName.replace(/^For\s+/i, '').trim() || 'Shreshtha';
   const effectiveEdit = isEditMode || modalEditing;
@@ -1788,7 +2044,7 @@ export const PopupBouquetModal: React.FC<PopupBouquetModalProps> = ({
     setCardStage(isEditMode ? 'open' : 'envelope');
     setPopSeed((s) => s + 1);
     setRunId((r) => r + 1);
-    setLastWishTag('Ready to pop open your 3D butterfly & flower card...');
+    setLastWishTag('Open the folded pop-up card to unfold 3D butterflies & blooms!');
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
@@ -1802,14 +2058,14 @@ export const PopupBouquetModal: React.FC<PopupBouquetModalProps> = ({
   useEffect(() => {
     if (!isOpen || cardStage !== 'open') return;
     setLitCharms(Array(5).fill(false));
-    setLastWishTag('Springing open 3D butterflies & blooms...');
+    setLastWishTag('Unfolding 3D kirigami butterflies & blooms...');
     const timers: number[] = [];
 
     GARDEN_WISH_CHARMS.forEach((charm, idx) => {
       const t = window.setTimeout(() => {
         setLitCharms((prev) => prev.map((v, i) => (i === idx ? true : v)));
         if (idx === GARDEN_WISH_CHARMS.length - 1) {
-          setLastWishTag('All 5 Pop-Up Wishes Glowing · Happy Sweet 16! 🦋✨');
+          setLastWishTag('All 5 Pop-Up Wishes Illuminated · Happy Sweet 16! 🦋');
           playKirigamiSound('celebrate');
         } else {
           setLastWishTag(charm.wishTag);
@@ -1852,16 +2108,16 @@ export const PopupBouquetModal: React.FC<PopupBouquetModalProps> = ({
       aria-modal="true"
       aria-label="3D Butterfly and Floral Pop-Up Birthday Card"
       onClick={onClose}
-      className="no-print fixed inset-0 z-[85] flex items-center justify-center bg-[#1c131d]/82 backdrop-blur-xs p-3 sm:p-5"
+      className="no-print fixed inset-0 z-[85] flex items-center justify-center bg-[#141322]/84 backdrop-blur-xs p-3 sm:p-5"
     >
       <div
         key={popSeed}
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-2xl bg-[#fdf6f8] border-2 border-[#d496ad] shadow-2xl rounded-[6px] overflow-hidden max-h-[92vh] overflow-y-auto"
+        className="relative w-[96vw] max-w-4xl paper-parchment border-2 border-[#b5738c] shadow-2xl rounded-[4px] overflow-hidden max-h-[94vh] overflow-y-auto"
       >
-        <div className="h-2 w-full bg-gradient-to-r from-[#d88aa4] via-[#c79ce0] to-[#98b4ea]" />
+        <div className="h-2 w-full bg-gradient-to-r from-[#a65373] via-[#d894ad] to-[#7465b5]" />
 
-        <div className="absolute top-3 right-3.5 flex items-center gap-1.5 z-30">
+        <div className="absolute top-3.5 right-3.5 flex items-center gap-1.5 z-30">
           {onSave && (
             <button
               type="button"
@@ -1869,7 +2125,7 @@ export const PopupBouquetModal: React.FC<PopupBouquetModalProps> = ({
                 setModalEditing((prev) => !prev);
                 if (cardStage !== 'open') setCardStage('open');
               }}
-              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-xs text-[10px] font-mono-tabular uppercase tracking-wider border transition-colors cursor-pointer ${
+              className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-[2px] text-[10px] font-mono-tabular uppercase tracking-wider border transition-colors cursor-pointer ${
                 effectiveEdit
                   ? 'bg-[#8f3d5d] text-white border-[#6b2944]'
                   : 'bg-[#f8eaf0]/95 text-[#4f2639] border-[#cf94ab] hover:bg-[#f0d8e2]'
@@ -1892,7 +2148,7 @@ export const PopupBouquetModal: React.FC<PopupBouquetModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Close pop-up butterfly card"
-            className="p-1.5 text-[#542a3d] hover:bg-[#f3dfe7] rounded-xs transition-colors cursor-pointer"
+            className="p-1.5 text-[#542a3d] hover:bg-[#f3dfe7] rounded-[2px] transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -1901,14 +2157,14 @@ export const PopupBouquetModal: React.FC<PopupBouquetModalProps> = ({
         <div className="p-5 sm:p-7 text-[#2d1a28]">
           <div className="text-center border-b border-dashed border-[#cfa3b6] pb-3 pr-14 pl-4">
             <p className="font-mono-tabular text-[10px] uppercase tracking-[0.2em] text-[#7a3f57]">
-              3D Butterfly &amp; Rose Pop-Up Card · {litCount} / 5 Wishes Glowing
+              3D Kirigami Butterfly &amp; Rose Card · {litCount} / 5 Wishes Open
             </p>
             {effectiveEdit && onSave ? (
               <input
                 type="text"
                 value={headline}
                 onChange={(e) => onSave({ cakeHeadline: e.target.value })}
-                className="mt-1 w-full bg-white border border-[#cfa3b6] px-2.5 py-1 font-display font-bold text-xl text-center text-[#2d1a28] focus:outline-none"
+                className="mt-1 w-full bg-[#faf6ec] border border-[#cfa3b6] px-2.5 py-1 font-display font-bold text-xl text-center text-[#2d1a28] focus:outline-none"
               />
             ) : (
               <h2 className="font-display font-bold text-2xl text-[#2d1a28] mt-0.5">
@@ -1918,57 +2174,48 @@ export const PopupBouquetModal: React.FC<PopupBouquetModalProps> = ({
           </div>
 
           {cardStage === 'envelope' ? (
-            /* ================= STAGE 1: BLUSH-ROSE EMBOSSED POP-UP COVER ================= */
+            /* ================= STAGE 1: HANDMADE FOLDED CARD COVER (MATCHES CAKE COVER STYLE, ZERO CIRCLES) ================= */
             <div className="mt-5 flex flex-col items-center">
               <button
                 type="button"
                 onClick={openBouquetCard}
-                className="group relative w-full max-w-md aspect-[5/4] rounded-[8px] border-2 border-[#d496ad] shadow-[0_20px_42px_-10px_rgba(88,36,64,0.38)] overflow-hidden cursor-pointer transition-transform duration-300 hover:-translate-y-1 focus:outline-none bg-gradient-to-br from-[#fae8ee] via-[#f2cedc] to-[#e7bacb]"
+                className="group relative w-full max-w-[300px] aspect-[3/4] rounded-[4px] border-2 border-[#753e59] shadow-[0_24px_44px_-12px_rgba(44,18,38,0.52)] overflow-hidden cursor-pointer transition-transform duration-300 hover:-translate-y-1.5 hover:-rotate-1 focus:outline-none bg-gradient-to-br from-[#9e5374] via-[#7f3c5c] to-[#5a2f59] flex flex-col items-center justify-between p-5"
               >
-                <div className="pointer-events-none absolute inset-3 border border-[#c78f5c]/55 rounded-[4px]" />
-                <div className="pointer-events-none absolute inset-4 border border-dashed border-white/80 rounded-[3px]" />
-                <div className="relative z-10 flex flex-col items-center justify-between h-full p-5">
-                  <span className="font-mono-tabular text-[9px] uppercase tracking-[0.22em] text-[#6d324c] font-bold">
-                    Handcrafted 3D Floral Keepsake
-                  </span>
+                <div className="pointer-events-none absolute inset-2.5 border border-[#f5d0de]/50 rounded-[2px]" />
+                <span className="relative z-10 font-mono-tabular text-[9px] uppercase tracking-[0.2em] text-[#ffeaf2] font-bold">
+                  3D Folded Pop-Up Card
+                </span>
 
-                  {/* Circular Framed Vignette of the Butterfly Pop-Up */}
-                  <div className="relative w-36 h-36 rounded-full overflow-hidden border-[3px] border-white shadow-[0_12px_28px_rgba(92,38,66,0.28)] group-hover:scale-105 transition-transform duration-300 bg-white">
-                    <img
-                      src={BUTTERFLY_POPUP_CARD_IMG}
-                      alt="3D Butterfly and Flower Pop-Up"
-                      referrerPolicy="no-referrer"
-                      draggable={false}
-                      className="w-full h-full object-cover"
-                    />
-                    <Sparkles className="absolute bottom-2 right-2 w-4 h-4 text-[#d6963a]" />
-                  </div>
-
-                  <div className="text-center space-y-2">
-                    <p className="font-display font-bold text-xl tracking-[0.14em] text-[#4a1e33]">
-                      FOR {cleanName.toUpperCase()}
-                    </p>
-                    <span className="inline-flex items-center gap-2 px-4 py-1.5 bg-[#7a3451] border border-[#592138] text-white font-mono-tabular text-[11px] font-bold uppercase tracking-wider shadow-md group-hover:bg-[#5e243d]">
-                      Tap to Unfold 3D Pop-Up →
-                    </span>
-                  </div>
+                {/* Crisp Rectangular Framed Cutout Window (Zero Circles) */}
+                <div className="relative z-10 w-44 h-44 bg-white border-2 border-[#f2d0de] shadow-lg p-1.5 group-hover:scale-105 transition-transform duration-300 overflow-hidden">
+                  <img
+                    src={BUTTERFLY_POPUP_CARD_IMG}
+                    alt="3D Butterfly and Rose Pop-Up"
+                    referrerPolicy="no-referrer"
+                    draggable={false}
+                    className="w-full h-full object-contain"
+                  />
                 </div>
+
+                <span className="relative z-10 px-4 py-1.5 bg-white/95 border border-[#753e59] text-[#3c192b] font-mono-tabular text-[10px] font-bold uppercase tracking-[0.18em] shadow-md group-hover:bg-white">
+                  Open Pop-Up Card →
+                </span>
               </button>
               <p className="mt-3 font-handwriting text-xl text-[#6e354e]">
-                Press the card cover to spring open the 3D butterflies &amp; blossoms!
+                Tap the card to unfold the 3D corner-crease butterfly pop-up!
               </p>
             </div>
           ) : (
-            /* ================= STAGE 2: 3D HINGED BUTTERFLY & ROSE POP-UP STAGE ================= */
+            /* ================= STAGE 2: FOLDED 3D CORNER-CREASE POP-UP BUTTERFLY CARD (MATCHES CAKE STAGE 2, ZERO CIRCLES) ================= */
             <div className="mt-4 space-y-4">
-              <div className="animate-card-unfold-3d relative mx-auto max-w-xl bg-gradient-to-b from-[#faeef2] via-[#f6e3ea] to-[#eed3de] p-3 sm:p-4 border border-[#d6a3b7] rounded-[6px] shadow-inner overflow-hidden [perspective:1200px]">
+              <div className="animate-card-unfold-3d relative mx-auto max-w-2xl bg-[#f4e9ef] p-3 sm:p-5 border border-[#cf9fb4] rounded-[4px] shadow-inner overflow-hidden">
                 {allLit && (
                   <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-30">
                     {[
-                      { left: '8%', top: '10%' },
-                      { left: '88%', top: '12%' },
-                      { left: '10%', top: '66%' },
-                      { left: '86%', top: '64%' },
+                      { left: '10%', top: '14%' },
+                      { left: '86%', top: '12%' },
+                      { left: '14%', top: '70%' },
+                      { left: '84%', top: '68%' },
                     ].map((dot, idx) => (
                       <img
                         key={idx}
@@ -1982,48 +2229,93 @@ export const PopupBouquetModal: React.FC<PopupBouquetModalProps> = ({
                   </div>
                 )}
 
-                {/* Open 3D Card Stage Styled After Upright Blush Backboard + Angled Fold Mat */}
-                <div className="relative w-full max-w-lg mx-auto h-[370px] rounded-[6px] overflow-hidden border-2 border-[#d496ad] bg-white shadow-xl flex flex-col">
-                  {/* Upright Rose Back Card Panel with Subtle Center Crease */}
+                {/* Folded White Greeting Card Frame (Matching PopupCakeModal Spine Crease & Dual Panels) */}
+                <div className="relative mx-auto w-full max-w-[560px] aspect-[4/3] bg-white border-[10px] border-[#8f5270] shadow-[0_18px_36px_rgba(44,18,36,0.32)] flex overflow-hidden [perspective:1200px]">
+                  {/* Left & Right Angled Card Panels */}
+                  <div className="relative flex-1 bg-gradient-to-l from-[#f5ecf0] via-white to-white border-r border-[#d4b6c4]" />
+                  <div className="relative flex-1 bg-gradient-to-r from-[#efe3e9] via-white to-white" />
+
+                  {/* Center Spine Fold Shadow Line */}
                   <div
                     aria-hidden="true"
-                    className="pointer-events-none absolute top-0 inset-x-0 h-[36%] bg-gradient-to-b from-[#eec3d2] via-[#f2ccd9] to-[#e9bdcd] border-b border-[#d49cb1] z-0"
-                  />
-                  {/* Lower Cream-Blush Fold Mat */}
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute bottom-0 inset-x-0 h-[64%] bg-gradient-to-b from-[#fdf7f9] to-[#f4e0e8] z-0"
-                  />
-                  {/* Central Fold Crease Shadow Line */}
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-y-0 left-1/2 -translate-x-1/2 w-px bg-gradient-to-b from-[#9c5a74]/25 via-[#9c5a74]/45 to-[#9c5a74]/30 z-[1]"
+                    className="pointer-events-none absolute inset-y-0 left-1/2 -translate-x-1/2 w-[3px] bg-gradient-to-b from-[#9c5a77]/65 via-[#b87a96]/45 to-[#9c5a77]/65 z-10"
                   />
 
-                  {/* Springing 3D Pop-Up Floral & Butterfly Sculpture */}
+                  {/* Hand-Lettered "HAPPY BIRTHDAY!" on Left White Panel */}
+                  <div className="pointer-events-none absolute top-[10%] left-[5%] z-20 -rotate-[12deg] text-left">
+                    <p className="font-display font-black text-lg sm:text-xl leading-[0.98] tracking-wide text-[#753252]">
+                      HAPPY
+                      <br />
+                      BIRTHDAY!
+                    </p>
+                  </div>
+
+                  {/* Hand-Cut Layered Paper Stars Across Card Panels (Clipped Polygons Only — Zero Circles) */}
+                  {[
+                    { left: '8%', top: '54%', size: 36, rot: -12 },
+                    { left: '84%', top: '12%', size: 38, rot: 14 },
+                    { left: '78%', top: '76%', size: 40, rot: -8 },
+                  ].map((st, i) => (
+                    <div
+                      key={i}
+                      aria-hidden="true"
+                      style={{
+                        left: st.left,
+                        top: st.top,
+                        width: `${st.size}px`,
+                        height: `${st.size}px`,
+                        transform: `rotate(${st.rot}deg)`,
+                      }}
+                      className="pointer-events-none absolute z-10 flex items-center justify-center"
+                    >
+                      <span
+                        className="absolute inset-0 bg-[#e6b5c8]"
+                        style={{
+                          clipPath:
+                            'polygon(50% 0%, 62% 34%, 98% 36%, 69% 58%, 79% 94%, 50% 72%, 21% 94%, 31% 58%, 2% 36%, 38% 34%)',
+                        }}
+                      />
+                      <span
+                        className="absolute inset-2 bg-white"
+                        style={{
+                          clipPath:
+                            'polygon(50% 0%, 62% 34%, 98% 36%, 69% 58%, 79% 94%, 50% 72%, 21% 94%, 31% 58%, 2% 36%, 38% 34%)',
+                        }}
+                      />
+                      <span
+                        className="absolute inset-3.5 bg-[#e69e49]"
+                        style={{
+                          clipPath:
+                            'polygon(50% 0%, 62% 34%, 98% 36%, 69% 58%, 79% 94%, 50% 72%, 21% 94%, 31% 58%, 2% 36%, 38% 34%)',
+                        }}
+                      />
+                    </div>
+                  ))}
+
+                  {/* Center V-Fold Pop-Up Platform Rising From Spine Crease */}
                   <div
                     key={`sculpt-${runId}`}
-                    className="animate-kirigami-rise relative z-10 flex-1 flex items-center justify-center px-3 pt-4 pb-6"
+                    className="animate-kirigami-rise absolute inset-x-[15%] top-[10%] bottom-[14%] flex flex-col items-center justify-center z-20"
                   >
-                    <div className="animate-butterfly-float relative w-full h-[306px] flex items-center justify-center">
+                    <div className="animate-butterfly-float relative w-full h-full flex items-center justify-center">
                       <img
                         src={BUTTERFLY_POPUP_CARD_IMG}
-                        alt="3D Butterfly and Flower Pop-Up Diorama"
+                        alt="3D Butterfly and Flower Pop-Up Sculpture"
                         referrerPolicy="no-referrer"
                         draggable={false}
-                        className="max-h-full w-auto max-w-full object-contain drop-shadow-[0_14px_24px_rgba(92,38,68,0.28)] select-none"
+                        className="max-h-full w-auto max-w-full object-contain drop-shadow-[0_14px_22px_rgba(74,26,52,0.3)] select-none"
                       />
                     </div>
                   </div>
 
-                  {/* 5 Interactive Glowing Wish Charms Positioned Around the Blooms */}
+                  {/* 5 Crisp Rectangular Paper Wish Ribbon Tabs (Zero Circles) */}
                   {GARDEN_WISH_CHARMS.map((charm, idx) => {
                     const isLit = litCharms[idx];
                     return (
                       <div
                         key={`${runId}-${charm.id}`}
                         style={{ left: charm.left, top: charm.top }}
-                        className="absolute -translate-x-1/2 -translate-y-1/2 z-20"
+                        className="absolute -translate-x-1/2 -translate-y-1/2 z-30"
                       >
                         <button
                           type="button"
@@ -2031,35 +2323,24 @@ export const PopupBouquetModal: React.FC<PopupBouquetModalProps> = ({
                             e.stopPropagation();
                             inspectCharm(idx);
                           }}
-                          aria-label={`Reveal birthday wish charm ${idx + 1}: ${charm.wishTag}`}
-                          className={`group flex flex-col items-center cursor-pointer transition-all duration-500 hover:scale-110 focus:outline-none ${
-                            isLit ? 'opacity-100 scale-100' : 'opacity-70 scale-90'
+                          aria-label={`Reveal birthday wish ribbon ${idx + 1}: ${charm.wishTag}`}
+                          className={`group px-2 py-1 rounded-[2px] border font-mono-tabular text-[8.5px] font-bold uppercase tracking-wider shadow-md cursor-pointer transition-all duration-300 hover:scale-105 whitespace-nowrap focus:outline-none ${
+                            isLit
+                              ? 'bg-[#fff7f0] border-[#c47d99] text-[#541e39] shadow-[0_6px_14px_rgba(143,82,112,0.32)]'
+                              : 'bg-[#6e3550]/90 border-[#f4d7e3] text-[#ffeef5] opacity-80'
                           }`}
                         >
-                          <span
-                            className={`w-9 h-9 rounded-full border-2 flex items-center justify-center shadow-lg transition-all ${
-                              isLit
-                                ? 'bg-gradient-to-br from-[#ffe6c4] via-[#f5bfe0] to-[#c3d0fa] border-white shadow-[0_0_18px_rgba(216,120,164,0.75)]'
-                                : 'bg-[#6e3550]/85 border-[#f4d7e3]'
-                            }`}
-                          >
-                            <Sparkles
-                              className={`w-4 h-4 ${isLit ? 'text-[#541e39]' : 'text-[#ffeef5]'}`}
-                            />
-                          </span>
-                          <span className="mt-1 px-2 py-0.5 rounded-[2px] bg-[#59233c]/90 border border-[#f2d0de]/80 font-mono-tabular text-[8px] font-bold uppercase tracking-wider text-white whitespace-nowrap shadow-sm">
-                            {isLit ? charm.wishTag.split(' ')[0] : `Wish ${charm.badge}`}
-                          </span>
+                          {isLit ? `✦ ${charm.wishTag.split(' ')[0]}` : `Wish ${charm.badge}`}
                         </button>
                       </div>
                     );
                   })}
 
-                  {/* Bottom Arch Banner */}
-                  <div className="pointer-events-none absolute bottom-2.5 inset-x-0 flex justify-center z-20">
-                    <div className="px-4 py-1 bg-white/94 border border-[#cf93aa] shadow-md rounded-[3px]">
+                  {/* Bottom Crisp Rectangular Keepsake Banner */}
+                  <div className="pointer-events-none absolute bottom-2 inset-x-0 flex justify-center z-20">
+                    <div className="px-4 py-0.5 bg-white/95 border border-[#cf93aa] shadow-md rounded-[2px]">
                       <span className="font-handwriting font-bold text-lg text-[#59233c]">
-                        Happy Sweet 16, {cleanName} 🦋
+                        Happy Sweet 16! 🦋
                       </span>
                     </div>
                   </div>
@@ -2067,7 +2348,7 @@ export const PopupBouquetModal: React.FC<PopupBouquetModalProps> = ({
 
                 {/* Live Wish Tag Display */}
                 <div className="mt-2.5 text-center">
-                  <span className="inline-block px-3.5 py-1 bg-white border border-[#cf96ac] font-handwriting text-lg text-[#59233c] shadow-xs">
+                  <span className="inline-block px-3.5 py-1 bg-white border border-[#cf96ac] font-handwriting text-lg text-[#59233c] shadow-xs rounded-[2px]">
                     {lastWishTag}
                   </span>
                 </div>
@@ -2088,24 +2369,24 @@ export const PopupBouquetModal: React.FC<PopupBouquetModalProps> = ({
                       onClick={() => setCardStage('envelope')}
                       className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#f7e7ed] hover:bg-[#efd4de] text-[#54223a] border border-[#c98ea5] text-xs font-medium cursor-pointer"
                     >
-                      Fold Back Into Cover
+                      Close Card
                     </button>
                   )}
                 </div>
               </div>
 
               {/* Revealed Keepsake Note */}
-              <div className="bg-white border border-[#d6a3b7] p-3.5 text-center rounded-[4px]">
+              <div className="bg-[#faf5e8] border border-[#cbbd9e] p-3.5 text-center paper-fibers">
                 {effectiveEdit && onSave ? (
                   <textarea
                     value={wishMessage}
                     onChange={(e) => onSave({ wishMessage: e.target.value })}
                     rows={2}
-                    className="w-full bg-[#fdf6f8] border border-[#cf96ac] px-2.5 py-1.5 font-handwriting text-xl text-center text-[#2d1a28] focus:outline-none"
+                    className="w-full bg-[#fffdf7] border border-[#c7b99e] px-2.5 py-1.5 font-handwriting text-xl text-center text-[#2d1a28] focus:outline-none"
                   />
                 ) : (
                   <p className="font-handwriting text-2xl leading-snug text-[#2d1a28]">
-                    {allLit ? `All 5 Wishes Glowing! “${wishMessage}”` : wishMessage}
+                    {allLit ? `Wish Locked In! “${wishMessage}”` : wishMessage}
                   </p>
                 )}
               </div>

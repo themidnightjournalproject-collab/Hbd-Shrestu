@@ -11,13 +11,15 @@ interface DigicamFrameProps {
   dateStamp: string;
   caption: string;
   isEditMode: boolean;
+  monochrome?: boolean;
+  globalMonochrome?: boolean;
   variant?: 'proof' | 'retro_cam';
   onUploadPhoto: (file: File) => void;
   onUpdateFit?: (fit: MediaFitConfig) => void;
+  onToggleMonochrome?: () => void;
   onUpdateDateStamp: (val: string) => void;
   onUpdateCaption?: (val: string) => void;
   onOpenLightbox?: () => void;
-  onOpenCamera?: () => void;
 }
 
 export const DigicamFrame: React.FC<DigicamFrameProps> = ({
@@ -27,19 +29,22 @@ export const DigicamFrame: React.FC<DigicamFrameProps> = ({
   dateStamp,
   caption,
   isEditMode,
+  monochrome = false,
+  globalMonochrome = false,
   variant = 'proof',
   onUploadPhoto,
   onUpdateFit,
+  onToggleMonochrome,
   onUpdateDateStamp,
   onUpdateCaption,
   onOpenLightbox,
-  onOpenCamera,
 }) => {
   const inputRef = useRef<HTMLInputElement>(null);
   const [imgError, setImgError] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
   const isVideo = isVideoSrc(imageSrc, mediaType);
   const isContain = photoFit?.fitMode === 'contain';
+  const isMonochrome = Boolean(globalMonochrome || monochrome);
 
   const handleScreenClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -114,7 +119,9 @@ export const DigicamFrame: React.FC<DigicamFrameProps> = ({
                 variant="inline"
                 compact
                 onError={() => setImgError(true)}
-                className={`w-full h-full ${isContain ? 'object-contain bg-black' : 'object-cover'}`}
+                className={`w-full h-full ${isMonochrome ? 'grayscale contrast-[1.08]' : ''} ${
+                  isContain ? 'object-contain bg-black' : 'object-cover'
+                }`}
               />
             ) : (
               <>
@@ -124,7 +131,9 @@ export const DigicamFrame: React.FC<DigicamFrameProps> = ({
                     alt=""
                     aria-hidden="true"
                     referrerPolicy="no-referrer"
-                    className="absolute inset-0 w-full h-full object-cover scale-115 blur-md opacity-45 pointer-events-none"
+                    className={`absolute inset-0 w-full h-full object-cover scale-115 blur-md opacity-45 pointer-events-none ${
+                      isMonochrome ? 'grayscale' : ''
+                    }`}
                   />
                 )}
                 <img
@@ -132,9 +141,9 @@ export const DigicamFrame: React.FC<DigicamFrameProps> = ({
                   alt={caption || 'Camera memory'}
                   referrerPolicy="no-referrer"
                   onError={() => setImgError(true)}
-                  className={`relative z-10 w-full h-full contrast-[1.04] ${
-                    isContain ? 'object-contain' : 'object-cover'
-                  }`}
+                  className={`relative z-10 w-full h-full ${
+                    isMonochrome ? 'grayscale contrast-[1.08]' : 'contrast-[1.04]'
+                  } ${isContain ? 'object-contain' : 'object-cover'}`}
                 />
               </>
             )
@@ -187,18 +196,19 @@ export const DigicamFrame: React.FC<DigicamFrameProps> = ({
                   {isContain ? 'Fill' : 'Fit'}
                 </button>
               )}
-              {onOpenCamera && (
+              {onToggleMonochrome && imageSrc && !imgError && (
                 <button
                   type="button"
                   onClick={(e) => {
                     e.stopPropagation();
-                    onOpenCamera();
+                    onToggleMonochrome();
                   }}
-                  title="Snap with webcam"
-                  className="ml-auto inline-flex items-center gap-0.5 bg-[#4b388c]/90 text-white text-[8px] px-1.5 py-0.5 rounded-xs cursor-pointer"
+                  title="Toggle B&W monochrome finish"
+                  className={`ml-auto inline-flex items-center gap-0.5 text-[8px] font-mono-tabular font-semibold px-1.5 py-0.5 rounded-xs cursor-pointer ${
+                    isMonochrome ? 'bg-white text-[#151828]' : 'bg-black/80 text-white'
+                  }`}
                 >
-                  <Camera className="w-2.5 h-2.5" />
-                  Snap
+                  B&amp;W
                 </button>
               )}
             </div>
@@ -288,7 +298,9 @@ export const DigicamFrame: React.FC<DigicamFrameProps> = ({
               variant="inline"
               compact
               onError={() => setImgError(true)}
-              className={`w-full h-full ${isContain ? 'object-contain bg-black' : 'object-cover'}`}
+              className={`w-full h-full ${isMonochrome ? 'grayscale contrast-[1.08]' : ''} ${
+                isContain ? 'object-contain bg-black' : 'object-cover'
+              }`}
             />
           ) : (
             <>
@@ -298,7 +310,9 @@ export const DigicamFrame: React.FC<DigicamFrameProps> = ({
                   alt=""
                   aria-hidden="true"
                   referrerPolicy="no-referrer"
-                  className="absolute inset-0 w-full h-full object-cover scale-115 blur-md opacity-45 pointer-events-none"
+                  className={`absolute inset-0 w-full h-full object-cover scale-115 blur-md opacity-45 pointer-events-none ${
+                    isMonochrome ? 'grayscale' : ''
+                  }`}
                 />
               )}
               <img
@@ -306,9 +320,9 @@ export const DigicamFrame: React.FC<DigicamFrameProps> = ({
                 alt={caption || '35mm proof photograph'}
                 referrerPolicy="no-referrer"
                 onError={() => setImgError(true)}
-                className={`relative z-10 w-full h-full sepia-[0.05] contrast-[1.03] ${
-                  isContain ? 'object-contain' : 'object-cover'
-                }`}
+                className={`relative z-10 w-full h-full ${
+                  isMonochrome ? 'grayscale contrast-[1.08]' : 'sepia-[0.05] contrast-[1.03]'
+                } ${isContain ? 'object-contain' : 'object-cover'}`}
               />
             </>
           )
@@ -363,16 +377,19 @@ export const DigicamFrame: React.FC<DigicamFrameProps> = ({
                 {isContain ? 'Fill' : 'Fit'}
               </button>
             )}
-            {onOpenCamera && (
+            {onToggleMonochrome && imageSrc && !imgError && (
               <button
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
-                  onOpenCamera();
+                  onToggleMonochrome();
                 }}
-                className="ml-auto inline-flex items-center gap-1 bg-[#533a91]/90 text-white text-[10px] px-2 py-1 rounded-xs cursor-pointer"
+                title="Toggle B&W monochrome finish"
+                className={`ml-auto inline-flex items-center gap-1 text-[10px] font-mono-tabular font-semibold px-2 py-1 rounded-xs cursor-pointer ${
+                  isMonochrome ? 'bg-white text-[#151828]' : 'bg-black/75 text-white'
+                }`}
               >
-                Snap
+                B&amp;W
               </button>
             )}
           </div>

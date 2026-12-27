@@ -1185,7 +1185,7 @@ const MAP_SPOTS: {
     label: 'The Great Hall',
     xPct: 62,
     yPct: 64,
-    note: 'Enchanted indigo candles floating overhead for Shreshtha’s 16th birthday banquet!',
+    note: 'Enchanted indigo candles floating overhead for a magical 16th birthday banquet!',
   },
   {
     id: 'secret-staircase',
@@ -1296,7 +1296,7 @@ export const MaraudersMapModal: React.FC<MaraudersMapModalProps> = ({
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-dashed border-[#a68c64] pb-2.5 pr-8">
                 <div>
                   <p className="font-mono-tabular text-[9px] uppercase tracking-[0.2em] text-[#695035]">
-                    Medieval Hogwarts Cartography · {cleanName}’s 16th Year
+                    Medieval Hogwarts Cartography · Sweet 16 Edition
                   </p>
                   <h2 className="font-display font-bold text-2xl text-[#2e1f11]">
                     The Marauder’s Map (Tap Any Landmark)
@@ -1399,7 +1399,7 @@ export const HOGWARTS_INTERIOR_ROOMS: HogwartsRoomDef[] = [
     title: 'The Great Hall',
     subtitle: 'Enchanted Ceiling & Floating Candles',
     defaultStory:
-      'Long oak banquet tables glowing beneath a velvet midnight ceiling—set for Shreshtha’s Sweet 16 feast with warm butterbeer and treacle tart.',
+      'Long oak banquet tables glowing beneath a velvet midnight ceiling—set for a Sweet 16 feast with warm butterbeer and treacle tart.',
   },
   {
     id: 'staircase',
@@ -3549,7 +3549,7 @@ export const QuidditchGameModal: React.FC<QuidditchGameModalProps> = ({
                 {phase === 'playing'
                   ? 'Tap the flying Snitch 3 times!'
                   : phase === 'celebrating'
-                    ? `Gotcha! Happy 16th, ${cleanName}!`
+                    ? 'Gotcha! Happy Sweet 16!'
                     : 'Returning to your scrapbook...'}
               </p>
             </div>
@@ -3685,7 +3685,7 @@ export const QuidditchGameModal: React.FC<QuidditchGameModalProps> = ({
                   Snitch Caught! ✨
                 </p>
                 <p className="font-handwriting text-2xl text-[#ebe5ff] mt-1">
-                  Magical Sweet 16 reflex, {cleanName}!
+                  Magical Sweet 16 reflex! ✨
                 </p>
               </div>
             )}

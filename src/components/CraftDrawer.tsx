@@ -20,7 +20,6 @@ interface CraftDrawerProps {
   onAddSticker: (kind: StickerKind, side: PageSide) => void;
   onScatterStickers: (category: EphemeraCategory) => void;
   onAttachPhotos: (files: FileList | null, side: PageSide) => void;
-  onOpenCamera?: (side: PageSide) => void;
   onAddNote: (side: PageSide) => void;
   onSelectSpread: (idx: number) => void;
   onAddSpread: (tabLabel: string, theme: SpreadTheme) => void;
@@ -43,7 +42,6 @@ export const CraftDrawer: React.FC<CraftDrawerProps> = ({
   onAddSticker,
   onScatterStickers,
   onAttachPhotos,
-  onOpenCamera,
   onAddNote,
   onSelectSpread,
   onAddSpread,
@@ -197,16 +195,6 @@ export const CraftDrawer: React.FC<CraftDrawerProps> = ({
 
         {tab === 'photos' && (
           <div className="space-y-3">
-            {onOpenCamera && (
-              <button
-                type="button"
-                onClick={() => onOpenCamera(targetSide)}
-                className="w-full flex items-center justify-center gap-2 px-4 py-3 text-xs font-medium bg-[#4f367a] text-[#f5f0ff] rounded-xs hover:bg-[#614594] transition-colors cursor-pointer"
-              >
-                <Camera className="w-4 h-4" />
-                Take Instant Polaroid
-              </button>
-            )}
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}

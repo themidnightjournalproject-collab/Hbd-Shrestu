@@ -942,6 +942,7 @@ interface PageFaceCommonProps {
   selectedItem?: SelectedItemRef | null;
   discoveredEggs?: Record<string, boolean>;
   openedEnvelope?: boolean;
+  globalMonochrome?: boolean;
   onSelectItem?: (item: Omit<SelectedItemRef, 'spreadId'>) => void;
   onClearSelection?: () => void;
   onOpenLightbox?: (photoId: string) => void;
@@ -960,13 +961,6 @@ interface PageFaceCommonProps {
   onDeleteSticker: (id: string) => void;
   onUploadDigicamPhoto?: (file: File) => void;
   onEnableEditMode?: () => void;
-  onOpenPolaroidCamera?: (target?: {
-    spreadId: string;
-    side?: PageSide;
-    polaroidId?: string;
-    targetKind?: 'polaroid' | 'digicam' | 'denimFrame';
-    frameId?: string;
-  }) => void;
   dobbyFreed?: boolean;
   onFreeDobby?: () => void;
   onTriggerHarrySpell?: () => void;
@@ -1066,19 +1060,69 @@ const CutoutTileLetter: React.FC<{
   </span>
 );
 
-const MetallicRibbonSticker: React.FC<{
+const BookmarkRibbonTag: React.FC<{
+  text: string;
   tone?: 'blue' | 'purple';
+  isEditMode?: boolean;
+  onChangeText?: (val: string) => void;
   className?: string;
-}> = ({ tone = 'purple', className = '' }) => (
-  <img
-    src={tone === 'blue' ? '/assets/stickers/ribbon_blue.png' : '/assets/stickers/ribbon_purple.png'}
-    alt=""
-    aria-hidden="true"
-    referrerPolicy="no-referrer"
-    draggable={false}
-    className={`pointer-events-none object-contain sticker-cutout-shadow select-none ${className}`}
-  />
-);
+}> = ({ text, tone = 'blue', isEditMode = false, onChangeText, className = '' }) => {
+  const [inlineEditing, setInlineEditing] = useState(false);
+  const bgClass =
+    tone === 'purple'
+      ? 'bg-gradient-to-b from-[#4f367a] via-[#3d2861] to-[#2b1a47] border-[#b79de0]/60 text-[#f8f3ff]'
+      : 'bg-gradient-to-b from-[#294c8e] via-[#1f3a6e] to-[#152952] border-[#96b4eb]/60 text-[#f3f7ff]';
+
+  return (
+    <div
+      data-interactive-item="true"
+      className={`relative flex flex-col items-center justify-between px-1.5 pt-2 pb-3 border shadow-[0_6px_12px_rgba(18,16,32,0.28)] select-none ${bgClass} ${className}`}
+      style={{
+        clipPath: 'polygon(0 0, 100% 0, 100% 100%, 50% 84%, 0 100%)',
+      }}
+    >
+      <span
+        aria-hidden="true"
+        className="w-2.5 h-2.5 rounded-full bg-[#f5efe2] border border-[#967754] shadow-inner shrink-0"
+      />
+      {isEditMode || inlineEditing ? (
+        <input
+          type="text"
+          data-no-drag="true"
+          value={text}
+          onChange={(e) => onChangeText?.(e.target.value)}
+          onClick={(e) => e.stopPropagation()}
+          onPointerDown={(e) => e.stopPropagation()}
+          onKeyDown={(e) => {
+            e.stopPropagation();
+            if (e.key === 'Enter') setInlineEditing(false);
+          }}
+          onBlur={() => setInlineEditing(false)}
+          autoFocus={inlineEditing && !isEditMode}
+          aria-label="Bookmark label"
+          className="w-full bg-white/95 text-[#1e2447] text-center font-handwriting text-[11px] font-bold leading-tight px-0.5 py-0.5 rounded-xs border border-white focus:outline-none"
+        />
+      ) : (
+        <button
+          type="button"
+          data-no-drag="true"
+          onDoubleClick={(e) => {
+            e.stopPropagation();
+            setInlineEditing(true);
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+            setInlineEditing(true);
+          }}
+          title="Click to edit bookmark text"
+          className="w-full text-center font-handwriting text-[12px] font-bold leading-tight tracking-wide break-words cursor-text focus:outline-none"
+        >
+          {text}
+        </button>
+      )}
+    </div>
+  );
+};
 
 const SilverHoloStarSticker: React.FC<{ className?: string }> = ({ className = '' }) => (
   <img
@@ -1176,8 +1220,8 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
   isEditMode,
   selectedItem = null,
   discoveredEggs = {},
+  globalMonochrome = false,
   onEnableEditMode,
-  onOpenPolaroidCamera,
   onSelectItem,
   onClearSelection,
   onOpenLightbox,
@@ -1414,21 +1458,28 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
           {/* Curled Metallic Foil Streamers, Marbled Star & Holographic Silver Stars (All Freely Movable) */}
           <DraggableScrap
             id="coverRibbonL"
-            defaultPos={{ x: 4, y: 29, rotation: -12 }}
+            defaultPos={{ x: 4, y: 29, rotation: -8 }}
             pos={spread.itemPositions?.coverRibbonL}
             isEditMode={isEditMode}
             alwaysDraggable
+            allowButtonDrag
             isSelected={isItemSelected('scrap', 'coverRibbonL')}
             hasAnySelection={hasAnySelection}
             containerRef={pageRef}
             onSelect={(id) => onSelectItem?.({ type: 'scrap', id })}
             onMove={updateItemPos}
-            maxX={86}
-            maxY={82}
+            maxX={84}
+            maxY={80}
             zIndexClass="z-20"
-            className="w-12 h-18 cursor-grab active:cursor-grabbing"
+            className="w-16 h-20 cursor-grab active:cursor-grabbing"
           >
-            <MetallicRibbonSticker tone="blue" className="w-full h-full" />
+            <BookmarkRibbonTag
+              text={getTxt('coverRibbonLText', 'Chapter I ★')}
+              tone="blue"
+              isEditMode={isEditMode}
+              onChangeText={(val) => setTxt('coverRibbonLText', val)}
+              className="w-full h-full"
+            />
           </DraggableScrap>
           <DraggableScrap
             id="coverMarbledL"
@@ -1594,6 +1645,8 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
                 dateStamp={spread.digicam.dateStamp}
                 caption={spread.digicam.caption}
                 isEditMode={isEditMode}
+                monochrome={Boolean(spread.digicam.monochrome)}
+                globalMonochrome={globalMonochrome}
                 variant="retro_cam"
                 onUploadPhoto={(file) => onUploadDigicamPhoto?.(file)}
                 onUpdateFit={(photoFit) =>
@@ -1601,15 +1654,10 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
                     digicam: { ...spread.digicam, photoFit },
                   })
                 }
-                onOpenCamera={
-                  onOpenPolaroidCamera
-                    ? () =>
-                        onOpenPolaroidCamera({
-                          spreadId: spread.id,
-                          targetKind: 'digicam',
-                          side: 'left',
-                        })
-                    : undefined
+                onToggleMonochrome={() =>
+                  onUpdateSpread({
+                    digicam: { ...spread.digicam, monochrome: !spread.digicam.monochrome },
+                  })
                 }
                 onUpdateDateStamp={(val) =>
                   onUpdateSpread({
@@ -1675,7 +1723,7 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
           </DraggableScrap>
           <DraggableScrap
             id="hpDecorWandL"
-            defaultPos={{ x: 76, y: 40, rotation: -12 }}
+            defaultPos={{ x: 26, y: 19, rotation: -12 }}
             pos={spread.itemPositions?.hpDecorWandL}
             isEditMode={isEditMode}
             alwaysDraggable
@@ -2108,7 +2156,7 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
           {/* Harry Potter Sticker Positioned Inside Safe Page Bounds -> Click for Live Wand Happy Birthday Spell! */}
           <DraggableScrap
             id="hpHarry"
-            defaultPos={{ x: 24, y: 56, rotation: 0 }}
+            defaultPos={{ x: 67, y: 47, rotation: 0 }}
             pos={spread.itemPositions?.hpHarry}
             isEditMode={isEditMode}
             alwaysDraggable
@@ -2118,9 +2166,9 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
             containerRef={pageRef}
             onSelect={(id) => onSelectItem?.({ type: 'scrap', id })}
             onMove={updateItemPos}
-            maxX={72}
-            maxY={58}
-            zIndexClass="z-25"
+            maxX={76}
+            maxY={64}
+            zIndexClass="z-30"
           >
             <button
               type="button"
@@ -2138,7 +2186,7 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
                 alt="Harry Potter casting a spell"
                 referrerPolicy="no-referrer"
                 draggable={false}
-                className="w-[88px] h-[108px] object-contain object-top sticker-cutout-shadow select-none"
+                className="w-[88px] h-[108px] object-contain sticker-cutout-shadow select-none"
               />
               {isEditMode ? (
                 <input
@@ -2146,10 +2194,10 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
                   value={getTxt('hpHarryBadge', 'Cast Wand Spell ✨')}
                   onChange={(e) => setTxt('hpHarryBadge', e.target.value)}
                   onClick={(e) => e.stopPropagation()}
-                  className="-mt-1 w-28 bg-[#faf4e4] border border-[#9683be] text-center font-mono-tabular text-[8px] uppercase text-[#2d2747] focus:outline-none"
+                  className="mt-1 w-28 bg-[#faf4e4] border border-[#9683be] text-center font-mono-tabular text-[8px] uppercase text-[#2d2747] focus:outline-none"
                 />
               ) : (
-                <span className="-mt-1 px-2 py-0.5 bg-[#2d2747] text-[#f5ecd7] border border-[#9683be] font-mono-tabular text-[8px] uppercase tracking-wider shadow-md group-hover:bg-[#493875] whitespace-nowrap">
+                <span className="mt-1 px-2 py-0.5 bg-[#2d2747] text-[#f5ecd7] border border-[#9683be] font-mono-tabular text-[8px] uppercase tracking-wider shadow-md group-hover:bg-[#493875] whitespace-nowrap">
                   {getTxt('hpHarryBadge', 'Cast Wand Spell ✨')}
                 </span>
               )}
@@ -2339,10 +2387,63 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
                 const couponBody =
                   spread.extraHiddenNotes?.[1]?.secretBody ||
                   'Good for one no-questions-asked birthday adventure of your choice—Italian, chaat, hoops, or a full Hogwarts marathon!';
-                const photo1Id = leftPolaroids[0]?.id || 'pol-fin-1';
-                const photo1Src = leftPolaroids[0]?.imageSrc || '';
-                const photo2Id = leftPolaroids[1]?.id || 'pol-fin-2';
-                const photo2Src = leftPolaroids[1]?.imageSrc || '';
+                const photo1Id = `pocket-slot-${spread.id}-photo1`;
+                const photo1Src = spread.customTexts?.finPocketPhoto1Src ?? '';
+                const photo1Title = getTxt('finPocketPhoto1Title', 'sweet 16 ♡');
+                const photo1Mono = spread.customTexts?.finPocketPhoto1Mono === 'true';
+                const photo2Id = `pocket-slot-${spread.id}-photo2`;
+                const photo2Src = spread.customTexts?.finPocketPhoto2Src ?? '';
+                const photo2Title = getTxt('finPocketPhoto2Title', 'blooms ✦');
+                const photo2Mono = spread.customTexts?.finPocketPhoto2Mono === 'true';
+
+                const handleUploadPocketPhoto = async (slotKey: string, file: File) => {
+                  try {
+                    const { src, mediaType } = await processUploadedMedia(file);
+                    if (slotKey === 'photo1') {
+                      onUpdateSpread({
+                        customTexts: {
+                          ...(spread.customTexts || {}),
+                          finPocketPhoto1Src: src,
+                          finPocketPhoto1MediaType: mediaType,
+                        },
+                      });
+                    } else if (slotKey === 'photo2') {
+                      onUpdateSpread({
+                        customTexts: {
+                          ...(spread.customTexts || {}),
+                          finPocketPhoto2Src: src,
+                          finPocketPhoto2MediaType: mediaType,
+                        },
+                      });
+                    } else if (slotKey.startsWith('custom-')) {
+                      const cid = slotKey.slice('custom-'.length);
+                      onUpdateSpread({
+                        pocketItems: (spread.pocketItems || []).map((item) =>
+                          item.id === cid
+                            ? { ...item, imageSrc: src, mediaType }
+                            : item
+                        ),
+                      });
+                    }
+                  } catch {
+                    // ignore invalid file
+                  }
+                };
+
+                const togglePocketPhotoMono = (slotKey: string) => {
+                  if (slotKey === 'photo1') {
+                    setTxt('finPocketPhoto1Mono', photo1Mono ? 'false' : 'true');
+                  } else if (slotKey === 'photo2') {
+                    setTxt('finPocketPhoto2Mono', photo2Mono ? 'false' : 'true');
+                  } else if (slotKey.startsWith('custom-')) {
+                    const cid = slotKey.slice('custom-'.length);
+                    onUpdateSpread({
+                      pocketItems: (spread.pocketItems || []).map((item) =>
+                        item.id === cid ? { ...item, monochrome: !item.monochrome } : item
+                      ),
+                    });
+                  }
+                };
 
                 const openModalForKey = (key: string) => {
                   if (key === 'letter') {
@@ -2424,11 +2525,11 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
                     return;
                   }
                   if (key === 'photo1') {
-                    onOpenLightbox?.(photo1Id);
+                    if (photo1Src) onOpenLightbox?.(photo1Id);
                     return;
                   }
                   if (key === 'photo2') {
-                    onOpenLightbox?.(photo2Id);
+                    if (photo2Src) onOpenLightbox?.(photo2Id);
                     return;
                   }
                   if (key.startsWith('custom-')) {
@@ -2476,6 +2577,14 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
                           : {}),
                       },
                     });
+                    return;
+                  }
+                  if (key === 'photo1' && patch.title !== undefined) {
+                    setTxt('finPocketPhoto1Title', patch.title);
+                    return;
+                  }
+                  if (key === 'photo2' && patch.title !== undefined) {
+                    setTxt('finPocketPhoto2Title', patch.title);
                     return;
                   }
                   if (key === 'secret' && spread.extraHiddenNotes?.[0]) {
@@ -2545,13 +2654,20 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
                         couponBody={couponBody}
                         photo1Id={photo1Id}
                         photo1Src={photo1Src}
+                        photo1Title={photo1Title}
+                        photo1Monochrome={photo1Mono}
                         photo2Id={photo2Id}
                         photo2Src={photo2Src}
+                        photo2Title={photo2Title}
+                        photo2Monochrome={photo2Mono}
+                        globalMonochrome={globalMonochrome}
                         customItems={spread.pocketItems || []}
                         pulledKeys={pulledPocketKeys}
                         isEditMode={isEditMode}
                         onUpdatePocketTitle={(val) => setTxt('finPocketTitle', val)}
                         onUpdateSlotNote={updatePocketSlotNote}
+                        onUploadSlotPhoto={handleUploadPocketPhoto}
+                        onToggleSlotMonochrome={togglePocketPhotoMono}
                         onOpenPhoto={(pid) => onOpenLightbox?.(pid)}
                         onPullOutItem={(key) => {
                           if (!pulledPocketKeys.includes(key)) {
@@ -2594,6 +2710,7 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
                       let title = '';
                       let body = '';
                       let imgSrc = '';
+                      let imgMono = false;
 
                       if (key === 'letter') {
                         kind = 'letter';
@@ -2609,12 +2726,14 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
                         body = hiddenNoteBody;
                       } else if (key === 'photo1') {
                         kind = 'photo';
-                        title = 'sweet 16 ♡';
+                        title = photo1Title;
                         imgSrc = photo1Src;
+                        imgMono = photo1Mono;
                       } else if (key === 'photo2') {
                         kind = 'photo';
-                        title = 'blooms ✦';
+                        title = photo2Title;
                         imgSrc = photo2Src;
+                        imgMono = photo2Mono;
                       } else if (key.startsWith('custom-')) {
                         const cid = key.slice('custom-'.length);
                         const ci = (spread.pocketItems || []).find((x) => x.id === cid);
@@ -2623,13 +2742,15 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
                         title = ci.title;
                         body = ci.body;
                         imgSrc = ci.imageSrc || '';
+                        imgMono = Boolean(ci.monochrome);
                       } else {
                         return null;
                       }
 
                       const defPos = pulledDefaults[idx % pulledDefaults.length];
                       const scrapId = `pulledPocket-${key}`;
-                      const isEditingCard = kind !== 'photo' && (isEditMode || editingPulledKey === key);
+                      const isEditingCard = isEditMode || editingPulledKey === key;
+                      const isGray = Boolean(globalMonochrome || imgMono);
                       const cardStyle =
                         kind === 'gift'
                           ? 'bg-gradient-to-br from-[#faf0c8] via-[#f5e29e] to-[#edd079] border-2 border-[#b88628] text-[#3a2606]'
@@ -2665,36 +2786,53 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
                                 {kind === 'gift'
                                   ? '🎁 Gift Coupon'
                                   : kind === 'photo'
-                                    ? '📷 Pocket Snap'
+                                    ? '📷 Pocket Photo'
                                     : kind === 'letter'
                                       ? '💌 Folded Letter'
                                       : '📝 Secret Note'}
                               </span>
                               <div className="flex items-center gap-1">
-                                {kind !== 'photo' && (
-                                  <button
-                                    type="button"
-                                    data-no-drag="true"
-                                    onClick={(e) => {
-                                      e.stopPropagation();
-                                      setEditingPulledKey((curr) => (curr === key ? null : key));
-                                    }}
-                                    className="px-1.5 py-0.5 bg-white/85 hover:bg-white border border-black/20 font-mono-tabular text-[6.5px] uppercase cursor-pointer"
-                                  >
-                                    {editingPulledKey === key ? 'Save' : 'Edit'}
-                                  </button>
-                                )}
                                 <button
                                   type="button"
                                   data-no-drag="true"
                                   onClick={(e) => {
                                     e.stopPropagation();
-                                    openModalForKey(key);
+                                    setEditingPulledKey((curr) => (curr === key ? null : key));
                                   }}
-                                  className="px-1.5 py-0.5 bg-white/80 hover:bg-white border border-black/20 font-mono-tabular text-[6.5px] uppercase cursor-pointer"
+                                  className="px-1.5 py-0.5 bg-white/85 hover:bg-white border border-black/20 font-mono-tabular text-[6.5px] uppercase cursor-pointer"
                                 >
-                                  Full
+                                  {editingPulledKey === key ? 'Save' : 'Edit'}
                                 </button>
+                                {kind === 'photo' && imgSrc && (
+                                  <button
+                                    type="button"
+                                    data-no-drag="true"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      togglePocketPhotoMono(key);
+                                    }}
+                                    className={`px-1.5 py-0.5 border font-mono-tabular text-[6.5px] uppercase cursor-pointer ${
+                                      isGray
+                                        ? 'bg-[#1c1f2e] border-[#1c1f2e] text-white'
+                                        : 'bg-white/85 border-black/20 text-[#28213a]'
+                                    }`}
+                                  >
+                                    B&amp;W
+                                  </button>
+                                )}
+                                {(kind !== 'photo' || Boolean(imgSrc)) && (
+                                  <button
+                                    type="button"
+                                    data-no-drag="true"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      openModalForKey(key);
+                                    }}
+                                    className="px-1.5 py-0.5 bg-white/80 hover:bg-white border border-black/20 font-mono-tabular text-[6.5px] uppercase cursor-pointer"
+                                  >
+                                    Full
+                                  </button>
+                                )}
                                 <button
                                   type="button"
                                   data-no-drag="true"
@@ -2712,20 +2850,74 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
                               </div>
                             </div>
 
-                            {kind === 'photo' && imgSrc ? (
+                            {kind === 'photo' ? (
                               <div>
-                                <div className="w-full h-24 bg-[#e2d7c5] overflow-hidden border border-[#d1c3ab]">
-                                  <img
-                                    src={imgSrc}
-                                    alt={title}
-                                    referrerPolicy="no-referrer"
-                                    draggable={false}
-                                    className="w-full h-full object-cover"
+                                {imgSrc ? (
+                                  <div className="relative w-full h-24 bg-[#e2d7c5] overflow-hidden border border-[#d1c3ab] group/pcard">
+                                    <img
+                                      src={imgSrc}
+                                      alt={title}
+                                      referrerPolicy="no-referrer"
+                                      draggable={false}
+                                      className={`w-full h-full object-cover transition-[filter] duration-200 ${
+                                        isGray ? 'grayscale contrast-[1.08]' : ''
+                                      }`}
+                                    />
+                                    <label
+                                      data-no-drag="true"
+                                      onClick={(e) => e.stopPropagation()}
+                                      className="absolute bottom-1 right-1 px-1.5 py-0.5 bg-white/90 hover:bg-white border border-[#9682ba] text-[#28213a] font-mono-tabular text-[6.5px] uppercase cursor-pointer shadow-xs opacity-90"
+                                    >
+                                      Swap
+                                      <input
+                                        type="file"
+                                        accept="image/*,video/*"
+                                        className="hidden"
+                                        onChange={(e) => {
+                                          const f = e.target.files?.[0];
+                                          if (f) void handleUploadPocketPhoto(key, f);
+                                          e.target.value = '';
+                                        }}
+                                      />
+                                    </label>
+                                  </div>
+                                ) : (
+                                  <label
+                                    data-no-drag="true"
+                                    onClick={(e) => e.stopPropagation()}
+                                    className="w-full h-24 border-2 border-dashed border-[#8094c4] bg-[#eef2fb] hover:bg-[#e3eaf9] flex flex-col items-center justify-center gap-1 cursor-pointer text-[#1e2d5c]"
+                                  >
+                                    <Upload className="w-4 h-4" />
+                                    <span className="font-mono-tabular text-[8px] uppercase font-bold">
+                                      Add Pocket Photo
+                                    </span>
+                                    <input
+                                      type="file"
+                                      accept="image/*,video/*"
+                                      className="hidden"
+                                      onChange={(e) => {
+                                        const f = e.target.files?.[0];
+                                        if (f) void handleUploadPocketPhoto(key, f);
+                                        e.target.value = '';
+                                      }}
+                                    />
+                                  </label>
+                                )}
+                                {isEditingCard ? (
+                                  <input
+                                    type="text"
+                                    data-no-drag="true"
+                                    value={title}
+                                    onChange={(e) => updatePocketSlotNote(key, { title: e.target.value })}
+                                    onClick={(e) => e.stopPropagation()}
+                                    onKeyDown={(e) => e.stopPropagation()}
+                                    className="w-full mt-1 bg-white/90 border border-[#9682ba] px-1.5 py-0.5 font-handwriting text-base font-bold text-center text-[#241c38] focus:outline-none"
                                   />
-                                </div>
-                                <p className="font-handwriting text-base font-bold leading-tight mt-1 text-center truncate">
-                                  {title}
-                                </p>
+                                ) : (
+                                  <p className="font-handwriting text-base font-bold leading-tight mt-1 text-center truncate">
+                                    {title}
+                                  </p>
+                                )}
                               </div>
                             ) : isEditingCard ? (
                               <div className="space-y-1">
@@ -2735,6 +2927,7 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
                                   value={title}
                                   onChange={(e) => updatePocketSlotNote(key, { title: e.target.value })}
                                   onClick={(e) => e.stopPropagation()}
+                                  onKeyDown={(e) => e.stopPropagation()}
                                   className="w-full bg-white/85 border border-black/20 px-1.5 py-0.5 font-display font-bold text-xs text-[#241c38] focus:outline-none"
                                 />
                                 <textarea
@@ -2743,6 +2936,7 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
                                   value={body}
                                   onChange={(e) => updatePocketSlotNote(key, { body: e.target.value })}
                                   onClick={(e) => e.stopPropagation()}
+                                  onKeyDown={(e) => e.stopPropagation()}
                                   className="w-full bg-white/85 border border-black/20 px-1.5 py-0.5 font-handwriting text-[15px] leading-snug text-[#261f38] resize-none focus:outline-none"
                                 />
                               </div>
@@ -2834,6 +3028,7 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
                   }
                   pocketTag={getTxt('denimPocketTag', 'Sweet 16 Photo Booth')}
                   isEditMode={isEditMode}
+                  globalMonochrome={globalMonochrome}
                   onUpdateStripTitle={(title) =>
                     onUpdateSpread({
                       denimPhotoStrip: {
@@ -2847,17 +3042,6 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
                   }
                   onUpdatePocketTag={(val) => setTxt('denimPocketTag', val)}
                   onOpenLightbox={(frameId) => onOpenLightbox?.(frameId)}
-                  onOpenCamera={
-                    onOpenPolaroidCamera
-                      ? (frameId) =>
-                          onOpenPolaroidCamera({
-                            spreadId: spread.id,
-                            targetKind: 'denimFrame',
-                            frameId,
-                            side: 'left',
-                          })
-                      : undefined
-                  }
                   onUpdateFrameFit={(frameId, photoFit) => {
                     const currentFrames =
                       spread.denimPhotoStrip?.frames ||
@@ -2868,6 +3052,20 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
                         title: spread.denimPhotoStrip?.title || 'Sweet 16 Booth',
                         frames: currentFrames.map((f) =>
                           f.id === frameId ? { ...f, photoFit } : f
+                        ),
+                      },
+                    });
+                  }}
+                  onToggleFrameMonochrome={(frameId) => {
+                    const currentFrames =
+                      spread.denimPhotoStrip?.frames ||
+                      spread.filmStrip?.frames ||
+                      [];
+                    onUpdateSpread({
+                      denimPhotoStrip: {
+                        title: spread.denimPhotoStrip?.title || 'Sweet 16 Booth',
+                        frames: currentFrames.map((f) =>
+                          f.id === frameId ? { ...f, monochrome: !f.monochrome } : f
                         ),
                       },
                     });
@@ -3077,20 +3275,10 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
           isEditMode={isEditMode}
           isSelected={isItemSelected('polaroid', polaroid.id)}
           hasAnySelection={hasAnySelection}
+          globalMonochrome={globalMonochrome}
           containerRef={pageRef}
           onSelect={(id) => onSelectItem?.({ type: 'polaroid', id })}
           onOpenLightbox={(pid) => onOpenLightbox?.(pid)}
-          onOpenCamera={
-            onOpenPolaroidCamera
-              ? (polaroidId, side) =>
-                  onOpenPolaroidCamera({
-                    spreadId: spread.id,
-                    polaroidId,
-                    side,
-                    targetKind: 'polaroid',
-                  })
-              : undefined
-          }
           onUpdate={onUpdatePolaroid}
           onDelete={onDeletePolaroid}
           onUploadPhoto={onUploadPolaroidPhoto}
@@ -3678,8 +3866,8 @@ export const RightPageFace: React.FC<RightPageFaceProps> = ({
   isEditMode,
   selectedItem = null,
   openedEnvelope = false,
+  globalMonochrome = false,
   onEnableEditMode,
-  onOpenPolaroidCamera,
   onSelectItem,
   onClearSelection,
   onOpenLightbox,
@@ -3954,21 +4142,28 @@ export const RightPageFace: React.FC<RightPageFaceProps> = ({
           </DraggableScrap>
           <DraggableScrap
             id="coverRibbonR"
-            defaultPos={{ x: 4, y: 40, rotation: -14 }}
+            defaultPos={{ x: 4, y: 40, rotation: -10 }}
             pos={spread.itemPositions?.coverRibbonR}
             isEditMode={isEditMode}
             alwaysDraggable
+            allowButtonDrag
             isSelected={isItemSelected('scrap', 'coverRibbonR')}
             hasAnySelection={hasAnySelection}
             containerRef={pageRef}
             onSelect={(id) => onSelectItem?.({ type: 'scrap', id })}
             onMove={updateItemPos}
-            maxX={88}
-            maxY={82}
+            maxX={84}
+            maxY={80}
             zIndexClass="z-20"
-            className="w-11 h-18 cursor-grab active:cursor-grabbing"
+            className="w-16 h-20 cursor-grab active:cursor-grabbing"
           >
-            <MetallicRibbonSticker tone="blue" className="w-full h-full" />
+            <BookmarkRibbonTag
+              text={getTxt('coverRibbonRText', 'Sweet 16 ★')}
+              tone="purple"
+              isEditMode={isEditMode}
+              onChangeText={(val) => setTxt('coverRibbonRText', val)}
+              className="w-full h-full"
+            />
           </DraggableScrap>
           <InkStarAccent className="absolute top-[25%] left-[21%] z-10" />
           <InkStarAccent className="absolute bottom-[18%] left-[12%] rotate-12 z-10" />
@@ -4929,13 +5124,13 @@ export const RightPageFace: React.FC<RightPageFaceProps> = ({
                 <InteractivePopupSurpriseCard
                   recipientName={
                     spread.finalEnvelope?.toLabel?.replace(/\s*·.*/, '') ||
-                    'Shreshtha'
+                    'Sweet 16'
                   }
                   envelope={
                     spread.finalEnvelope || {
                       sealInitial: 'S',
-                      toLabel: 'For Shreshtha · Open With Love',
-                      fromLabel: 'Sealed by Your Best Friend',
+                      toLabel: 'For Sweet 16 · Open With Love',
+                      fromLabel: 'Sealed by Your Friend',
                       letterHeading: 'Happy Birthday, Shreshtha,',
                       letterBody: spread.letterBody,
                       signOff: spread.letterSignOff,
@@ -4947,7 +5142,7 @@ export const RightPageFace: React.FC<RightPageFaceProps> = ({
                   )}
                   surpriseHeadline={getTxt(
                     'finPopupHeadline',
-                    'Happy 16th Birthday, Shreshtha!'
+                    'Happy 16th Birthday!'
                   )}
                   isEditMode={isEditMode}
                   onUpdateCoverTitle={(val) => setTxt('finPopupCoverTitle', val)}
@@ -4957,8 +5152,8 @@ export const RightPageFace: React.FC<RightPageFaceProps> = ({
                       finalEnvelope: {
                         ...(spread.finalEnvelope || {
                           sealInitial: 'S',
-                          toLabel: 'For Shreshtha · Open With Love',
-                          fromLabel: 'Sealed by Your Best Friend',
+                          toLabel: 'For Sweet 16 · Open With Love',
+                          fromLabel: 'Sealed by Your Friend',
                           letterHeading: 'Happy Birthday, Shreshtha,',
                           letterBody: spread.letterBody,
                           signOff: spread.letterSignOff,
@@ -4971,8 +5166,8 @@ export const RightPageFace: React.FC<RightPageFaceProps> = ({
                   onOpenFullLetter={() => {
                     const env = spread.finalEnvelope || {
                       sealInitial: 'S',
-                      toLabel: 'For Shreshtha · Open With Love',
-                      fromLabel: 'Sealed by Your Best Friend',
+                      toLabel: 'For Sweet 16 · Open With Love',
+                      fromLabel: 'Sealed by Your Friend',
                       letterHeading: 'Happy Birthday, Shreshtha,',
                       letterBody: spread.letterBody,
                       signOff: spread.letterSignOff,
@@ -5070,6 +5265,7 @@ export const RightPageFace: React.FC<RightPageFaceProps> = ({
               <FilmStrip
                 frames={spread.filmStrip.frames}
                 isEditMode={isEditMode}
+                globalMonochrome={globalMonochrome}
                 onUploadFrame={onUploadFilmFrame}
                 onUpdateFit={(frameId, photoFit) =>
                   onUpdateSpread({
@@ -5077,6 +5273,16 @@ export const RightPageFace: React.FC<RightPageFaceProps> = ({
                       ...spread.filmStrip,
                       frames: spread.filmStrip.frames.map((f) =>
                         f.id === frameId ? { ...f, photoFit } : f
+                      ),
+                    },
+                  })
+                }
+                onToggleMonochrome={(frameId) =>
+                  onUpdateSpread({
+                    filmStrip: {
+                      ...spread.filmStrip,
+                      frames: spread.filmStrip.frames.map((f) =>
+                        f.id === frameId ? { ...f, monochrome: !f.monochrome } : f
                       ),
                     },
                   })
@@ -5724,21 +5930,18 @@ export const RightPageFace: React.FC<RightPageFaceProps> = ({
             dateStamp={spread.digicam.dateStamp}
             caption={spread.digicam.caption}
             isEditMode={isEditMode}
+            monochrome={Boolean(spread.digicam.monochrome)}
+            globalMonochrome={globalMonochrome}
             onUploadPhoto={onUploadDigicamPhoto}
             onUpdateFit={(photoFit) =>
               onUpdateSpread({
                 digicam: { ...spread.digicam, photoFit },
               })
             }
-            onOpenCamera={
-              onOpenPolaroidCamera
-                ? () =>
-                    onOpenPolaroidCamera({
-                      spreadId: spread.id,
-                      targetKind: 'digicam',
-                      side: 'right',
-                    })
-                : undefined
+            onToggleMonochrome={() =>
+              onUpdateSpread({
+                digicam: { ...spread.digicam, monochrome: !spread.digicam.monochrome },
+              })
             }
             onUpdateDateStamp={(val) =>
               onUpdateSpread({
@@ -5762,20 +5965,10 @@ export const RightPageFace: React.FC<RightPageFaceProps> = ({
           isEditMode={isEditMode}
           isSelected={isItemSelected('polaroid', polaroid.id)}
           hasAnySelection={hasAnySelection}
+          globalMonochrome={globalMonochrome}
           containerRef={pageRef}
           onSelect={(id) => onSelectItem?.({ type: 'polaroid', id })}
           onOpenLightbox={(pid) => onOpenLightbox?.(pid)}
-          onOpenCamera={
-            onOpenPolaroidCamera
-              ? (polaroidId, side) =>
-                  onOpenPolaroidCamera({
-                    spreadId: spread.id,
-                    polaroidId,
-                    side,
-                    targetKind: 'polaroid',
-                  })
-              : undefined
-          }
           onUpdate={onUpdatePolaroid}
           onDelete={onDeletePolaroid}
           onUploadPhoto={onUploadPolaroidPhoto}

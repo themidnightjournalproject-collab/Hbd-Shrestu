@@ -78,7 +78,7 @@ const DOLCI = [
 const EXTRAS = [
   { id: 'parm', label: 'Never say "when" on grated parmesan' },
   { id: 'booth', label: 'Candlelit corner booth by the window' },
-  { id: 'spoons', label: 'Two spoons (70% officially goes to Shreshtha)' },
+  { id: 'spoons', label: 'Two spoons (one officially claims 70%)' },
   { id: 'limonata', label: 'Sparkling Amalfi Limonata pitcher' },
 ];
 
@@ -152,7 +152,7 @@ export const ItalianMealBuilderModal: React.FC<ItalianMealBuilderModalProps> = (
     <div
       role="dialog"
       aria-modal="true"
-      aria-label="Trattoria Shreshtha Dream Meal Builder"
+      aria-label="Trattoria Dream Meal Builder"
       onClick={onClose}
       className="no-print fixed inset-0 z-[75] flex items-center justify-center bg-[#141624]/82 backdrop-blur-xs p-4"
     >
@@ -174,7 +174,7 @@ export const ItalianMealBuilderModal: React.FC<ItalianMealBuilderModalProps> = (
         <div className="p-5 sm:p-7 max-h-[85vh] overflow-y-auto text-[#25212d]">
           <div className="border-b border-dashed border-[#bda988] pb-3 mb-4 pr-8">
             <p className="font-mono-tabular text-[10px] uppercase tracking-[0.18em] text-[#48577a]">
-              Trattoria {cleanName} · Kitchen Order Pad
+              Trattoria Studio · Kitchen Order Pad
             </p>
             <h2 className="font-display font-semibold text-2xl text-[#22273d]">
               Build Your Dream Italian Dinner

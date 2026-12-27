@@ -3,8 +3,8 @@ import {
   Archive,
   Book,
   BookOpen,
-  Camera,
   Check,
+  Contrast,
   Pencil,
   Sparkles,
 } from 'lucide-react';
@@ -71,10 +71,6 @@ import {
   TicketMachineModal,
 } from './components/HarryPotterModals';
 import { VintageScrapbookBackdrop } from './components/VintageScrapbookBackdrop';
-import {
-  PolaroidCameraModal,
-  PolaroidCameraTarget,
-} from './components/PolaroidCameraModal';
 
 function normalizeBook(candidate: ScrapbookBook): ScrapbookBook {
   const isOlderV3 = !candidate.version || candidate.version < 3;
@@ -94,6 +90,7 @@ function normalizeBook(candidate: ScrapbookBook): ScrapbookBook {
   const isOlderV24 = !candidate.version || candidate.version < 24;
   const isOlderV25 = !candidate.version || candidate.version < 25;
   const isOlderV26 = !candidate.version || candidate.version < 26;
+  const isOlderV27 = !candidate.version || candidate.version < 27;
 
   const recipientName =
     isOlderV5 && (!candidate.recipientName || candidate.recipientName === 'For Maya')
@@ -211,6 +208,12 @@ function normalizeBook(candidate: ScrapbookBook): ScrapbookBook {
     const mergedFoodMenu = sp.foodMenu
       ? {
           ...sp.foodMenu,
+          title:
+            isOlderV27 &&
+            sp.id === 'spread-italian' &&
+            sp.foodMenu.title === 'Trattoria Shreshtha'
+              ? 'Trattoria La Dolce Vita'
+              : sp.foodMenu.title,
           subtitle: isOlderV12 && fallback?.foodMenu?.subtitle
             ? fallback.foodMenu.subtitle
             : sp.foodMenu.subtitle,
@@ -627,6 +630,15 @@ function normalizeBook(candidate: ScrapbookBook): ScrapbookBook {
             candlesCount: 7,
           };
         }
+        if (isOlderV27 && sp.id === 'spread-memories' && rawCake) {
+          return {
+            ...rawCake,
+            cakeHeadline:
+              rawCake.cakeHeadline === 'A Sweet 16 Bouquet for Shreshtha!'
+                ? 'A Sweet 16 Pop-Up Bouquet!'
+                : rawCake.cakeHeadline,
+          };
+        }
         return rawCake;
       })(),
       extraHiddenNotes:
@@ -637,6 +649,10 @@ function normalizeBook(candidate: ScrapbookBook): ScrapbookBook {
           n
             ? {
                 ...n,
+                label:
+                  n.id === 'hn-mem-1' && n.label === 'Midnight Pocket Note'
+                    ? 'Memory Pocket Note'
+                    : n.label,
                 secretBody:
                   typeof n.secretBody === 'string'
                     ? n.secretBody.replace(/\bbestie\b/gi, 'birthday')
@@ -689,18 +705,29 @@ function normalizeBook(candidate: ScrapbookBook): ScrapbookBook {
       notes: upgradedNotes,
       itemPositions: (() => {
         let posMap = finalItemPositions;
-        if ((isOlderV24 || isOlderV26) && sp.id === 'spread-hogwarts') {
+        if ((isOlderV24 || isOlderV26 || isOlderV27) && sp.id === 'spread-hogwarts') {
+          const isUnmovedHarry =
+            !posMap?.hpHarry || (posMap.hpHarry.x === 24 && posMap.hpHarry.y === 56);
+          const isUnmovedWand =
+            !posMap?.hpDecorWandL ||
+            (posMap.hpDecorWandL.x === 76 && posMap.hpDecorWandL.y === 40);
           posMap = {
             ...(posMap || {}),
             ...(isOlderV26
               ? {
                   hpMap: { x: 36.2, y: 52.8, rotation: 0 },
                   hpTitle: { x: 62.7, y: 74, rotation: -2 },
-                  hpHarry: { x: 24, y: 56, rotation: 0 },
+                  hpHarry: { x: 67, y: 47, rotation: 0 },
+                  hpDecorWandL: { x: 26, y: 19, rotation: -12 },
                 }
               : {
-                  ...(posMap?.hpHarry
-                    ? { hpHarry: { ...posMap.hpHarry, y: Math.min(posMap.hpHarry.y, 58) } }
+                  ...(isUnmovedHarry
+                    ? { hpHarry: { x: 67, y: 47, rotation: 0 } }
+                    : posMap?.hpHarry
+                      ? { hpHarry: { ...posMap.hpHarry, y: Math.min(posMap.hpHarry.y, 64) } }
+                      : {}),
+                  ...(isUnmovedWand
+                    ? { hpDecorWandL: { x: 26, y: 19, rotation: -12 } }
                     : {}),
                   ...(posMap?.hpTitle
                     ? { hpTitle: { ...posMap.hpTitle, y: Math.min(posMap.hpTitle.y, 74) } }
@@ -766,7 +793,8 @@ function normalizeBook(candidate: ScrapbookBook): ScrapbookBook {
   return {
     ...DEFAULT_SCRAPBOOK,
     ...candidate,
-    version: 26,
+    version: 27,
+    monochromeMode: Boolean(candidate.monochromeMode),
     recipientName,
     coverColor,
     coverPhoto: candidate.coverPhoto || '',
@@ -798,7 +826,6 @@ export default function App() {
   const [openedEnvelope, setOpenedEnvelope] = useState(false);
   const [harrySpellOpen, setHarrySpellOpen] = useState(false);
   const [dobbyFreed, setDobbyFreed] = useState(false);
-  const [cameraTarget, setCameraTarget] = useState<PolaroidCameraTarget | null>(null);
 
   const saveTimerRef = useRef<number | null>(null);
 
@@ -899,6 +926,7 @@ export default function App() {
             memoryNote: p.memoryNote,
             foodNote: p.foodNote,
             spreadTitle: sp.tabLabel,
+            monochrome: Boolean(p.monochrome),
           });
         }
       }
@@ -911,6 +939,7 @@ export default function App() {
               mediaType: f.mediaType,
               caption: `${sp.tabLabel} · Film ${f.label}`,
               spreadTitle: sp.tabLabel,
+              monochrome: Boolean(f.monochrome),
             });
           }
         }
@@ -923,6 +952,7 @@ export default function App() {
           caption: sp.digicam.caption || `${sp.tabLabel} · Digicam`,
           date: sp.digicam.dateStamp,
           spreadTitle: sp.tabLabel,
+          monochrome: Boolean(sp.digicam.monochrome),
         });
       }
       if (sp.denimPhotoStrip?.frames?.length) {
@@ -934,9 +964,30 @@ export default function App() {
               mediaType: f.mediaType,
               caption: `${sp.tabLabel} · ${f.label}`,
               spreadTitle: sp.tabLabel,
+              monochrome: Boolean(f.monochrome),
             });
           }
         }
+      }
+      if (sp.customTexts?.finPocketPhoto1Src) {
+        entries.push({
+          id: `pocket-slot-${sp.id}-photo1`,
+          imageSrc: sp.customTexts.finPocketPhoto1Src,
+          mediaType: sp.customTexts.finPocketPhoto1MediaType === 'video' ? 'video' : 'image',
+          caption: sp.customTexts.finPocketPhoto1Title || 'sweet 16 ♡',
+          spreadTitle: sp.tabLabel,
+          monochrome: sp.customTexts.finPocketPhoto1Mono === 'true',
+        });
+      }
+      if (sp.customTexts?.finPocketPhoto2Src) {
+        entries.push({
+          id: `pocket-slot-${sp.id}-photo2`,
+          imageSrc: sp.customTexts.finPocketPhoto2Src,
+          mediaType: sp.customTexts.finPocketPhoto2MediaType === 'video' ? 'video' : 'image',
+          caption: sp.customTexts.finPocketPhoto2Title || 'blooms ✦',
+          spreadTitle: sp.tabLabel,
+          monochrome: sp.customTexts.finPocketPhoto2Mono === 'true',
+        });
       }
       if (sp.pocketItems?.length) {
         for (const ci of sp.pocketItems) {
@@ -948,6 +999,7 @@ export default function App() {
               caption: ci.title,
               memoryNote: ci.body,
               spreadTitle: sp.tabLabel,
+              monochrome: Boolean(ci.monochrome),
             });
           }
         }
@@ -1102,103 +1154,81 @@ export default function App() {
     }
   };
 
-  const handleSavePolaroidShot = async (shot: {
-    imageSrc: string;
-    caption: string;
-    dateStamp: string;
-    targetKind: 'polaroid' | 'digicam' | 'denimFrame';
-    side: PageSide;
-    polaroidId?: string;
-    frameId?: string;
-  }) => {
-    const spreadId = cameraTarget?.spreadId || activeSpread.id;
-    const target = book.spreads.find((s) => s.id === spreadId) || activeSpread;
-    if (!target) return;
-    if (!isBookOpen) setOpenSheet(1);
-
-    const detectedAspect = await detectMediaAspect(shot.imageSrc, 'image');
-    const smartFit = { fitMode: 'smart' as const, zoom: 1, offsetX: 0, offsetY: 0 };
-
-    if (shot.targetKind === 'digicam') {
-      updateSpread(target.id, {
-        digicam: {
-          ...target.digicam,
-          enabled: true,
-          imageSrc: shot.imageSrc,
-          mediaType: 'image',
-          dateStamp: shot.dateStamp,
-          caption: shot.caption,
-          photoFit: smartFit,
-        },
-      });
-      setCameraTarget(null);
-      showToast('Instant photo snapped to camera card!');
-      return;
-    }
-
-    if (shot.targetKind === 'denimFrame' && shot.frameId) {
-      const stripFrames = target.denimPhotoStrip?.frames || [];
-      const inDenim = stripFrames.some((f) => f.id === shot.frameId);
-      if (inDenim && target.denimPhotoStrip) {
-        updateSpread(target.id, {
-          denimPhotoStrip: {
-            ...target.denimPhotoStrip,
-            frames: stripFrames.map((f) =>
-              f.id === shot.frameId
-                ? { ...f, imageSrc: shot.imageSrc, mediaType: 'image', photoFit: smartFit }
-                : f
+  const handleTogglePhotoMonochrome = (photoId: string) => {
+    setBook((prev) => ({
+      ...prev,
+      updatedAt: new Date().toISOString(),
+      spreads: prev.spreads.map((sp) => {
+        if (sp.polaroids.some((p) => p.id === photoId)) {
+          return {
+            ...sp,
+            polaroids: sp.polaroids.map((p) =>
+              p.id === photoId ? { ...p, monochrome: !p.monochrome } : p
             ),
-          },
-        });
-      } else {
-        updateSpread(target.id, {
-          filmStrip: {
-            ...target.filmStrip,
-            frames: target.filmStrip.frames.map((f) =>
-              f.id === shot.frameId
-                ? { ...f, imageSrc: shot.imageSrc, mediaType: 'image', photoFit: smartFit }
-                : f
-            ),
-          },
-        });
-      }
-      setCameraTarget(null);
-      showToast('Instant Polaroid added to photo booth strip!');
-      return;
-    }
-
-    if (shot.polaroidId) {
-      handleUpdatePolaroid(target.id, shot.polaroidId, {
-        imageSrc: shot.imageSrc,
-        mediaType: 'image',
-        aspect: detectedAspect,
-        photoFit: smartFit,
-        caption: shot.caption,
-        date: shot.dateStamp,
-      });
-      setSelectedItem({ spreadId: target.id, type: 'polaroid', id: shot.polaroidId });
-    } else {
-      const newPol: PolaroidItem = {
-        id: `pol-cam-${Date.now()}`,
-        side: shot.side,
-        x: 16 + (target.polaroids.length % 3) * 14,
-        y: 18 + (target.polaroids.length % 2) * 16,
-        rotation: target.polaroids.length % 2 === 0 ? -3 : 3,
-        imageSrc: shot.imageSrc,
-        mediaType: 'image',
-        caption: shot.caption || 'Sweet 16 Polaroid ✨',
-        date: shot.dateStamp,
-        tapeStyle: target.theme === 'indian' ? 'saffron' : target.theme === 'italian' ? 'sage' : 'gold',
-        aspect: detectedAspect,
-        photoFit: smartFit,
-      };
-      updateSpread(target.id, {
-        polaroids: [...target.polaroids, newPol],
-      });
-      setSelectedItem({ spreadId: target.id, type: 'polaroid', id: newPol.id });
-    }
-    setCameraTarget(null);
-    showToast('Polaroid developed & pasted onto page!');
+          };
+        }
+        if (sp.filmStrip?.frames?.some((f) => f.id === photoId)) {
+          return {
+            ...sp,
+            filmStrip: {
+              ...sp.filmStrip,
+              frames: sp.filmStrip.frames.map((f) =>
+                f.id === photoId ? { ...f, monochrome: !f.monochrome } : f
+              ),
+            },
+          };
+        }
+        if (photoId === `digicam-${sp.id}`) {
+          return {
+            ...sp,
+            digicam: { ...sp.digicam, monochrome: !sp.digicam.monochrome },
+          };
+        }
+        if (sp.denimPhotoStrip?.frames?.some((f) => f.id === photoId)) {
+          return {
+            ...sp,
+            denimPhotoStrip: {
+              ...sp.denimPhotoStrip,
+              frames: sp.denimPhotoStrip.frames.map((f) =>
+                f.id === photoId ? { ...f, monochrome: !f.monochrome } : f
+              ),
+            },
+          };
+        }
+        if (photoId === `pocket-slot-${sp.id}-photo1`) {
+          const curr = sp.customTexts?.finPocketPhoto1Mono === 'true';
+          return {
+            ...sp,
+            customTexts: {
+              ...(sp.customTexts || {}),
+              finPocketPhoto1Mono: curr ? 'false' : 'true',
+            },
+          };
+        }
+        if (photoId === `pocket-slot-${sp.id}-photo2`) {
+          const curr = sp.customTexts?.finPocketPhoto2Mono === 'true';
+          return {
+            ...sp,
+            customTexts: {
+              ...(sp.customTexts || {}),
+              finPocketPhoto2Mono: curr ? 'false' : 'true',
+            },
+          };
+        }
+        if (photoId.startsWith('pocket-photo-')) {
+          const cid = photoId.slice('pocket-photo-'.length);
+          if (sp.pocketItems?.some((ci) => ci.id === cid)) {
+            return {
+              ...sp,
+              pocketItems: sp.pocketItems.map((ci) =>
+                ci.id === cid ? { ...ci, monochrome: !ci.monochrome } : ci
+              ),
+            };
+          }
+        }
+        return sp;
+      }),
+    }));
   };
 
   const handleAddNote = (side: PageSide = 'left') => {
@@ -1552,15 +1582,6 @@ export default function App() {
             onUploadFilmFrame={handleUploadFilmFrame}
             onUploadDigicamPhoto={handleUploadDigicamPhoto}
             onEnableEditMode={() => setIsEditMode(true)}
-            onOpenPolaroidCamera={(target) =>
-              setCameraTarget(
-                target || {
-                  spreadId: activeSpread.id,
-                  side: 'left',
-                  targetKind: 'polaroid',
-                }
-              )
-            }
             dobbyFreed={dobbyFreed}
             onFreeDobby={() => setDobbyFreed(true)}
             onTriggerHarrySpell={() => setHarrySpellOpen(true)}
@@ -1609,17 +1630,21 @@ export default function App() {
             <button
               type="button"
               onClick={() =>
-                setCameraTarget({
-                  spreadId: activeSpread.id,
-                  side: 'left',
-                  targetKind: 'polaroid',
-                })
+                setBook((prev) => ({
+                  ...prev,
+                  monochromeMode: !prev.monochromeMode,
+                  updatedAt: new Date().toISOString(),
+                }))
               }
-              title="Open instant Polaroid camera"
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium bg-[#4f367a] hover:bg-[#614594] border border-[#322052] text-[#f5f0ff] rounded-xs shadow-md transition-colors whitespace-nowrap cursor-pointer"
+              title="Toggle classic silver-gelatin monochrome filter across all scrapbook photos"
+              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border rounded-xs shadow-md transition-colors whitespace-nowrap cursor-pointer ${
+                book.monochromeMode
+                  ? 'bg-[#1c1f2e] border-[#11131d] text-[#f5f3fa]'
+                  : 'bg-[#f4eee0]/95 border-[#967754] text-[#2b2017] hover:bg-[#fcf8ef]'
+              }`}
             >
-              <Camera className="w-3.5 h-3.5" />
-              Snap Polaroid
+              <Contrast className="w-3.5 h-3.5" />
+              {book.monochromeMode ? 'Monochrome On' : 'Monochrome'}
             </button>
             <button
               type="button"
@@ -1660,14 +1685,6 @@ export default function App() {
         onAttachPhotos={(files, side) =>
           handleAttachNewPhotos(activeSpread.id, files, side)
         }
-        onOpenCamera={(side) => {
-          setIsCraftOpen(false);
-          setCameraTarget({
-            spreadId: activeSpread.id,
-            side,
-            targetKind: 'polaroid',
-          });
-        }}
         onAddNote={handleAddNote}
         onSelectSpread={(idx) => {
           setOpenSheet(idx + 1);
@@ -1730,6 +1747,8 @@ export default function App() {
       <PhotoLightboxModal
         photos={lightboxPhotos}
         activeIndex={activeLightboxIndex}
+        globalMonochrome={Boolean(book.monochromeMode)}
+        onTogglePhotoMonochrome={handleTogglePhotoMonochrome}
         onClose={() => setLightboxPhotoId(null)}
         onSelectIndex={(idx) => {
           const item = lightboxPhotos[idx];
@@ -1832,7 +1851,7 @@ export default function App() {
         cakeHeadline={
           (book.spreads.find((s) => s.popupCake?.enabled && s.popupCake?.variant === 'cake')
             ?.popupCake || {
-            cakeHeadline: 'Make a Sweet 16 Wish, Shreshtha!',
+            cakeHeadline: 'Make a Sweet 16 Wish!',
           }).cakeHeadline
         }
         wishMessage={
@@ -1866,7 +1885,7 @@ export default function App() {
           book.spreads.find((s) => s.id === 'spread-memories')?.popupCake?.cakeHeadline ||
           DEFAULT_SCRAPBOOK.spreads.find((s) => s.id === 'spread-memories')?.popupCake
             ?.cakeHeadline ||
-          'A Sweet 16 Bouquet for Shreshtha!'
+          'A Sweet 16 Pop-Up Bouquet!'
         }
         wishMessage={
           (activeSpread?.popupCake?.variant !== 'cake'
@@ -1911,18 +1930,6 @@ export default function App() {
           });
         }}
         onClose={() => setHarrySpellOpen(false)}
-      />
-
-      {/* Live Instant Polaroid Camera Developer */}
-      <PolaroidCameraModal
-        isOpen={Boolean(cameraTarget)}
-        initialTarget={cameraTarget}
-        spreadLabel={
-          (book.spreads.find((s) => s.id === cameraTarget?.spreadId) || activeSpread)
-            ?.tabLabel || 'Scrapbook'
-        }
-        onClose={() => setCameraTarget(null)}
-        onSaveShot={handleSavePolaroidShot}
       />
 
       {/* Save & Backup Modal */}

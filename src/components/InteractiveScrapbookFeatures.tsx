@@ -948,21 +948,27 @@ export const PopupCakeScrapCard: React.FC<{
 
       <div className="relative flex items-center gap-2.5">
         <div
-          className={`relative w-12 h-12 rounded-[3px] overflow-hidden shrink-0 group-hover:scale-105 transition-transform shadow-sm border flex items-center justify-center ${
+          className={`relative w-12 h-14 rounded-[3px] overflow-hidden shrink-0 group-hover:scale-105 transition-transform shadow-sm border-2 flex items-center justify-center ${
             isBouquet
-              ? 'bg-[#fae8ef] border-[#c4829c]'
+              ? 'bg-white border-[#8f5270]'
               : 'bg-[#efe9f9] border-[#664b9c]'
           }`}
         >
           {isBouquet ? (
-            /* 3D Butterfly & Rose Pop-Up Emblem */
-            <img
-              src={BUTTERFLY_POPUP_IMG}
-              alt="3D Butterfly and Floral Pop-Up Card"
-              referrerPolicy="no-referrer"
-              draggable={false}
-              className="w-full h-full object-cover"
-            />
+            /* Folded 3D Butterfly & Rose Pop-Up Emblem (Matches Folded Card Edge) */
+            <div className="relative w-full h-full flex items-center justify-center bg-[#faf2f5] p-0.5">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 left-1/2 -translate-x-1/2 w-px bg-[#8f5270]/30"
+              />
+              <img
+                src={BUTTERFLY_POPUP_IMG}
+                alt="3D Butterfly and Floral Pop-Up Card"
+                referrerPolicy="no-referrer"
+                draggable={false}
+                className="relative z-10 w-full h-full object-contain"
+              />
+            </div>
           ) : (
             /* Mini Folded Corner-Crease 3D Cake Emblem */
             <div className="relative flex flex-col items-center justify-end h-10 pt-1">
@@ -995,7 +1001,7 @@ export const PopupCakeScrapCard: React.FC<{
               isBouquet ? 'text-[#7a3451]' : 'text-[#4f367a]'
             }`}
           >
-            {isBouquet ? '3D Butterfly Pop-Up' : 'Pop-Up Cake Card'}
+            {isBouquet ? 'Pop-Up Butterfly Card' : 'Pop-Up Cake Card'}
           </span>
           {isEditMode && onUpdateTitle ? (
             <input
@@ -1062,6 +1068,8 @@ export const HiddenNoteScrap: React.FC<{
         role="button"
         tabIndex={0}
         onKeyDown={(e) => {
+          const target = e.target as HTMLElement;
+          if (target.closest('input, textarea, button')) return;
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
             if (!opened) setOpened(true);
@@ -1116,9 +1124,10 @@ export const HiddenNoteScrap: React.FC<{
               onChange={(e) => onUpdateNote({ secretBody: e.target.value })}
               onClick={(e) => e.stopPropagation()}
               onPointerDown={(e) => e.stopPropagation()}
+              onKeyDown={(e) => e.stopPropagation()}
               rows={2}
               aria-label={`Edit note inside ${item.label}`}
-              className="w-full flex-1 mt-0.5 bg-white border border-[#b5a5d4] px-1 py-0.5 font-handwriting text-[12px] leading-tight text-[#251d3a] resize-none focus:outline-none"
+              className="w-full flex-1 mt-0.5 bg-white border border-[#b5a5d4] px-1 py-0.5 font-handwriting text-[12px] leading-tight text-[#251d3a] resize-none focus:outline-none select-text"
             />
           ) : (
             <p className="font-handwriting text-[13px] leading-tight text-[#251d3a] line-clamp-2">
@@ -1151,7 +1160,8 @@ export const HiddenNoteScrap: React.FC<{
               }}
               onClick={(e) => e.stopPropagation()}
               onPointerDown={(e) => e.stopPropagation()}
-              className="relative mt-0.5 w-full bg-white/95 border border-[#a5b4db] px-1 font-handwriting text-sm font-bold text-[#1d2647] focus:outline-none"
+              onKeyDown={(e) => e.stopPropagation()}
+              className="relative mt-0.5 w-full bg-white/95 border border-[#a5b4db] px-1 font-handwriting text-sm font-bold text-[#1d2647] focus:outline-none select-text"
             />
           ) : (
             <div className="relative flex items-center justify-between gap-1">
@@ -1187,6 +1197,8 @@ export const HiddenNoteScrap: React.FC<{
       role="button"
       tabIndex={0}
       onKeyDown={(e) => {
+        const target = e.target as HTMLElement;
+        if (target.closest('input, textarea, button')) return;
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           if (!opened) setOpened(true);
@@ -1262,9 +1274,10 @@ export const HiddenNoteScrap: React.FC<{
             onChange={(e) => onUpdateNote({ secretBody: e.target.value })}
             onClick={(e) => e.stopPropagation()}
             onPointerDown={(e) => e.stopPropagation()}
+            onKeyDown={(e) => e.stopPropagation()}
             rows={2}
             aria-label={`Edit note inside ${item.label}`}
-            className="relative w-full flex-1 bg-white border border-[#b5a5d4] px-1 py-0.5 font-handwriting text-[12px] leading-tight text-[#251e3d] resize-none focus:outline-none"
+            className="relative w-full flex-1 bg-white border border-[#b5a5d4] px-1 py-0.5 font-handwriting text-[12px] leading-tight text-[#251e3d] resize-none focus:outline-none select-text"
           />
         ) : (
           <p className="relative font-handwriting text-[13px] leading-[1.2] text-[#251e3d] line-clamp-3">
@@ -1283,7 +1296,8 @@ export const HiddenNoteScrap: React.FC<{
               }}
               onClick={(e) => e.stopPropagation()}
               onPointerDown={(e) => e.stopPropagation()}
-              className="w-full bg-white border border-[#b5a5d4] px-1 font-handwriting text-xs font-bold text-[#271f3d] focus:outline-none"
+              onKeyDown={(e) => e.stopPropagation()}
+              className="w-full bg-white border border-[#b5a5d4] px-1 font-handwriting text-xs font-bold text-[#271f3d] focus:outline-none select-text"
             />
           ) : (
             <>
@@ -1415,13 +1429,20 @@ export interface KeepsakePocketProps {
   couponBody: string;
   photo1Src: string;
   photo1Id: string;
+  photo1Title?: string;
+  photo1Monochrome?: boolean;
   photo2Src: string;
   photo2Id: string;
+  photo2Title?: string;
+  photo2Monochrome?: boolean;
+  globalMonochrome?: boolean;
   customItems?: PocketCustomItem[];
   pulledKeys?: string[];
   isEditMode?: boolean;
   onUpdatePocketTitle?: (val: string) => void;
   onOpenPhoto?: (photoId: string) => void;
+  onUploadSlotPhoto?: (slotKey: string, file: File) => void;
+  onToggleSlotMonochrome?: (slotKey: string) => void;
   onOpenFoldedLetter?: () => void;
   onOpenHiddenNote?: () => void;
   onOpenCouponNote?: () => void;
@@ -1452,13 +1473,20 @@ export const LayeredKeepsakePocket: React.FC<KeepsakePocketProps> = ({
   couponBody,
   photo1Src,
   photo1Id,
+  photo1Title = 'sweet 16 ♡',
+  photo1Monochrome = false,
   photo2Src,
   photo2Id,
+  photo2Title = 'blooms ✦',
+  photo2Monochrome = false,
+  globalMonochrome = false,
   customItems = [],
   pulledKeys = [],
   isEditMode = false,
   onUpdatePocketTitle,
   onOpenPhoto,
+  onUploadSlotPhoto,
+  onToggleSlotMonochrome,
   onOpenFoldedLetter,
   onOpenHiddenNote,
   onOpenCouponNote,
@@ -1483,13 +1511,16 @@ export const LayeredKeepsakePocket: React.FC<KeepsakePocketProps> = ({
   const suppressClickRef = useRef<string | null>(null);
 
   const [isComposerOpen, setIsComposerOpen] = useState(false);
-  const [newKind, setNewKind] = useState<'note' | 'gift' | 'photo'>('gift');
+  const [newKind, setNewKind] = useState<'note' | 'gift' | 'photo'>('photo');
   const [newTitle, setNewTitle] = useState('');
   const [newBody, setNewBody] = useState('');
   const [newPhotoSrc, setNewPhotoSrc] = useState('');
   const [newPhotoMediaType, setNewPhotoMediaType] = useState<'image' | 'video'>('image');
+  const [newPhotoMonochrome, setNewPhotoMonochrome] = useState(false);
   const [photoBusy, setPhotoBusy] = useState(false);
   const photoFileRef = useRef<HTMLInputElement>(null);
+  const slotPhotoInputRef = useRef<HTMLInputElement>(null);
+  const pendingSlotPhotoKeyRef = useRef<string | null>(null);
 
   type BuiltSlot = {
     key: string;
@@ -1498,6 +1529,7 @@ export const LayeredKeepsakePocket: React.FC<KeepsakePocketProps> = ({
     title: string;
     snippet: string;
     imageSrc?: string;
+    monochrome?: boolean;
     onClick: () => void;
     customId?: string;
   };
@@ -1523,10 +1555,18 @@ export const LayeredKeepsakePocket: React.FC<KeepsakePocketProps> = ({
       key: 'photo1',
       kind: 'photo',
       badge: 'Photo',
-      title: 'sweet 16 ♡',
+      title: photo1Title,
       snippet: '',
       imageSrc: photo1Src,
-      onClick: () => onOpenPhoto?.(photo1Id),
+      monochrome: photo1Monochrome,
+      onClick: () => {
+        if (photo1Src) {
+          onOpenPhoto?.(photo1Id);
+        } else {
+          pendingSlotPhotoKeyRef.current = 'photo1';
+          slotPhotoInputRef.current?.click();
+        }
+      },
     },
     {
       key: 'secret',
@@ -1540,10 +1580,18 @@ export const LayeredKeepsakePocket: React.FC<KeepsakePocketProps> = ({
       key: 'photo2',
       kind: 'photo',
       badge: 'Photo',
-      title: 'blooms ✦',
+      title: photo2Title,
       snippet: '',
       imageSrc: photo2Src,
-      onClick: () => onOpenPhoto?.(photo2Id),
+      monochrome: photo2Monochrome,
+      onClick: () => {
+        if (photo2Src) {
+          onOpenPhoto?.(photo2Id);
+        } else {
+          pendingSlotPhotoKeyRef.current = 'photo2';
+          slotPhotoInputRef.current?.click();
+        }
+      },
     },
     ...customItems.map((ci) => ({
       key: `custom-${ci.id}`,
@@ -1552,6 +1600,7 @@ export const LayeredKeepsakePocket: React.FC<KeepsakePocketProps> = ({
       title: ci.title,
       snippet: ci.body,
       imageSrc: ci.imageSrc,
+      monochrome: ci.monochrome,
       customId: ci.id,
       onClick: () => {
         if (ci.kind === 'photo' && ci.imageSrc && onOpenPhoto) {
@@ -1579,7 +1628,7 @@ export const LayeredKeepsakePocket: React.FC<KeepsakePocketProps> = ({
       setNewPhotoSrc(src);
       setNewPhotoMediaType(mediaType);
       if (!newTitle.trim()) {
-        setNewTitle(file.name.replace(/\.[^/.]+$/, '').slice(0, 22) || (mediaType === 'video' ? 'Pocket Clip' : 'Pocket Snap'));
+        setNewTitle(file.name.replace(/\.[^/.]+$/, '').slice(0, 22) || (mediaType === 'video' ? 'Pocket Clip' : 'Pocket Photo'));
       }
     } finally {
       setPhotoBusy(false);
@@ -1596,7 +1645,7 @@ export const LayeredKeepsakePocket: React.FC<KeepsakePocketProps> = ({
         : newKind === 'photo'
           ? newPhotoMediaType === 'video'
             ? 'Pocket Video Clip'
-            : 'Pocket Snapshot'
+            : 'Pocket Photo'
           : 'Pocket Note';
     const fallbackBody =
       newKind === 'gift'
@@ -1609,7 +1658,13 @@ export const LayeredKeepsakePocket: React.FC<KeepsakePocketProps> = ({
       kind: newKind,
       title: newTitle.trim() || fallbackTitle,
       body: newBody.trim() || fallbackBody,
-      ...(newKind === 'photo' ? { imageSrc: newPhotoSrc, mediaType: newPhotoMediaType } : {}),
+      ...(newKind === 'photo'
+        ? {
+            imageSrc: newPhotoSrc,
+            mediaType: newPhotoMediaType,
+            monochrome: newPhotoMonochrome,
+          }
+        : {}),
     };
     const nextTotal = allSlots.length + 1;
     setShelfPage(Math.max(0, Math.ceil(nextTotal / POCKET_PAGE_SIZE) - 1));
@@ -1619,6 +1674,7 @@ export const LayeredKeepsakePocket: React.FC<KeepsakePocketProps> = ({
     setNewBody('');
     setNewPhotoSrc('');
     setNewPhotoMediaType('image');
+    setNewPhotoMonochrome(false);
     setIsComposerOpen(false);
   };
 
@@ -1731,6 +1787,11 @@ export const LayeredKeepsakePocket: React.FC<KeepsakePocketProps> = ({
                     src={activePulledSlot.imageSrc}
                     alt={activePulledSlot.title}
                     variant="thumb"
+                    className={
+                      globalMonochrome || activePulledSlot.monochrome
+                        ? 'grayscale contrast-[1.08]'
+                        : ''
+                    }
                   />
                 </div>
               ) : (
@@ -1738,9 +1799,27 @@ export const LayeredKeepsakePocket: React.FC<KeepsakePocketProps> = ({
                   src={activePulledSlot.imageSrc}
                   alt={activePulledSlot.title}
                   referrerPolicy="no-referrer"
-                  className="w-16 h-16 object-cover border border-[#8e9ec7] shadow-xs shrink-0"
+                  className={`w-16 h-16 object-cover border border-[#8e9ec7] shadow-xs shrink-0 ${
+                    globalMonochrome || activePulledSlot.monochrome
+                      ? 'grayscale contrast-[1.08]'
+                      : ''
+                  }`}
                 />
               )
+            ) : activePulledSlot.kind === 'photo' && onUploadSlotPhoto ? (
+              <button
+                type="button"
+                data-no-drag="true"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  pendingSlotPhotoKeyRef.current = activePulledSlot.key;
+                  slotPhotoInputRef.current?.click();
+                }}
+                className="w-16 h-16 border border-dashed border-[#6b7fb5] bg-[#eef2fc] hover:bg-[#e1e8fa] text-[#233c73] flex flex-col items-center justify-center shrink-0 cursor-pointer"
+              >
+                <Camera className="w-4 h-4" />
+                <span className="font-mono-tabular text-[6.5px] uppercase mt-0.5">Add</span>
+              </button>
             ) : (
               <div className="w-12 h-14 rounded-[3px] bg-gradient-to-br from-[#233c73] to-[#4f367a] text-white flex flex-col items-center justify-center shrink-0 shadow-xs">
                 {kindIcon(activePulledSlot.kind)}
@@ -1754,7 +1833,6 @@ export const LayeredKeepsakePocket: React.FC<KeepsakePocketProps> = ({
                 Pulled From Pocket · {activePulledSlot.badge}
               </p>
               {(isEditMode || editingSlotKey === activePulledSlot.key) &&
-              activePulledSlot.kind !== 'photo' &&
               onUpdateSlotNote ? (
                 <div className="mt-0.5 space-y-1">
                   <input
@@ -1765,18 +1843,22 @@ export const LayeredKeepsakePocket: React.FC<KeepsakePocketProps> = ({
                       onUpdateSlotNote(activePulledSlot.key, { title: e.target.value })
                     }
                     onClick={(e) => e.stopPropagation()}
+                    onKeyDown={(e) => e.stopPropagation()}
                     className="w-full bg-white border border-[#9d8bc4] px-1.5 py-0.5 font-display font-bold text-xs text-[#18203d] focus:outline-none"
                   />
-                  <textarea
-                    data-no-drag="true"
-                    value={activePulledSlot.snippet}
-                    onChange={(e) =>
-                      onUpdateSlotNote(activePulledSlot.key, { body: e.target.value })
-                    }
-                    onClick={(e) => e.stopPropagation()}
-                    rows={2}
-                    className="w-full bg-white border border-[#9d8bc4] px-1.5 py-0.5 font-handwriting text-sm leading-tight text-[#323d63] resize-none focus:outline-none"
-                  />
+                  {activePulledSlot.kind !== 'photo' && (
+                    <textarea
+                      data-no-drag="true"
+                      value={activePulledSlot.snippet}
+                      onChange={(e) =>
+                        onUpdateSlotNote(activePulledSlot.key, { body: e.target.value })
+                      }
+                      onClick={(e) => e.stopPropagation()}
+                      onKeyDown={(e) => e.stopPropagation()}
+                      rows={2}
+                      className="w-full bg-white border border-[#9d8bc4] px-1.5 py-0.5 font-handwriting text-sm leading-tight text-[#323d63] resize-none focus:outline-none"
+                    />
+                  )}
                 </div>
               ) : (
                 <>
@@ -1791,7 +1873,7 @@ export const LayeredKeepsakePocket: React.FC<KeepsakePocketProps> = ({
                 </>
               )}
               <div className="flex flex-wrap items-center gap-1.5 mt-1.5">
-                {activePulledSlot.kind !== 'photo' && onUpdateSlotNote && (
+                {onUpdateSlotNote && (
                   <button
                     type="button"
                     data-no-drag="true"
@@ -1816,17 +1898,53 @@ export const LayeredKeepsakePocket: React.FC<KeepsakePocketProps> = ({
                     )}
                   </button>
                 )}
-                <button
-                  type="button"
-                  data-no-drag="true"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    activePulledSlot.onClick();
-                  }}
-                  className="px-2 py-0.5 bg-[#233c73] hover:bg-[#1a2e59] text-white font-mono-tabular text-[7.5px] uppercase tracking-wider cursor-pointer rounded-[2px]"
-                >
-                  Open Full →
-                </button>
+                {activePulledSlot.kind === 'photo' && onUploadSlotPhoto && (
+                  <button
+                    type="button"
+                    data-no-drag="true"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      pendingSlotPhotoKeyRef.current = activePulledSlot.key;
+                      slotPhotoInputRef.current?.click();
+                    }}
+                    className="inline-flex items-center gap-0.5 px-2 py-0.5 bg-[#e6ecf9] hover:bg-[#d5e0f5] border border-[#8094c4] text-[#1e2d5c] font-mono-tabular text-[7.5px] uppercase tracking-wider cursor-pointer rounded-[2px]"
+                  >
+                    <Camera className="w-2.5 h-2.5" />
+                    <span>{activePulledSlot.imageSrc ? 'Swap' : 'Upload'}</span>
+                  </button>
+                )}
+                {activePulledSlot.kind === 'photo' &&
+                  activePulledSlot.imageSrc &&
+                  onToggleSlotMonochrome && (
+                    <button
+                      type="button"
+                      data-no-drag="true"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onToggleSlotMonochrome(activePulledSlot.key);
+                      }}
+                      className={`px-2 py-0.5 border font-mono-tabular text-[7.5px] font-bold uppercase tracking-wider cursor-pointer rounded-[2px] ${
+                        globalMonochrome || activePulledSlot.monochrome
+                          ? 'bg-[#1c1f2e] border-[#1c1f2e] text-white'
+                          : 'bg-[#f2ecfa] border-[#9682ba] text-[#2e204f]'
+                      }`}
+                    >
+                      B&amp;W
+                    </button>
+                  )}
+                {(activePulledSlot.kind !== 'photo' || Boolean(activePulledSlot.imageSrc)) && (
+                  <button
+                    type="button"
+                    data-no-drag="true"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      activePulledSlot.onClick();
+                    }}
+                    className="px-2 py-0.5 bg-[#233c73] hover:bg-[#1a2e59] text-white font-mono-tabular text-[7.5px] uppercase tracking-wider cursor-pointer rounded-[2px]"
+                  >
+                    Open Full →
+                  </button>
+                )}
                 <button
                   type="button"
                   data-no-drag="true"
@@ -1952,23 +2070,41 @@ export const LayeredKeepsakePocket: React.FC<KeepsakePocketProps> = ({
                     />
                   </div>
 
-                  {slot.kind === 'photo' && slot.imageSrc ? (
+                  {slot.kind === 'photo' ? (
                     <div className="flex-1 flex flex-col min-h-0">
-                      <div className="w-full h-[54px] bg-[#dfe4f5] border border-[#96a6d1] overflow-hidden shrink-0">
-                        {isVideoSrc(slot.imageSrc) ? (
-                          <ScrapbookVideoFrame
-                            src={slot.imageSrc}
-                            alt={slot.title}
-                            variant="thumb"
-                          />
+                      <div className="w-full h-[54px] bg-[#dfe4f5] border border-[#96a6d1] overflow-hidden shrink-0 flex items-center justify-center">
+                        {slot.imageSrc ? (
+                          isVideoSrc(slot.imageSrc) ? (
+                            <ScrapbookVideoFrame
+                              src={slot.imageSrc}
+                              alt={slot.title}
+                              variant="thumb"
+                              className={
+                                globalMonochrome || slot.monochrome
+                                  ? 'grayscale contrast-[1.08]'
+                                  : ''
+                              }
+                            />
+                          ) : (
+                            <img
+                              src={slot.imageSrc}
+                              alt={slot.title}
+                              referrerPolicy="no-referrer"
+                              draggable={false}
+                              className={`w-full h-full object-cover ${
+                                globalMonochrome || slot.monochrome
+                                  ? 'grayscale contrast-[1.08]'
+                                  : ''
+                              }`}
+                            />
+                          )
                         ) : (
-                          <img
-                            src={slot.imageSrc}
-                            alt={slot.title}
-                            referrerPolicy="no-referrer"
-                            draggable={false}
-                            className="w-full h-full object-cover"
-                          />
+                          <div className="flex flex-col items-center justify-center text-[#364e8a]">
+                            <Camera className="w-4 h-4 opacity-75" />
+                            <span className="font-mono-tabular text-[6.5px] uppercase">
+                              + Photo
+                            </span>
+                          </div>
                         )}
                       </div>
                       <p className="font-handwriting text-[11px] font-bold leading-tight text-center mt-0.5 truncate">
@@ -2137,22 +2273,55 @@ export const LayeredKeepsakePocket: React.FC<KeepsakePocketProps> = ({
             )}
 
             {onAddCustomItem && (
-              <button
-                type="button"
-                data-no-drag="true"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setIsComposerOpen(true);
-                }}
-                className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#f6f4fb] hover:bg-white text-[#1e2d5c] border border-[#96a4cc] font-mono-tabular text-[8px] font-bold uppercase tracking-wider shadow-xs cursor-pointer transition-colors whitespace-nowrap rounded-[2px]"
-              >
-                <Plus className="w-3 h-3" />
-                <span>Add Card / Gift</span>
-              </button>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  data-no-drag="true"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setNewKind('photo');
+                    setIsComposerOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1 px-2 py-1 bg-[#e8eefb] hover:bg-white text-[#1e2d5c] border border-[#8da1cc] font-mono-tabular text-[8px] font-bold uppercase tracking-wider shadow-xs cursor-pointer transition-colors whitespace-nowrap rounded-[2px]"
+                >
+                  <Camera className="w-3 h-3" />
+                  <span>+ Photo</span>
+                </button>
+                <button
+                  type="button"
+                  data-no-drag="true"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setNewKind('gift');
+                    setIsComposerOpen(true);
+                  }}
+                  className="inline-flex items-center gap-1 px-2 py-1 bg-[#f6f4fb] hover:bg-white text-[#1e2d5c] border border-[#96a4cc] font-mono-tabular text-[8px] font-bold uppercase tracking-wider shadow-xs cursor-pointer transition-colors whitespace-nowrap rounded-[2px]"
+                >
+                  <Plus className="w-3 h-3" />
+                  <span>Note / Gift</span>
+                </button>
+              </div>
             )}
           </div>
         </div>
       </div>
+
+      {/* Hidden Shared Input for Direct Pocket Photo Slot Upload / Swap */}
+      <input
+        ref={slotPhotoInputRef}
+        type="file"
+        accept="image/*,video/*"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          const slotKey = pendingSlotPhotoKeyRef.current;
+          pendingSlotPhotoKeyRef.current = null;
+          if (f && slotKey && onUploadSlotPhoto) {
+            onUploadSlotPhoto(slotKey, f);
+          }
+          e.target.value = '';
+        }}
+        className="hidden"
+      />
 
       {/* ========== INLINE "+ ADD TO POCKET" COMPOSER CARD ========== */}
       {isComposerOpen && (
@@ -2235,19 +2404,37 @@ export const LayeredKeepsakePocket: React.FC<KeepsakePocketProps> = ({
                   onClick={() => photoFileRef.current?.click()}
                   className="px-2.5 py-1.5 bg-[#e6ecf7] hover:bg-[#d5e0f5] border border-[#8da1cc] font-mono-tabular text-[8.5px] uppercase text-[#253252] cursor-pointer"
                 >
-                  {photoBusy ? 'Loading...' : newPhotoSrc ? 'Swap Media' : 'Photo / Video'}
+                  {photoBusy ? 'Loading...' : newPhotoSrc ? 'Swap Media' : 'Choose Photo'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setNewPhotoMonochrome((m) => !m)}
+                  className={`px-2 py-1.5 border font-mono-tabular text-[8.5px] uppercase cursor-pointer ${
+                    newPhotoMonochrome
+                      ? 'bg-[#1c1f2e] border-[#1c1f2e] text-white font-bold'
+                      : 'bg-white border-[#8da1cc] text-[#253252]'
+                  }`}
+                >
+                  B&amp;W
                 </button>
                 {newPhotoSrc && (
                   isVideoSrc(newPhotoSrc, newPhotoMediaType) ? (
                     <div className="w-9 h-9 overflow-hidden border border-[#8e9ec7]">
-                      <ScrapbookVideoFrame src={newPhotoSrc} alt="Pocket video preview" variant="thumb" />
+                      <ScrapbookVideoFrame
+                        src={newPhotoSrc}
+                        alt="Pocket video preview"
+                        variant="thumb"
+                        className={newPhotoMonochrome ? 'grayscale contrast-[1.08]' : ''}
+                      />
                     </div>
                   ) : (
                     <img
                       src={newPhotoSrc}
                       alt="Pocket preview"
                       referrerPolicy="no-referrer"
-                      className="w-9 h-9 object-cover border border-[#96a4cc]"
+                      className={`w-9 h-9 object-cover border border-[#96a4cc] ${
+                        newPhotoMonochrome ? 'grayscale contrast-[1.08]' : ''
+                      }`}
                     />
                   )
                 )}
@@ -2622,7 +2809,7 @@ export const InteractivePopupSurpriseCard: React.FC<InteractivePopupSurpriseProp
 
           <div className="flex items-center gap-2 mt-2">
             <span className="font-handwriting text-base text-[#4d3d73]">
-              {allBlown ? 'Wish made & sealed! ✦' : `Tap candles to blow out for ${cleanName}!`}
+              {allBlown ? 'Wish made & sealed! ✦' : 'Tap candles to blow out!'}
             </span>
             {blownOut.some(Boolean) && (
               <button
@@ -2751,12 +2938,13 @@ export interface JeanPocketPhotoStripProps {
   stripTitle: string;
   pocketTag: string;
   isEditMode?: boolean;
+  globalMonochrome?: boolean;
   onUpdateStripTitle?: (val: string) => void;
   onUpdatePocketTag?: (val: string) => void;
   onUploadFrame: (frameId: string, file: File) => void;
   onOpenLightbox?: (frameId: string) => void;
-  onOpenCamera?: (frameId: string) => void;
   onUpdateFrameFit?: (frameId: string, photoFit: MediaFitConfig) => void;
+  onToggleFrameMonochrome?: (frameId: string) => void;
 }
 
 export const JeanPocketPhotoStrip: React.FC<JeanPocketPhotoStripProps> = ({
@@ -2764,12 +2952,13 @@ export const JeanPocketPhotoStrip: React.FC<JeanPocketPhotoStripProps> = ({
   stripTitle,
   pocketTag,
   isEditMode = false,
+  globalMonochrome = false,
   onUpdateStripTitle,
   onUpdatePocketTag,
   onUploadFrame,
   onOpenLightbox,
-  onOpenCamera,
   onUpdateFrameFit,
+  onToggleFrameMonochrome,
 }) => {
   const [stripPulled, setStripPulled] = useState(false);
   const [dragFrameId, setDragFrameId] = useState<string | null>(null);
@@ -2814,6 +3003,7 @@ export const JeanPocketPhotoStrip: React.FC<JeanPocketPhotoStripProps> = ({
               const hasImg = Boolean(frame.imageSrc);
               const fitMode = frame.photoFit?.fitMode || 'cover';
               const isContain = fitMode === 'contain' || fitMode === 'smart';
+              const isMono = Boolean(globalMonochrome || frame.monochrome);
               const isDragTarget = dragFrameId === frame.id;
 
               return (
@@ -2863,6 +3053,7 @@ export const JeanPocketPhotoStrip: React.FC<JeanPocketPhotoStripProps> = ({
                           src={frame.imageSrc}
                           alt={frame.label || `Video strip frame ${idx + 1}`}
                           variant="thumb"
+                          className={isMono ? 'grayscale contrast-[1.08]' : ''}
                         />
                       ) : (
                         <>
@@ -2873,7 +3064,9 @@ export const JeanPocketPhotoStrip: React.FC<JeanPocketPhotoStripProps> = ({
                               aria-hidden="true"
                               referrerPolicy="no-referrer"
                               draggable={false}
-                              className="absolute inset-0 w-full h-full object-cover scale-110 blur-sm opacity-45 select-none pointer-events-none"
+                              className={`absolute inset-0 w-full h-full object-cover scale-110 blur-sm opacity-45 select-none pointer-events-none ${
+                                isMono ? 'grayscale' : ''
+                              }`}
                             />
                           )}
                           <img
@@ -2882,6 +3075,8 @@ export const JeanPocketPhotoStrip: React.FC<JeanPocketPhotoStripProps> = ({
                             referrerPolicy="no-referrer"
                             draggable={false}
                             className={`relative z-[1] w-full h-full transition-transform select-none ${
+                              isMono ? 'grayscale contrast-[1.08]' : ''
+                            } ${
                               isContain ? 'object-contain' : 'object-cover group-hover:scale-105'
                             }`}
                           />
@@ -2897,20 +3092,24 @@ export const JeanPocketPhotoStrip: React.FC<JeanPocketPhotoStripProps> = ({
                     )}
                   </button>
 
-                  {/* Camera / Fit / Swap Mini Controls */}
+                  {/* B&W / Fit / Swap Mini Controls */}
                   <div className="opacity-0 group-hover:opacity-100 absolute bottom-1 right-1 z-10 flex items-center gap-1 transition-opacity">
-                    {onOpenCamera && (
+                    {hasImg && onToggleFrameMonochrome && (
                       <button
                         type="button"
                         data-no-drag="true"
                         onClick={(e) => {
                           e.stopPropagation();
-                          onOpenCamera(frame.id);
+                          onToggleFrameMonochrome(frame.id);
                         }}
-                        title="Snap Polaroid into this booth frame"
-                        className="px-1.5 py-0.5 bg-[#4f367a]/90 text-white font-mono-tabular text-[6px] uppercase rounded-xs cursor-pointer"
+                        title="Toggle monochrome B&W look"
+                        className={`px-1.5 py-0.5 font-mono-tabular text-[6px] font-bold uppercase rounded-xs cursor-pointer ${
+                          isMono
+                            ? 'bg-white text-[#141728]'
+                            : 'bg-[#1c2036]/90 text-white'
+                        }`}
                       >
-                        Snap
+                        B&amp;W
                       </button>
                     )}
                     {hasImg && onUpdateFrameFit && !isVideoSrc(frame.imageSrc, frame.mediaType) && (

@@ -2,7 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { RotateCcw, X } from 'lucide-react';
 import { FriendshipQuizData } from '../types/scrapbook';
 import { SortingHatIllustration } from './InteractiveScrapbookFeatures';
-import hogwartsCastleImg from '../assets/images/hogwarts_castle_medieval_1796962301018.jpg';
+import storybookGreatHallImg from '../assets/images/storybook_great_hall_1798356016908.jpg';
+
+const RAVENCLAW_CREST_IMG = '/assets/aistudio/ravenclaw_3914ecb9.webp';
 
 interface FriendshipQuizModalProps {
   isOpen: boolean;
@@ -99,7 +101,7 @@ export const FriendshipQuizModal: React.FC<FriendshipQuizModalProps> = ({
         <div className="p-6 sm:p-8 max-h-[84vh] overflow-y-auto text-[#25212d]">
           <div className="border-b border-dashed border-[#bfb094] pb-3 mb-5 pr-8">
             <p className="font-mono-tabular text-[10px] uppercase tracking-[0.18em] text-[#8f2e28]">
-              Index Card Quiz · {cleanName} Edition
+              Index Card Quiz · Keepsake Edition
             </p>
             <h2 className="font-display font-semibold text-2xl text-[#2b2017] mt-0.5">
               {quiz.title}
@@ -248,7 +250,7 @@ const RAVENCLAW_PROFILE = {
   crestInitial: 'R',
   motto: 'Wit beyond measure is man’s greatest treasure.',
   tribute:
-    'Quick-witted, endlessly curious, and always the first to spot every hidden detail and turn midnight talks into pure magic. Midnight blue & bronze suit you effortlessly, Shreshtha!',
+    'Quick-witted, endlessly curious, and always the first to spot every hidden detail and turn midnight talks into pure magic. Midnight blue & bronze suit you effortlessly!',
   commonRoomSpot:
     'Star-lit Astronomy Tower window alcove with warm cocoa, books & golden ink notes',
 };
@@ -475,39 +477,58 @@ export const HogwartsHouseModal: React.FC<HogwartsHouseModalProps> = ({
               Hogwarts Great Hall · Sorting Ceremony
             </p>
             <h2 className="font-display font-bold text-2xl text-[#1e2847] mt-0.5">
-              Sorting {cleanName} Into Her House
+              The Great Hall Sorting Ceremony
             </h2>
           </div>
 
-          {/* Hogwarts Great Hall Sorting Stage */}
-          <div className="relative mx-auto w-full h-56 border-2 border-[#4f367a] bg-[#13193b] overflow-hidden shadow-xl select-none">
+          {/* Hogwarts Great Hall Dramatic Sorting Stage */}
+          <div className="relative mx-auto w-full h-60 border-2 border-[#4f367a] bg-[#090d22] overflow-hidden shadow-2xl select-none">
             <img
-              src={hogwartsCastleImg}
-              alt="Hogwarts Great Hall and Castle Towers"
+              src={storybookGreatHallImg}
+              alt="Storybook Great Hall Candlelit Sorting Stage"
               referrerPolicy="no-referrer"
               draggable={false}
-              className="pointer-events-none absolute inset-0 w-full h-full object-cover opacity-85"
+              style={{
+                transform:
+                  stage === 'lowering'
+                    ? 'scale(1.06)'
+                    : stage === 'deliberating'
+                      ? `scale(${1.08 + Math.sin(clockSec * 2.5) * 0.025})`
+                      : 'scale(1.0)',
+              }}
+              className="pointer-events-none absolute inset-0 w-full h-full object-cover transition-transform duration-700"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0d1129]/88 via-[#191d42]/28 to-[#0d1229]/55"
+              className={`pointer-events-none absolute inset-0 transition-all duration-700 ${
+                stage === 'ravenclaw'
+                  ? 'bg-gradient-to-t from-[#060918]/92 via-[#101c4a]/48 to-[#070b1a]/62'
+                  : 'bg-gradient-to-t from-[#090b1b]/90 via-[#151838]/42 to-[#0b0e24]/58'
+              }`}
+            />
+
+            {/* Dramatic Spotlight Halo Behind Hat / Crest */}
+            <div
+              aria-hidden="true"
+              style={{
+                opacity: stage === 'deliberating' ? 0.55 + mouthOpen * 0.35 : stage === 'ravenclaw' ? 0.85 : 0.3,
+                transform: `translate(-50%, -50%) scale(${stage === 'ravenclaw' ? 1.25 : 0.9 + mouthOpen * 0.25})`,
+              }}
+              className={`pointer-events-none absolute left-1/2 top-[48%] w-52 h-52 rounded-full blur-2xl transition-all duration-500 ${
+                stage === 'ravenclaw'
+                  ? 'bg-radial from-[#4e85e8]/65 via-[#d8ab54]/30 to-transparent'
+                  : 'bg-radial from-[#f5c45e]/45 via-[#7356bd]/25 to-transparent'
+              }`}
             />
 
             {/* Floating House Crest Emblems During Deliberation */}
-            {stage !== 'lowering' &&
+            {stage === 'deliberating' &&
               houses.map((h) => {
                 const isRavenclaw = h.id === 'R';
                 if (clockSec < h.activeAt) return null;
-                const op =
-                  stage === 'ravenclaw'
-                    ? isRavenclaw
-                      ? 1
-                      : 0.18
-                    : clockSec >= h.fadeOutAt
-                      ? 0.25
-                      : 0.92;
-                const leftPct = stage === 'ravenclaw' && isRavenclaw ? 74 : (h.x / 420) * 100;
-                const topPct = stage === 'ravenclaw' && isRavenclaw ? 46 : (h.y / 210) * 100;
+                const op = clockSec >= h.fadeOutAt ? 0.22 : 0.95;
+                const leftPct = (h.x / 420) * 100;
+                const topPct = (h.y / 210) * 100;
                 return (
                   <div
                     key={h.id}
@@ -516,7 +537,7 @@ export const HogwartsHouseModal: React.FC<HogwartsHouseModalProps> = ({
                       top: `${topPct}%`,
                       opacity: op,
                       backgroundColor: h.color,
-                      transform: `translate(-50%, -50%) scale(${stage === 'ravenclaw' && isRavenclaw ? 1.32 : 1})`,
+                      transform: `translate(-50%, -50%) scale(${isRavenclaw ? 1.15 : 0.95})`,
                     }}
                     className={`absolute w-9 h-9 rounded-full border-2 flex items-center justify-center font-display font-bold text-sm text-white shadow-lg transition-all duration-300 z-10 ${
                       isRavenclaw ? 'border-[#e8c36b]' : 'border-white/65'
@@ -545,19 +566,22 @@ export const HogwartsHouseModal: React.FC<HogwartsHouseModalProps> = ({
               />
             ))}
 
-            {/* Center Sorting Hat Die-Cut Sticker + Spoken Brim Aura */}
+            {/* Stage 1 & 2: Dramatic Animated Sorting Hat; Stage 3: Sorting Hat Slides Left + Full Ravenclaw Crest Reveal */}
             <div
               style={{
-                transform: `translate(-50%, -50%) translateY(${hatYOffset * 0.65}px) rotate(${hatTiltDeg}deg)`,
+                left: stage === 'ravenclaw' ? '28%' : '50%',
+                transform: `translate(-50%, -50%) translateY(${hatYOffset * 0.65}px) rotate(${hatTiltDeg}deg) scale(${
+                  stage === 'ravenclaw' ? 0.86 : 1.05
+                })`,
               }}
-              className="absolute left-1/2 top-[48%] z-10 transition-transform duration-150"
+              className="absolute top-[48%] z-10 transition-all duration-700 ease-out"
             >
               {mouthOpen > 0.05 && (
                 <span
                   aria-hidden="true"
                   style={{
-                    opacity: Math.min(0.85, mouthOpen * 0.85),
-                    transform: `translate(-50%, -50%) scale(${0.85 + mouthOpen * 0.45})`,
+                    opacity: Math.min(0.88, mouthOpen * 0.88),
+                    transform: `translate(-50%, -50%) scale(${0.85 + mouthOpen * 0.48})`,
                   }}
                   className="pointer-events-none absolute left-1/2 top-[72%] w-16 h-6 rounded-full bg-radial from-[#9ebeff] via-[#e6c167]/60 to-transparent blur-xs"
                 />
@@ -567,22 +591,24 @@ export const HogwartsHouseModal: React.FC<HogwartsHouseModalProps> = ({
                 alt="Sorting Hat"
                 referrerPolicy="no-referrer"
                 draggable={false}
-                className="relative w-32 h-32 object-contain drop-shadow-[0_14px_24px_rgba(0,0,0,0.75)]"
+                className="relative w-32 h-32 object-contain drop-shadow-[0_14px_24px_rgba(0,0,0,0.8)]"
               />
             </div>
 
             {stage === 'ravenclaw' && (
-              <img
-                src="/assets/stickers/hp_crest_sticker.png"
-                alt="Hogwarts House Crest"
-                referrerPolicy="no-referrer"
-                draggable={false}
-                className="absolute top-3 left-3 w-12 h-12 object-contain drop-shadow-lg animate-bounce z-20"
-              />
+              <div className="animate-card-unfold-3d absolute right-[7%] top-1/2 -translate-y-1/2 w-[50%] max-w-[235px] h-[168px] bg-[#070b1a]/95 border-2 border-[#c99e4e] p-2.5 shadow-[0_14px_34px_rgba(8,14,38,0.85)] z-20 flex flex-col items-center justify-center">
+                <img
+                  src={RAVENCLAW_CREST_IMG}
+                  alt="Ravenclaw House Crest Emblem"
+                  referrerPolicy="no-referrer"
+                  draggable={false}
+                  className="w-full h-full object-contain drop-shadow-[0_6px_14px_rgba(74,132,235,0.45)]"
+                />
+              </div>
             )}
 
             {/* Stage Label Badge */}
-            <span className="absolute bottom-2 right-2.5 px-2.5 py-0.5 bg-[#11152c]/90 border border-[#7288cc] font-mono-tabular text-[8.5px] uppercase tracking-wider text-[#e2e9ff]">
+            <span className="absolute bottom-2 right-2.5 px-2.5 py-0.5 bg-[#0a0f26]/92 border border-[#7288cc] font-mono-tabular text-[8.5px] uppercase tracking-wider text-[#e2e9ff] z-20">
               {stage === 'lowering'
                 ? 'Placing Sorting Hat…'
                 : stage === 'deliberating'
@@ -608,20 +634,21 @@ export const HogwartsHouseModal: React.FC<HogwartsHouseModalProps> = ({
           {stage === 'ravenclaw' ? (
             <div className="mt-4 space-y-3 text-center animate-card-unfold-3d">
               <div className="flex items-center justify-center gap-3.5">
-                <div
-                  className="w-14 h-14 bg-gradient-to-br from-[#2a498a] via-[#1c3261] to-[#122042] text-[#f5ecd9] border-2 border-[#d4a550] flex items-center justify-center shadow-lg"
-                  style={{ borderRadius: '48% 52% 49% 51% / 51% 47% 53% 49%' }}
-                >
-                  <span className="font-display italic font-bold text-2xl">
-                    {RAVENCLAW_PROFILE.crestInitial}
-                  </span>
+                <div className="w-24 h-16 bg-[#050711] border-2 border-[#c99e4e] p-1 flex items-center justify-center shadow-lg shrink-0">
+                  <img
+                    src={RAVENCLAW_CREST_IMG}
+                    alt="Ravenclaw Shield"
+                    referrerPolicy="no-referrer"
+                    draggable={false}
+                    className="w-full h-full object-contain"
+                  />
                 </div>
                 <div className="text-left">
                   <p className="font-mono-tabular text-[9.5px] uppercase tracking-[0.18em] text-[#334b80]">
                     Official House Assignment
                   </p>
                   <h3 className="font-display font-bold text-3xl text-[#192c59] leading-none">
-                    Ravenclaw Tower
+                    Ravenclaw House
                   </h3>
                   <p className="font-serif-body italic text-xs text-[#4b5875] mt-0.5">
                     “{RAVENCLAW_PROFILE.motto}”

@@ -11,8 +11,10 @@ import { isMediaFile, isVideoSrc } from '../utils/mediaStorage';
 interface FilmStripProps {
   frames: FilmFrame[];
   isEditMode: boolean;
+  globalMonochrome?: boolean;
   onUploadFrame: (frameId: string, file: File) => void;
   onUpdateFit?: (frameId: string, fit: MediaFitConfig) => void;
+  onToggleMonochrome?: (frameId: string) => void;
   onUpdateLabel?: (frameId: string, label: string) => void;
   onOpenLightbox?: (frameId: string) => void;
 }
@@ -20,8 +22,10 @@ interface FilmStripProps {
 export const FilmStrip: React.FC<FilmStripProps> = ({
   frames,
   isEditMode,
+  globalMonochrome = false,
   onUploadFrame,
   onUpdateFit,
+  onToggleMonochrome,
   onUpdateLabel,
   onOpenLightbox,
 }) => {
@@ -43,6 +47,7 @@ export const FilmStrip: React.FC<FilmStripProps> = ({
           const hpRoom = resolveHogwartsRoomFromSrc(frame.imageSrc);
           const hasImage = Boolean(hpRoom) || (Boolean(frame.imageSrc) && !failedIds[frame.id]);
           const isContain = frame.photoFit?.fitMode === 'contain';
+          const isMonochrome = Boolean(globalMonochrome || frame.monochrome);
           const isDragHere = dragOverId === frame.id;
 
           return (
@@ -120,6 +125,7 @@ export const FilmStrip: React.FC<FilmStripProps> = ({
                         onError={() =>
                           setFailedIds((prev) => ({ ...prev, [frame.id]: true }))
                         }
+                        className={isMonochrome ? 'grayscale contrast-[1.08]' : ''}
                       />
                     ) : (
                       <>
@@ -129,7 +135,9 @@ export const FilmStrip: React.FC<FilmStripProps> = ({
                             alt=""
                             aria-hidden="true"
                             referrerPolicy="no-referrer"
-                            className="absolute inset-0 w-full h-full object-cover scale-115 blur-sm opacity-45 pointer-events-none"
+                            className={`absolute inset-0 w-full h-full object-cover scale-115 blur-sm opacity-45 pointer-events-none ${
+                              isMonochrome ? 'grayscale' : ''
+                            }`}
                           />
                         )}
                         <img
@@ -139,9 +147,9 @@ export const FilmStrip: React.FC<FilmStripProps> = ({
                           onError={() =>
                             setFailedIds((prev) => ({ ...prev, [frame.id]: true }))
                           }
-                          className={`relative z-10 w-full h-full contrast-[1.04] ${
-                            isContain ? 'object-contain' : 'object-cover'
-                          }`}
+                          className={`relative z-10 w-full h-full ${
+                            isMonochrome ? 'grayscale contrast-[1.08]' : 'contrast-[1.04]'
+                          } ${isContain ? 'object-contain' : 'object-cover'}`}
                         />
                       </>
                     )
@@ -158,6 +166,22 @@ export const FilmStrip: React.FC<FilmStripProps> = ({
                     </div>
                   )}
                 </button>
+
+                {isEditMode && hasImage && !hpRoom && onToggleMonochrome && (
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onToggleMonochrome(frame.id);
+                    }}
+                    title="Toggle monochrome B&W film look"
+                    className={`absolute bottom-0.5 left-0.5 z-30 px-1 py-0.5 text-[7px] font-mono-tabular font-bold rounded-xs cursor-pointer ${
+                      isMonochrome ? 'bg-white text-[#151828]' : 'bg-black/80 text-white'
+                    }`}
+                  >
+                    B&amp;W
+                  </button>
+                )}
 
                 {isEditMode && hasImage && !hpRoom && onUpdateFit && (
                   <button

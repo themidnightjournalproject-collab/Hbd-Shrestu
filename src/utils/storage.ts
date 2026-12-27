@@ -75,6 +75,8 @@ export function countAttachedPhotos(book: ScrapbookBook): number {
     if (spread.pocketItems?.length) {
       count += spread.pocketItems.filter((ci) => ci.kind === 'photo' && Boolean(ci.imageSrc)).length;
     }
+    if (spread.customTexts?.finPocketPhoto1Src) count += 1;
+    if (spread.customTexts?.finPocketPhoto2Src) count += 1;
   }
   return count;
 }

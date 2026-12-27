@@ -31,10 +31,10 @@ interface PolaroidCardProps {
   isEditMode: boolean;
   isSelected?: boolean;
   hasAnySelection?: boolean;
+  globalMonochrome?: boolean;
   containerRef: React.RefObject<HTMLElement | null>;
   onSelect?: (id: string) => void;
   onOpenLightbox?: (id: string) => void;
-  onOpenCamera?: (polaroidId: string, side: PageSide) => void;
   onUpdate: (id: string, patch: Partial<PolaroidItem>) => void;
   onDelete: (id: string) => void;
   onUploadPhoto: (id: string, file: File) => void;
@@ -48,10 +48,10 @@ export const PolaroidCard: React.FC<PolaroidCardProps> = ({
   isEditMode,
   isSelected = false,
   hasAnySelection = false,
+  globalMonochrome = false,
   containerRef,
   onSelect,
   onOpenLightbox,
-  onOpenCamera,
   onUpdate,
   onDelete,
   onUploadPhoto,
@@ -88,6 +88,7 @@ export const PolaroidCard: React.FC<PolaroidCardProps> = ({
   const innerZoom = item.photoFit?.zoom ?? 1;
   const innerOffsetX = item.photoFit?.offsetX ?? 0;
   const innerOffsetY = item.photoFit?.offsetY ?? 0;
+  const isMonochrome = Boolean(globalMonochrome || item.monochrome);
 
   useEffect(() => {
     setNaturalDims(null);
@@ -473,7 +474,9 @@ export const PolaroidCard: React.FC<PolaroidCardProps> = ({
                 alt={item.caption || 'Scrapbook video clipping'}
                 variant="inline"
                 onError={() => setImgError(true)}
-                className={`w-full h-full ${useContainLayout ? 'object-contain bg-[#141628]' : 'object-cover'}`}
+                className={`w-full h-full ${isMonochrome ? 'grayscale contrast-[1.08]' : ''} ${
+                  useContainLayout ? 'object-contain bg-[#141628]' : 'object-cover'
+                }`}
               />
             ) : (
               <>
@@ -483,7 +486,9 @@ export const PolaroidCard: React.FC<PolaroidCardProps> = ({
                     alt=""
                     aria-hidden="true"
                     referrerPolicy="no-referrer"
-                    className="absolute inset-0 w-full h-full object-cover scale-115 blur-md opacity-45 pointer-events-none"
+                    className={`absolute inset-0 w-full h-full object-cover scale-115 blur-md opacity-45 pointer-events-none ${
+                      isMonochrome ? 'grayscale' : ''
+                    }`}
                   />
                 )}
                 <img
@@ -503,9 +508,9 @@ export const PolaroidCard: React.FC<PolaroidCardProps> = ({
                         ? `translate(${innerOffsetX}%, ${innerOffsetY}%) scale(${innerZoom})`
                         : undefined,
                   }}
-                  className={`relative z-10 w-full h-full pointer-events-none contrast-[1.03] sepia-[0.06] transition-transform duration-150 ${
-                    useContainLayout ? 'object-contain' : 'object-cover'
-                  }`}
+                  className={`relative z-10 w-full h-full pointer-events-none transition-transform duration-150 ${
+                    isMonochrome ? 'grayscale contrast-[1.08]' : 'contrast-[1.03] sepia-[0.06]'
+                  } ${useContainLayout ? 'object-contain' : 'object-cover'}`}
                 />
                 <div
                   aria-hidden="true"
@@ -528,19 +533,6 @@ export const PolaroidCard: React.FC<PolaroidCardProps> = ({
                   Drop photo or click
                 </span>
               </button>
-              {onOpenCamera && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onOpenCamera(item.id, item.side);
-                  }}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-xs bg-[#3c59b8] hover:bg-[#2d4491] text-white text-[10px] font-medium cursor-pointer"
-                >
-                  <Camera className="w-2.5 h-2.5" />
-                  Take Polaroid
-                </button>
-              )}
             </div>
           )}
 
@@ -698,6 +690,18 @@ export const PolaroidCard: React.FC<PolaroidCardProps> = ({
             }`}
           >
             {fitMode === 'contain' ? 'Full' : 'Fill'}
+          </button>
+          <button
+            type="button"
+            onClick={() => onUpdate(item.id, { monochrome: !item.monochrome })}
+            title={isMonochrome ? 'Switch back to color' : 'Apply monochrome B&W finish'}
+            className={`px-1.5 py-0.5 text-[10px] font-mono-tabular font-semibold rounded cursor-pointer ${
+              isMonochrome
+                ? 'bg-[#eceef5] text-[#191b2b]'
+                : 'hover:bg-white/15 text-[#dfe3fa]'
+            }`}
+          >
+            B&amp;W
           </button>
           {item.imageSrc && !imgError && (
             <button

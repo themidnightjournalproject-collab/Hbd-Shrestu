@@ -171,6 +171,7 @@ export interface PolaroidItem {
   aspect: 'portrait' | 'square' | 'landscape';
   shape?: PolaroidShape;
   pin?: PolaroidPin;
+  monochrome?: boolean;
 }
 
 export interface StickyNoteItem {
@@ -190,6 +191,7 @@ export interface FilmFrame {
   mediaType?: 'image' | 'video';
   photoFit?: MediaFitConfig;
   label: string;
+  monochrome?: boolean;
 }
 
 export interface TicketStub {
@@ -333,6 +335,7 @@ export interface PocketCustomItem {
   body: string;
   imageSrc?: string;
   mediaType?: 'image' | 'video';
+  monochrome?: boolean;
 }
 
 export interface ScrapbookSpread {
@@ -363,6 +366,7 @@ export interface ScrapbookSpread {
     photoFit?: MediaFitConfig;
     dateStamp: string;
     caption: string;
+    monochrome?: boolean;
   };
   notes: StickyNoteItem[];
   itemPositions?: Record<string, SpreadItemPosition>;
@@ -399,6 +403,8 @@ export interface ScrapbookBook {
     offsetY: number;
   };
   backCoverNote?: string;
+  spineBookmarkLabel?: string;
+  monochromeMode?: boolean;
   updatedAt: string;
   spreads: ScrapbookSpread[];
 }
@@ -426,4 +432,5 @@ export interface LightboxPhotoEntry {
     funFact?: string;
   };
   spreadTitle: string;
+  monochrome?: boolean;
 }
