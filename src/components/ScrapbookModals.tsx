@@ -392,10 +392,11 @@ export const SecretRevealModal: React.FC<SecretRevealModalProps> = ({
   const [noteUnfolded, setNoteUnfolded] = useState<boolean>(false);
   const [modalEditing, setModalEditing] = useState<boolean>(isEditMode);
 
-  const effectiveEdit = isEditMode || modalEditing;
+  const effectiveEdit = isEditMode && modalEditing;
 
   const canEditPayload = Boolean(
-    payload &&
+    isEditMode &&
+      payload &&
       (('onSave' in payload && payload.onSave) ||
         ('onSaveLetter' in payload && payload.onSaveLetter) ||
         ('onSaveHedwig' in payload && payload.onSaveHedwig))
@@ -2032,7 +2033,7 @@ export const PopupBouquetModal: React.FC<PopupBouquetModalProps> = ({
   const [lastWishTag, setLastWishTag] = useState<string>('Open the pop-up card to spring open the butterflies!');
 
   const cleanName = recipientName.replace(/^For\s+/i, '').trim() || 'Shreshtha';
-  const effectiveEdit = isEditMode || modalEditing;
+  const effectiveEdit = isEditMode && modalEditing;
 
   useEffect(() => {
     setModalEditing(isEditMode);
@@ -2118,7 +2119,7 @@ export const PopupBouquetModal: React.FC<PopupBouquetModalProps> = ({
         <div className="h-2 w-full bg-gradient-to-r from-[#a65373] via-[#d894ad] to-[#7465b5]" />
 
         <div className="absolute top-3.5 right-3.5 flex items-center gap-1.5 z-30">
-          {onSave && (
+          {isEditMode && onSave && (
             <button
               type="button"
               onClick={() => {

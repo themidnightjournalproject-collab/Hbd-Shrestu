@@ -1047,7 +1047,7 @@ export const HiddenNoteScrap: React.FC<{
   const [inlineEditing, setInlineEditing] = useState(false);
   const isPocket = item.variant === 'pocket';
   const isFlap = item.variant === 'flap';
-  const canInlineEdit = Boolean(onUpdateNote || onUpdateLabel);
+  const canInlineEdit = Boolean(isEditMode && (onUpdateNote || onUpdateLabel));
   const editingActive = canInlineEdit && (inlineEditing || isEditMode);
 
   const handleToggle = (e: React.MouseEvent) => {
@@ -1080,8 +1080,16 @@ export const HiddenNoteScrap: React.FC<{
             else onOpen();
           }
         }}
-        title={opened ? `Open or edit note: ${item.label}` : `Pull card from pocket: ${item.label}`}
-        className="group relative w-44 h-[108px] cursor-grab active:cursor-grabbing select-none transition-transform duration-200 hover:-translate-y-0.5 focus:outline-none"
+        title={
+          opened
+            ? canInlineEdit
+              ? `Open or edit note: ${item.label}`
+              : `Read full note: ${item.label}`
+            : `Pull card from pocket: ${item.label}`
+        }
+        className={`group relative w-44 h-[108px] ${
+          isEditMode ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
+        } select-none transition-transform duration-200 hover:-translate-y-0.5 focus:outline-none`}
       >
         {/* Dark Back Wall of Pocket Sleeve */}
         <div
@@ -1099,10 +1107,16 @@ export const HiddenNoteScrap: React.FC<{
         >
           <div className="flex items-center justify-between gap-1 border-b border-dashed border-[#c9bee3] pb-0.5">
             <span className="font-mono-tabular text-[6.5px] uppercase tracking-[0.12em] text-[#4f367a] font-bold">
-              {editingActive ? 'Editing Note' : opened ? 'Tap Full / Edit' : 'Secret Card ↑'}
+              {editingActive
+                ? 'Editing Note'
+                : opened
+                  ? canInlineEdit
+                    ? 'Tap Full / Edit'
+                    : 'Tap Full'
+                  : 'Secret Card ↑'}
             </span>
             <div className="flex items-center gap-0.5">
-              {(opened || isEditMode) && onUpdateNote && (
+              {isEditMode && onUpdateNote && (
                 <button
                   type="button"
                   data-no-drag="true"
@@ -1209,8 +1223,16 @@ export const HiddenNoteScrap: React.FC<{
           else onOpen();
         }
       }}
-      title={opened ? `Edit or read full note: ${item.label}` : `Unfold gatefold note: ${item.label}`}
-      className="group relative w-48 h-[116px] cursor-grab active:cursor-grabbing select-none [perspective:860px] focus:outline-none"
+      title={
+        opened
+          ? canInlineEdit
+            ? `Edit or read full note: ${item.label}`
+            : `Read full note: ${item.label}`
+          : `Unfold gatefold note: ${item.label}`
+      }
+      className={`group relative w-48 h-[116px] ${
+        isEditMode ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
+      } select-none [perspective:860px] focus:outline-none`}
     >
       {/* Inner Revealed Note Base */}
       <div
@@ -1229,7 +1251,7 @@ export const HiddenNoteScrap: React.FC<{
             {editingActive ? 'Editing' : opened ? (isFlap ? 'Origami Open' : 'Note Unfolded') : 'Inside Note'}
           </span>
           <div className="flex items-center gap-1">
-            {(opened || isEditMode) && onUpdateNote && (
+            {isEditMode && onUpdateNote && (
               <button
                 type="button"
                 data-no-drag="true"
@@ -1318,7 +1340,7 @@ export const HiddenNoteScrap: React.FC<{
                 }}
                 className="font-mono-tabular text-[6.5px] uppercase tracking-wider text-[#233c73] underline shrink-0 cursor-pointer"
               >
-                Full / Edit →
+                {canInlineEdit ? 'Full / Edit →' : 'Full →'}
               </button>
             </>
           )}
@@ -2945,7 +2967,7 @@ export interface JeanPocketPhotoStripProps {
   globalMonochrome?: boolean;
   onUpdateStripTitle?: (val: string) => void;
   onUpdatePocketTag?: (val: string) => void;
-  onUploadFrame: (frameId: string, file: File) => void;
+  onUploadFrame?: (frameId: string, file: File) => void;
   onOpenLightbox?: (frameId: string) => void;
   onUpdateFrameFit?: (frameId: string, photoFit: MediaFitConfig) => void;
   onToggleFrameMonochrome?: (frameId: string) => void;
@@ -3009,9 +3031,9 @@ export const JeanPocketPhotoStrip: React.FC<JeanPocketPhotoStripProps> = ({
     e: React.PointerEvent<HTMLButtonElement>,
     frame: FilmFrame
   ) => {
+    if (!isEditMode || !onUpdateFrameFit) return;
     if (!frame.imageSrc || isVideoSrc(frame.imageSrc, frame.mediaType)) return;
     if (e.button !== 0 && e.pointerType === 'mouse') return;
-    if (!onUpdateFrameFit) return;
 
     e.stopPropagation();
     const frameEl = frameRefs.current[frame.id] || e.currentTarget;
@@ -3227,18 +3249,21 @@ export const JeanPocketPhotoStrip: React.FC<JeanPocketPhotoStripProps> = ({
                 <div
                   key={frame.id}
                   onDragOver={(e) => {
+                    if (!isEditMode || !onUploadFrame) return;
                     e.preventDefault();
                     e.stopPropagation();
                     if (dragFrameId !== frame.id) setDragFrameId(frame.id);
                   }}
                   onDragLeave={(e) => {
+                    if (!isEditMode) return;
                     e.stopPropagation();
                     if (dragFrameId === frame.id) setDragFrameId(null);
                   }}
                   onDrop={(e) => {
+                    setDragFrameId(null);
+                    if (!isEditMode || !onUploadFrame) return;
                     e.preventDefault();
                     e.stopPropagation();
-                    setDragFrameId(null);
                     const file = e.dataTransfer.files?.[0];
                     if (file && isMediaFile(file)) {
                       onUploadFrame(frame.id, file);
@@ -3259,27 +3284,31 @@ export const JeanPocketPhotoStrip: React.FC<JeanPocketPhotoStripProps> = ({
                     onClick={(e) => {
                       e.stopPropagation();
                       if (didPanRef.current) return;
-                      if (isEditMode || !hasImg) {
+                      if (isEditMode && onUploadFrame) {
                         inputRefs.current[frame.id]?.click();
-                      } else {
+                      } else if (hasImg) {
                         onOpenLightbox?.(frame.id);
                       }
                     }}
                     title={
-                      hasImg && !isVid
-                        ? `Drag inside frame to position · Click to ${isEditMode ? 'swap' : 'view'}`
-                        : isEditMode || !hasImg
-                          ? `Upload photo for strip frame #${idx + 1}`
-                          : `Open strip frame #${idx + 1}`
+                      isEditMode
+                        ? hasImg && !isVid
+                          ? 'Drag inside frame to position · Click to swap'
+                          : `Upload photo for strip frame #${idx + 1}`
+                        : hasImg
+                          ? `Open strip frame #${idx + 1}`
+                          : frame.label || `Frame #${idx + 1}`
                     }
                     className={`relative w-full h-[56px] overflow-hidden bg-[#dfe5f5] border flex items-center justify-center focus:outline-none ${
-                      hasImg && !isVid ? 'touch-none' : ''
+                      isEditMode && hasImg && !isVid ? 'touch-none' : ''
                     } ${
                       isPanning
                         ? 'cursor-grabbing border-[#4f367a] ring-2 ring-[#4f367a]/55'
-                        : hasImg && !isVid
+                        : isEditMode && hasImg && !isVid
                           ? 'cursor-grab border-[#9eb0d9]'
-                          : 'cursor-pointer border-[#9eb0d9]'
+                          : hasImg || isEditMode
+                            ? 'cursor-pointer border-[#9eb0d9]'
+                            : 'cursor-default border-[#9eb0d9]'
                     }`}
                   >
                     {hasImg ? (
@@ -3328,27 +3357,34 @@ export const JeanPocketPhotoStrip: React.FC<JeanPocketPhotoStripProps> = ({
                             } ${isContain ? 'object-contain' : 'object-cover'}`}
                           />
                           {/* Subtle top-left drag hint badge */}
-                          <span
-                            className={`pointer-events-none absolute top-1 left-1 z-10 inline-flex items-center gap-0.5 px-1 py-0.5 bg-[#141838]/78 text-white font-mono-tabular text-[5.5px] uppercase tracking-wider rounded-xs transition-opacity ${
-                              isPanning ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
-                            }`}
-                          >
-                            <Move className="w-2 h-2" />
-                            {isPanning ? 'Moving' : 'Drag'}
-                          </span>
+                          {isEditMode && onUpdateFrameFit && (
+                            <span
+                              className={`pointer-events-none absolute top-1 left-1 z-10 inline-flex items-center gap-0.5 px-1 py-0.5 bg-[#141838]/78 text-white font-mono-tabular text-[5.5px] uppercase tracking-wider rounded-xs transition-opacity ${
+                                isPanning ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+                              }`}
+                            >
+                              <Move className="w-2 h-2" />
+                              {isPanning ? 'Moving' : 'Drag'}
+                            </span>
+                          )}
                         </>
                       )
-                    ) : (
+                    ) : isEditMode ? (
                       <div className="flex flex-col items-center justify-center gap-0.5 text-[#2b4d91]">
                         <Camera className="w-4 h-4 opacity-75" />
                         <span className="font-mono-tabular text-[7.5px] uppercase">
                           + Photo / Drop
                         </span>
                       </div>
+                    ) : (
+                      <span className="font-mono-tabular text-[7.5px] uppercase text-[#566899]">
+                        {frame.label || `Frame ${idx + 1}`}
+                      </span>
                     )}
                   </button>
 
                   {/* Zoom / Reset / B&W / Fit / Swap Mini Controls */}
+                  {isEditMode && (
                   <div
                     className={`${
                       isPanning ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
@@ -3438,7 +3474,7 @@ export const JeanPocketPhotoStrip: React.FC<JeanPocketPhotoStripProps> = ({
                         {isContain ? 'Full' : 'Fit'}
                       </button>
                     )}
-                    {hasImg && (
+                    {hasImg && onUploadFrame && (
                       <button
                         type="button"
                         data-no-drag="true"
@@ -3454,6 +3490,7 @@ export const JeanPocketPhotoStrip: React.FC<JeanPocketPhotoStripProps> = ({
                       </button>
                     )}
                   </div>
+                  )}
 
                   <input
                     ref={(el) => {
@@ -3463,7 +3500,7 @@ export const JeanPocketPhotoStrip: React.FC<JeanPocketPhotoStripProps> = ({
                     accept="image/*,video/*"
                     onChange={(e) => {
                       const f = e.target.files?.[0];
-                      if (f) onUploadFrame(frame.id, f);
+                      if (f && onUploadFrame) onUploadFrame(frame.id, f);
                       e.target.value = '';
                     }}
                     className="hidden"

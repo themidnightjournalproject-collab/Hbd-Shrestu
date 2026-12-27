@@ -368,6 +368,7 @@ export const PolaroidCard: React.FC<PolaroidCardProps> = ({
       }}
       onPointerDown={handlePointerDown}
       onDragOver={(e) => {
+        if (!isEditMode) return;
         if (e.dataTransfer.types.includes('Files')) {
           e.preventDefault();
           e.stopPropagation();
@@ -375,11 +376,13 @@ export const PolaroidCard: React.FC<PolaroidCardProps> = ({
         }
       }}
       onDragLeave={(e) => {
+        if (!isEditMode) return;
         e.stopPropagation();
         setIsDragFileOver(false);
       }}
       onDrop={(e) => {
         setIsDragFileOver(false);
+        if (!isEditMode) return;
         const file = e.dataTransfer.files?.[0];
         if (file && isMediaFile(file)) {
           e.preventDefault();
@@ -520,19 +523,25 @@ export const PolaroidCard: React.FC<PolaroidCardProps> = ({
             )
           ) : (
             <div className="w-full h-full flex flex-col items-center justify-center gap-1.5 p-2 text-center bg-[#ece9f5] text-[#42466e]">
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  fileInputRef.current?.click();
-                }}
-                className="flex flex-col items-center justify-center gap-1 hover:text-[#1e2554] transition-colors cursor-pointer"
-              >
-                <Camera className="w-5 h-5 opacity-75" />
-                <span className="font-handwriting text-base leading-none">
-                  Drop photo or click
-                </span>
-              </button>
+              {isEditMode ? (
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    fileInputRef.current?.click();
+                  }}
+                  className="flex flex-col items-center justify-center gap-1 hover:text-[#1e2554] transition-colors cursor-pointer"
+                >
+                  <Camera className="w-5 h-5 opacity-75" />
+                  <span className="font-handwriting text-base leading-none">
+                    Drop photo or click
+                  </span>
+                </button>
+              ) : (
+                <div className="flex flex-col items-center justify-center gap-1 opacity-65">
+                  <Camera className="w-5 h-5" />
+                </div>
+              )}
             </div>
           )}
 

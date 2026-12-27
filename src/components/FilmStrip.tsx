@@ -68,6 +68,7 @@ export const FilmStrip: React.FC<FilmStripProps> = ({
               </div>
               <div
                 onDragOver={(e) => {
+                  if (!isEditMode) return;
                   if (e.dataTransfer.types.includes('Files')) {
                     e.preventDefault();
                     e.stopPropagation();
@@ -77,6 +78,7 @@ export const FilmStrip: React.FC<FilmStripProps> = ({
                 onDragLeave={() => setDragOverId((c) => (c === frame.id ? null : c))}
                 onDrop={(e) => {
                   setDragOverId(null);
+                  if (!isEditMode) return;
                   const file = e.dataTransfer.files?.[0];
                   if (file && isMediaFile(file)) {
                     e.preventDefault();
@@ -153,10 +155,16 @@ export const FilmStrip: React.FC<FilmStripProps> = ({
                         />
                       </>
                     )
-                  ) : (
+                  ) : isEditMode ? (
                     <div className="flex flex-col items-center justify-center text-[#a69e90] gap-1">
                       <Camera className="w-3.5 h-3.5 opacity-80" />
                       <span className="text-[9px]">Add</span>
+                    </div>
+                  ) : (
+                    <div className="flex flex-col items-center justify-center text-[#6e6778]">
+                      <span className="font-mono-tabular text-[8px] uppercase tracking-wider">
+                        {frame.label}
+                      </span>
                     </div>
                   )}
 

@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Camera,
   ChevronDown,
@@ -276,12 +276,6 @@ export const FrontCoverFace: React.FC<FrontCoverFaceProps> = ({
       onPointerCancel={(e) => {
         onEdgePointerUp?.(e);
       }}
-      onDoubleClick={(e) => {
-        if (!isEditMode && onEnableEditMode) {
-          e.stopPropagation();
-          onEnableEditMode();
-        }
-      }}
       onClick={(e) => {
         if (isInteractiveTarget(e.target as HTMLElement)) return;
         if (!onEdgePointerDown) {
@@ -470,15 +464,17 @@ export const FrontCoverFace: React.FC<FrontCoverFaceProps> = ({
       <div
         data-cover-photo="true"
         onDragOver={(e) => {
+          if (!isEditMode) return;
           e.preventDefault();
           e.stopPropagation();
           setPhotoDragOver(true);
         }}
         onDragLeave={() => setPhotoDragOver(false)}
         onDrop={(e) => {
+          setPhotoDragOver(false);
+          if (!isEditMode) return;
           e.preventDefault();
           e.stopPropagation();
-          setPhotoDragOver(false);
           handlePhotoFile(e.dataTransfer.files?.[0]);
         }}
         className="absolute left-[7%] bottom-[3%] w-[49%] h-[49%] z-20 group"
@@ -509,7 +505,7 @@ export const FrontCoverFace: React.FC<FrontCoverFaceProps> = ({
         <div
           onClick={(e) => {
             e.stopPropagation();
-            if (!coverPhoto) {
+            if (isEditMode && !coverPhoto) {
               fileInputRef.current?.click();
             }
           }}
@@ -519,8 +515,10 @@ export const FrontCoverFace: React.FC<FrontCoverFaceProps> = ({
               : `border-2 border-dashed ${
                   photoDragOver
                     ? 'border-[#1d4f8a] bg-[#f9f1df]/88 scale-[1.01]'
-                    : 'border-[#5c4329]/55 bg-[#efe3ce]/60 hover:bg-[#f6ecda]/78 hover:border-[#3e2b18]'
-                } cursor-pointer flex flex-col items-center justify-center p-4 text-center shadow-inner`
+                    : isEditMode
+                      ? 'border-[#5c4329]/55 bg-[#efe3ce]/60 hover:bg-[#f6ecda]/78 hover:border-[#3e2b18]'
+                      : 'border-[#5c4329]/55 bg-[#efe3ce]/60'
+                } ${isEditMode ? 'cursor-pointer' : ''} flex flex-col items-center justify-center p-4 text-center shadow-inner`
           }`}
         >
           {coverPhoto ? (
@@ -546,110 +544,114 @@ export const FrontCoverFace: React.FC<FrontCoverFaceProps> = ({
                 }`}
               />
 
-              {/* Subtle Hover / Edit Controls to Align Under Party Hat or Toggle Smart Fit */}
-              <div
-                data-cover-photo="true"
-                onClick={(e) => e.stopPropagation()}
-                className={`absolute inset-x-2 bottom-2 z-30 flex flex-wrap items-center justify-center gap-1 bg-[#1e1b33]/88 text-[#fbf5ea] px-2 py-1.5 rounded-sm shadow-lg transition-opacity ${
-                  isEditMode ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
-                }`}
-              >
-                <button
-                  type="button"
-                  onClick={() =>
-                    nudgeFit({
-                      fitMode: fit.fitMode === 'contain' ? 'cover' : 'contain',
-                      scale: 1,
-                      offsetX: 0,
-                      offsetY: 0,
-                    })
-                  }
-                  title="Toggle Full Fit vs Fill Frame"
-                  className={`px-1.5 py-0.5 text-[10px] font-medium rounded-xs cursor-pointer ${
-                    fit.fitMode === 'contain'
-                      ? 'bg-[#533a91] text-white'
-                      : 'bg-white/15 hover:bg-white/25'
-                  }`}
+              {/* Edit Controls to Align Under Party Hat or Toggle Smart Fit */}
+              {isEditMode && (
+                <div
+                  data-cover-photo="true"
+                  onClick={(e) => e.stopPropagation()}
+                  className="absolute inset-x-2 bottom-2 z-30 flex flex-wrap items-center justify-center gap-1 bg-[#1e1b33]/88 text-[#fbf5ea] px-2 py-1.5 rounded-sm shadow-lg transition-opacity opacity-100"
                 >
-                  {fit.fitMode === 'contain' ? 'Full' : 'Fit'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => nudgeFit({ offsetY: fit.offsetY - 5 })}
-                  title="Move photo up"
-                  className="p-1 hover:bg-white/15 rounded-xs"
-                >
-                  <ChevronUp className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => nudgeFit({ offsetY: fit.offsetY + 5 })}
-                  title="Move photo down"
-                  className="p-1 hover:bg-white/15 rounded-xs"
-                >
-                  <ChevronDown className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => nudgeFit({ offsetX: fit.offsetX - 5 })}
-                  title="Move photo left"
-                  className="p-1 hover:bg-white/15 rounded-xs"
-                >
-                  <ChevronLeft className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => nudgeFit({ offsetX: fit.offsetX + 5 })}
-                  title="Move photo right"
-                  className="p-1 hover:bg-white/15 rounded-xs"
-                >
-                  <ChevronRight className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => nudgeFit({ scale: fit.scale + 0.1 })}
-                  title="Zoom in"
-                  className="p-1 hover:bg-white/15 rounded-xs"
-                >
-                  <ZoomIn className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => nudgeFit({ scale: fit.scale - 0.1 })}
-                  title="Zoom out"
-                  className="p-1 hover:bg-white/15 rounded-xs"
-                >
-                  <ZoomOut className="w-3.5 h-3.5" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium bg-white/15 hover:bg-white/25 rounded-xs"
-                >
-                  <Upload className="w-3 h-3" />
-                  <span>Swap</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={onClearCoverPhoto}
-                  title="Remove cover picture"
-                  className="p-1 text-[#ffb3ad] hover:bg-white/15 rounded-xs"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                </button>
-              </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      nudgeFit({
+                        fitMode: fit.fitMode === 'contain' ? 'cover' : 'contain',
+                        scale: 1,
+                        offsetX: 0,
+                        offsetY: 0,
+                      })
+                    }
+                    title="Toggle Full Fit vs Fill Frame"
+                    className={`px-1.5 py-0.5 text-[10px] font-medium rounded-xs cursor-pointer ${
+                      fit.fitMode === 'contain'
+                        ? 'bg-[#533a91] text-white'
+                        : 'bg-white/15 hover:bg-white/25'
+                    }`}
+                  >
+                    {fit.fitMode === 'contain' ? 'Full' : 'Fit'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => nudgeFit({ offsetY: fit.offsetY - 5 })}
+                    title="Move photo up"
+                    className="p-1 hover:bg-white/15 rounded-xs"
+                  >
+                    <ChevronUp className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => nudgeFit({ offsetY: fit.offsetY + 5 })}
+                    title="Move photo down"
+                    className="p-1 hover:bg-white/15 rounded-xs"
+                  >
+                    <ChevronDown className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => nudgeFit({ offsetX: fit.offsetX - 5 })}
+                    title="Move photo left"
+                    className="p-1 hover:bg-white/15 rounded-xs"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => nudgeFit({ offsetX: fit.offsetX + 5 })}
+                    title="Move photo right"
+                    className="p-1 hover:bg-white/15 rounded-xs"
+                  >
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => nudgeFit({ scale: fit.scale + 0.1 })}
+                    title="Zoom in"
+                    className="p-1 hover:bg-white/15 rounded-xs"
+                  >
+                    <ZoomIn className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => nudgeFit({ scale: fit.scale - 0.1 })}
+                    title="Zoom out"
+                    className="p-1 hover:bg-white/15 rounded-xs"
+                  >
+                    <ZoomOut className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-medium bg-white/15 hover:bg-white/25 rounded-xs"
+                  >
+                    <Upload className="w-3 h-3" />
+                    <span>Swap</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onClearCoverPhoto}
+                    title="Remove cover picture"
+                    className="p-1 text-[#ffb3ad] hover:bg-white/15 rounded-xs"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
             </>
           ) : (
             <div className="flex flex-col items-center gap-1.5 pointer-events-none pt-3">
               <div className="w-11 h-11 rounded-full bg-[#e3d2b6] border border-[#967754] flex items-center justify-center text-[#4d3721] shadow-xs">
                 <Camera className="w-5 h-5" />
               </div>
-              <p className="font-handwriting text-xl font-bold text-[#3b2916] leading-tight">
-                Add Cover Picture
-              </p>
-              <p className="font-mono-tabular text-[10px] uppercase tracking-wider text-[#6e5235]">
-                Click or Drop Photo Here
-              </p>
+              {isEditMode && (
+                <>
+                  <p className="font-handwriting text-xl font-bold text-[#3b2916] leading-tight">
+                    Add Cover Picture
+                  </p>
+                  <p className="font-mono-tabular text-[10px] uppercase tracking-wider text-[#6e5235]">
+                    Click or Drop Photo Here
+                  </p>
+                </>
+              )}
             </div>
           )}
         </div>
@@ -1103,22 +1105,9 @@ const BookmarkRibbonTag: React.FC<{
           className="w-full bg-white/95 text-[#1e2447] text-center font-handwriting text-[11px] font-bold leading-tight px-0.5 py-0.5 rounded-xs border border-white focus:outline-none"
         />
       ) : (
-        <button
-          type="button"
-          data-no-drag="true"
-          onDoubleClick={(e) => {
-            e.stopPropagation();
-            setInlineEditing(true);
-          }}
-          onClick={(e) => {
-            e.stopPropagation();
-            setInlineEditing(true);
-          }}
-          title="Click to edit bookmark text"
-          className="w-full text-center font-handwriting text-[12px] font-bold leading-tight tracking-wide break-words cursor-text focus:outline-none"
-        >
+        <span className="w-full text-center font-handwriting text-[12px] font-bold leading-tight tracking-wide break-words">
           {text}
-        </button>
+        </span>
       )}
     </div>
   );
@@ -1247,6 +1236,30 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
   const pageRef = useRef<HTMLElement>(null);
   const [dragOver, setDragOver] = useState(false);
   const [editingPulledKey, setEditingPulledKey] = useState<string | null>(null);
+  const [localPulledPocketKeys, setLocalPulledPocketKeys] = useState<string[]>(() => {
+    try {
+      const raw = spread.customTexts?.pulledPocketKeys;
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      const raw = spread.customTexts?.pulledPocketKeys;
+      if (!raw) {
+        setLocalPulledPocketKeys([]);
+        return;
+      }
+      const parsed = JSON.parse(raw);
+      setLocalPulledPocketKeys(Array.isArray(parsed) ? parsed : []);
+    } catch {
+      setLocalPulledPocketKeys([]);
+    }
+  }, [spread.id, spread.customTexts?.pulledPocketKeys]);
 
   const isFirstSpread = spread.theme === 'cover';
   const isHogwartsSpread = spread.theme === 'hogwarts';
@@ -1297,8 +1310,9 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
   };
 
   const handleDrop = (e: React.DragEvent<HTMLElement>) => {
-    e.preventDefault();
     setDragOver(false);
+    if (!isEditMode) return;
+    e.preventDefault();
     const file = e.dataTransfer.files?.[0];
     if (!file || !isMediaFile(file) || !pageRef.current) return;
     const rect = pageRef.current.getBoundingClientRect();
@@ -1335,15 +1349,8 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
     <section
       ref={pageRef}
       onClick={handleBackgroundClick}
-      onDoubleClick={(e) => {
-        const target = e.target as HTMLElement;
-        if (target.closest('button, input, textarea, [data-interactive-item]')) return;
-        if (!isEditMode && onEnableEditMode) {
-          e.stopPropagation();
-          onEnableEditMode();
-        }
-      }}
       onDragOver={(e) => {
+        if (!isEditMode) return;
         e.preventDefault();
         setDragOver(true);
       }}
@@ -2359,18 +2366,25 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
 
               {/* Realistic Layered Stitched Pocket Holding Clickable Folded Letters, Gifts, Tiny Photos & Custom Items */}
               {(() => {
-                const pulledPocketKeys: string[] = (() => {
-                  try {
-                    const raw = spread.customTexts?.pulledPocketKeys;
-                    if (!raw) return [];
-                    const parsed = JSON.parse(raw);
-                    return Array.isArray(parsed) ? parsed : [];
-                  } catch {
-                    return [];
+                const pulledPocketKeys: string[] = isEditMode
+                  ? (() => {
+                      try {
+                        const raw = spread.customTexts?.pulledPocketKeys;
+                        if (!raw) return [];
+                        const parsed = JSON.parse(raw);
+                        return Array.isArray(parsed) ? parsed : [];
+                      } catch {
+                        return [];
+                      }
+                    })()
+                  : localPulledPocketKeys;
+                const setPulledPocketKeys = (next: string[]) => {
+                  if (isEditMode) {
+                    setTxt('pulledPocketKeys', JSON.stringify(next));
+                  } else {
+                    setLocalPulledPocketKeys(next);
                   }
-                })();
-                const setPulledPocketKeys = (next: string[]) =>
-                  setTxt('pulledPocketKeys', JSON.stringify(next));
+                };
 
                 const letterTitle = getTxt('finPocketLetterTitle', 'For Always ♡');
                 const letterBody = getTxt(
@@ -2664,10 +2678,12 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
                         customItems={spread.pocketItems || []}
                         pulledKeys={pulledPocketKeys}
                         isEditMode={isEditMode}
-                        onUpdatePocketTitle={(val) => setTxt('finPocketTitle', val)}
-                        onUpdateSlotNote={updatePocketSlotNote}
-                        onUploadSlotPhoto={handleUploadPocketPhoto}
-                        onToggleSlotMonochrome={togglePocketPhotoMono}
+                        onUpdatePocketTitle={
+                          isEditMode ? (val) => setTxt('finPocketTitle', val) : undefined
+                        }
+                        onUpdateSlotNote={isEditMode ? updatePocketSlotNote : undefined}
+                        onUploadSlotPhoto={isEditMode ? handleUploadPocketPhoto : undefined}
+                        onToggleSlotMonochrome={isEditMode ? togglePocketPhotoMono : undefined}
                         onOpenPhoto={(pid) => onOpenLightbox?.(pid)}
                         onPullOutItem={(key) => {
                           if (!pulledPocketKeys.includes(key)) {
@@ -2678,23 +2694,32 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
                           setPulledPocketKeys(pulledPocketKeys.filter((k) => k !== key))
                         }
                         onTuckAllItems={() => setPulledPocketKeys([])}
-                        onAddCustomItem={(item) =>
-                          onUpdateSpread({
-                            pocketItems: [...(spread.pocketItems || []), item],
-                          })
+                        onAddCustomItem={
+                          isEditMode
+                            ? (item) =>
+                                onUpdateSpread({
+                                  pocketItems: [...(spread.pocketItems || []), item],
+                                })
+                            : undefined
                         }
-                        onRemoveCustomItem={(id) => {
-                          const k = `custom-${id}`;
-                          onUpdateSpread({
-                            pocketItems: (spread.pocketItems || []).filter((ci) => ci.id !== id),
-                            customTexts: {
-                              ...(spread.customTexts || {}),
-                              pulledPocketKeys: JSON.stringify(
-                                pulledPocketKeys.filter((pk) => pk !== k)
-                              ),
-                            },
-                          });
-                        }}
+                        onRemoveCustomItem={
+                          isEditMode
+                            ? (id) => {
+                                const k = `custom-${id}`;
+                                onUpdateSpread({
+                                  pocketItems: (spread.pocketItems || []).filter(
+                                    (ci) => ci.id !== id
+                                  ),
+                                  customTexts: {
+                                    ...(spread.customTexts || {}),
+                                    pulledPocketKeys: JSON.stringify(
+                                      pulledPocketKeys.filter((pk) => pk !== k)
+                                    ),
+                                  },
+                                });
+                              }
+                            : undefined
+                        }
                         onOpenCustomItem={(item) =>
                           openModalForKey(`custom-${item.id}`)
                         }
@@ -2749,7 +2774,7 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
 
                       const defPos = pulledDefaults[idx % pulledDefaults.length];
                       const scrapId = `pulledPocket-${key}`;
-                      const isEditingCard = isEditMode || editingPulledKey === key;
+                      const isEditingCard = isEditMode && (isEditMode || editingPulledKey === key);
                       const isGray = Boolean(globalMonochrome || imgMono);
                       const cardStyle =
                         kind === 'gift'
@@ -2779,7 +2804,9 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
                           zIndexClass="z-35"
                         >
                           <div
-                            className={`w-[215px] p-2.5 shadow-[0_14px_28px_rgba(16,12,28,0.34)] select-none cursor-grab active:cursor-grabbing animate-pocket-pull-out ${cardStyle}`}
+                            className={`w-[215px] p-2.5 shadow-[0_14px_28px_rgba(16,12,28,0.34)] select-none ${
+                              isEditMode ? 'cursor-grab active:cursor-grabbing' : ''
+                            } animate-pocket-pull-out ${cardStyle}`}
                           >
                             <div className="flex items-center justify-between gap-1 border-b border-dashed border-black/15 pb-1 mb-1.5">
                               <span className="font-mono-tabular text-[7px] uppercase tracking-wider font-bold opacity-80">
@@ -2792,18 +2819,20 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
                                       : '📝 Secret Note'}
                               </span>
                               <div className="flex items-center gap-1">
-                                <button
-                                  type="button"
-                                  data-no-drag="true"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setEditingPulledKey((curr) => (curr === key ? null : key));
-                                  }}
-                                  className="px-1.5 py-0.5 bg-white/85 hover:bg-white border border-black/20 font-mono-tabular text-[6.5px] uppercase cursor-pointer"
-                                >
-                                  {editingPulledKey === key ? 'Save' : 'Edit'}
-                                </button>
-                                {kind === 'photo' && imgSrc && (
+                                {isEditMode && (
+                                  <button
+                                    type="button"
+                                    data-no-drag="true"
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      setEditingPulledKey((curr) => (curr === key ? null : key));
+                                    }}
+                                    className="px-1.5 py-0.5 bg-white/85 hover:bg-white border border-black/20 font-mono-tabular text-[6.5px] uppercase cursor-pointer"
+                                  >
+                                    {editingPulledKey === key ? 'Save' : 'Edit'}
+                                  </button>
+                                )}
+                                {isEditMode && kind === 'photo' && imgSrc && (
                                   <button
                                     type="button"
                                     data-no-drag="true"
@@ -2863,25 +2892,27 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
                                         isGray ? 'grayscale contrast-[1.08]' : ''
                                       }`}
                                     />
-                                    <label
-                                      data-no-drag="true"
-                                      onClick={(e) => e.stopPropagation()}
-                                      className="absolute bottom-1 right-1 px-1.5 py-0.5 bg-white/90 hover:bg-white border border-[#9682ba] text-[#28213a] font-mono-tabular text-[6.5px] uppercase cursor-pointer shadow-xs opacity-90"
-                                    >
-                                      Swap
-                                      <input
-                                        type="file"
-                                        accept="image/*,video/*"
-                                        className="hidden"
-                                        onChange={(e) => {
-                                          const f = e.target.files?.[0];
-                                          if (f) void handleUploadPocketPhoto(key, f);
-                                          e.target.value = '';
-                                        }}
-                                      />
-                                    </label>
+                                    {isEditMode && (
+                                      <label
+                                        data-no-drag="true"
+                                        onClick={(e) => e.stopPropagation()}
+                                        className="absolute bottom-1 right-1 px-1.5 py-0.5 bg-white/90 hover:bg-white border border-[#9682ba] text-[#28213a] font-mono-tabular text-[6.5px] uppercase cursor-pointer shadow-xs opacity-90"
+                                      >
+                                        Swap
+                                        <input
+                                          type="file"
+                                          accept="image/*,video/*"
+                                          className="hidden"
+                                          onChange={(e) => {
+                                            const f = e.target.files?.[0];
+                                            if (f) void handleUploadPocketPhoto(key, f);
+                                            e.target.value = '';
+                                          }}
+                                        />
+                                      </label>
+                                    )}
                                   </div>
-                                ) : (
+                                ) : isEditMode ? (
                                   <label
                                     data-no-drag="true"
                                     onClick={(e) => e.stopPropagation()}
@@ -2902,6 +2933,10 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
                                       }}
                                     />
                                   </label>
+                                ) : (
+                                  <div className="w-full h-24 border border-dashed border-[#8094c4]/60 bg-[#eef2fb] flex items-center justify-center text-[#1e2d5c]/65">
+                                    <Camera className="w-4 h-4" />
+                                  </div>
                                 )}
                                 {isEditingCard ? (
                                   <input
@@ -3029,67 +3064,84 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
                   pocketTag={getTxt('denimPocketTag', 'Sweet 16 Photo Booth')}
                   isEditMode={isEditMode}
                   globalMonochrome={globalMonochrome}
-                  onUpdateStripTitle={(title) =>
-                    onUpdateSpread({
-                      denimPhotoStrip: {
-                        frames:
-                          spread.denimPhotoStrip?.frames ||
-                          spread.filmStrip?.frames ||
-                          [],
-                        title,
-                      },
-                    })
+                  onUpdateStripTitle={
+                    isEditMode
+                      ? (title) =>
+                          onUpdateSpread({
+                            denimPhotoStrip: {
+                              frames:
+                                spread.denimPhotoStrip?.frames ||
+                                spread.filmStrip?.frames ||
+                                [],
+                              title,
+                            },
+                          })
+                      : undefined
                   }
-                  onUpdatePocketTag={(val) => setTxt('denimPocketTag', val)}
+                  onUpdatePocketTag={
+                    isEditMode ? (val) => setTxt('denimPocketTag', val) : undefined
+                  }
                   onOpenLightbox={(frameId) => onOpenLightbox?.(frameId)}
-                  onUpdateFrameFit={(frameId, photoFit) => {
-                    const currentFrames =
-                      spread.denimPhotoStrip?.frames ||
-                      spread.filmStrip?.frames ||
-                      [];
-                    onUpdateSpread({
-                      denimPhotoStrip: {
-                        title: spread.denimPhotoStrip?.title || 'Sweet 16 Booth',
-                        frames: currentFrames.map((f) =>
-                          f.id === frameId ? { ...f, photoFit } : f
-                        ),
-                      },
-                    });
-                  }}
-                  onToggleFrameMonochrome={(frameId) => {
-                    const currentFrames =
-                      spread.denimPhotoStrip?.frames ||
-                      spread.filmStrip?.frames ||
-                      [];
-                    onUpdateSpread({
-                      denimPhotoStrip: {
-                        title: spread.denimPhotoStrip?.title || 'Sweet 16 Booth',
-                        frames: currentFrames.map((f) =>
-                          f.id === frameId ? { ...f, monochrome: !f.monochrome } : f
-                        ),
-                      },
-                    });
-                  }}
-                  onUploadFrame={async (frameId, file) => {
-                    try {
-                      const { src, mediaType } = await processUploadedMedia(file);
-                      const currentFrames =
-                        spread.denimPhotoStrip?.frames ||
-                        spread.filmStrip?.frames ||
-                        [];
-                      onUpdateSpread({
-                        denimPhotoStrip: {
-                          title:
-                            spread.denimPhotoStrip?.title || 'Sweet 16 Booth',
-                          frames: currentFrames.map((f) =>
-                            f.id === frameId ? { ...f, imageSrc: src, mediaType } : f
-                          ),
-                        },
-                      });
-                    } catch {
-                      // ignore invalid file
-                    }
-                  }}
+                  onUpdateFrameFit={
+                    isEditMode
+                      ? (frameId, photoFit) => {
+                          const currentFrames =
+                            spread.denimPhotoStrip?.frames ||
+                            spread.filmStrip?.frames ||
+                            [];
+                          onUpdateSpread({
+                            denimPhotoStrip: {
+                              title: spread.denimPhotoStrip?.title || 'Sweet 16 Booth',
+                              frames: currentFrames.map((f) =>
+                                f.id === frameId ? { ...f, photoFit } : f
+                              ),
+                            },
+                          });
+                        }
+                      : undefined
+                  }
+                  onToggleFrameMonochrome={
+                    isEditMode
+                      ? (frameId) => {
+                          const currentFrames =
+                            spread.denimPhotoStrip?.frames ||
+                            spread.filmStrip?.frames ||
+                            [];
+                          onUpdateSpread({
+                            denimPhotoStrip: {
+                              title: spread.denimPhotoStrip?.title || 'Sweet 16 Booth',
+                              frames: currentFrames.map((f) =>
+                                f.id === frameId ? { ...f, monochrome: !f.monochrome } : f
+                              ),
+                            },
+                          });
+                        }
+                      : undefined
+                  }
+                  onUploadFrame={
+                    isEditMode
+                      ? async (frameId, file) => {
+                          try {
+                            const { src, mediaType } = await processUploadedMedia(file);
+                            const currentFrames =
+                              spread.denimPhotoStrip?.frames ||
+                              spread.filmStrip?.frames ||
+                              [];
+                            onUpdateSpread({
+                              denimPhotoStrip: {
+                                title:
+                                  spread.denimPhotoStrip?.title || 'Sweet 16 Booth',
+                                frames: currentFrames.map((f) =>
+                                  f.id === frameId ? { ...f, imageSrc: src, mediaType } : f
+                                ),
+                              },
+                            });
+                          } catch {
+                            // ignore invalid file
+                          }
+                        }
+                      : undefined
+                  }
                 />
               </DraggableScrap>
             </>
@@ -3531,19 +3583,25 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
           <HiddenNoteScrap
             item={hItem}
             isEditMode={isEditMode}
-            onUpdateLabel={(label) =>
-              onUpdateSpread({
-                extraHiddenNotes: (spread.extraHiddenNotes || []).map((n) =>
-                  n.id === hItem.id ? { ...n, label } : n
-                ),
-              })
+            onUpdateLabel={
+              isEditMode
+                ? (label) =>
+                    onUpdateSpread({
+                      extraHiddenNotes: (spread.extraHiddenNotes || []).map((n) =>
+                        n.id === hItem.id ? { ...n, label } : n
+                      ),
+                    })
+                : undefined
             }
-            onUpdateNote={(patch) =>
-              onUpdateSpread({
-                extraHiddenNotes: (spread.extraHiddenNotes || []).map((n) =>
-                  n.id === hItem.id ? { ...n, ...patch } : n
-                ),
-              })
+            onUpdateNote={
+              isEditMode
+                ? (patch) =>
+                    onUpdateSpread({
+                      extraHiddenNotes: (spread.extraHiddenNotes || []).map((n) =>
+                        n.id === hItem.id ? { ...n, ...patch } : n
+                      ),
+                    })
+                : undefined
             }
             onOpen={() =>
               onOpenSecretModal?.({
@@ -3844,7 +3902,7 @@ export const LeftPageFace: React.FC<PageFaceCommonProps> = ({
         </>
       )}
 
-      {dragOver && (
+      {isEditMode && dragOver && (
         <div className="absolute inset-3 z-40 border-2 border-dashed border-[#3b456b] bg-[#f5efe2]/88 flex flex-col items-center justify-center gap-2 rounded-sm pointer-events-none paper-fibers">
           <Upload className="w-6 h-6 text-[#3b456b]" />
           <p className="font-display italic text-base text-[#232028]">
@@ -3949,8 +4007,9 @@ export const RightPageFace: React.FC<RightPageFaceProps> = ({
   };
 
   const handleDrop = (e: React.DragEvent<HTMLElement>) => {
-    e.preventDefault();
     setDragOver(false);
+    if (!isEditMode) return;
+    e.preventDefault();
     const file = e.dataTransfer.files?.[0];
     if (!file || !isMediaFile(file) || !pageRef.current) return;
     const rect = pageRef.current.getBoundingClientRect();
@@ -3981,15 +4040,8 @@ export const RightPageFace: React.FC<RightPageFaceProps> = ({
     <section
       ref={pageRef}
       onClick={handleBackgroundClick}
-      onDoubleClick={(e) => {
-        const target = e.target as HTMLElement;
-        if (target.closest('button, input, textarea, [data-interactive-item]')) return;
-        if (!isEditMode && onEnableEditMode) {
-          e.stopPropagation();
-          onEnableEditMode();
-        }
-      }}
       onDragOver={(e) => {
+        if (!isEditMode) return;
         e.preventDefault();
         setDragOver(true);
       }}
@@ -5791,19 +5843,25 @@ export const RightPageFace: React.FC<RightPageFaceProps> = ({
           <HiddenNoteScrap
             item={hItem}
             isEditMode={isEditMode}
-            onUpdateLabel={(label) =>
-              onUpdateSpread({
-                extraHiddenNotes: (spread.extraHiddenNotes || []).map((n) =>
-                  n.id === hItem.id ? { ...n, label } : n
-                ),
-              })
+            onUpdateLabel={
+              isEditMode
+                ? (label) =>
+                    onUpdateSpread({
+                      extraHiddenNotes: (spread.extraHiddenNotes || []).map((n) =>
+                        n.id === hItem.id ? { ...n, label } : n
+                      ),
+                    })
+                : undefined
             }
-            onUpdateNote={(patch) =>
-              onUpdateSpread({
-                extraHiddenNotes: (spread.extraHiddenNotes || []).map((n) =>
-                  n.id === hItem.id ? { ...n, ...patch } : n
-                ),
-              })
+            onUpdateNote={
+              isEditMode
+                ? (patch) =>
+                    onUpdateSpread({
+                      extraHiddenNotes: (spread.extraHiddenNotes || []).map((n) =>
+                        n.id === hItem.id ? { ...n, ...patch } : n
+                      ),
+                    })
+                : undefined
             }
             onOpen={() =>
               onOpenSecretModal?.({
@@ -6090,7 +6148,7 @@ export const RightPageFace: React.FC<RightPageFaceProps> = ({
         </>
       )}
 
-      {dragOver && (
+      {isEditMode && dragOver && (
         <div className="absolute inset-3 z-40 border-2 border-dashed border-[#3b456b] bg-[#f5efe2]/88 flex flex-col items-center justify-center gap-2 rounded-sm pointer-events-none paper-fibers">
           <Upload className="w-6 h-6 text-[#3b456b]" />
           <p className="font-display italic text-base text-[#232028]">

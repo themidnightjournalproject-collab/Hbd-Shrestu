@@ -26,7 +26,7 @@ export const DraggableScrap: React.FC<DraggableScrapProps> = ({
   defaultPos,
   pos,
   isEditMode,
-  alwaysDraggable = false,
+  alwaysDraggable: _alwaysDraggable = false,
   allowButtonDrag = false,
   isSelected = false,
   hasAnySelection = false,
@@ -110,8 +110,8 @@ export const DraggableScrap: React.FC<DraggableScrapProps> = ({
   }, [dragOffset, containerRef, effectiveRot, id, maxX, maxY, onMove]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!isEditMode && !alwaysDraggable) return;
-    if (isEditMode) onSelect?.(id);
+    if (!isEditMode) return;
+    onSelect?.(id);
     const target = e.target as HTMLElement;
     if (
       target.closest(
@@ -145,7 +145,7 @@ export const DraggableScrap: React.FC<DraggableScrapProps> = ({
     setDragOffset({ dx: 0, dy: 0 });
   };
 
-  const canDrag = isEditMode || alwaysDraggable;
+  const canDrag = isEditMode;
   const transformStyle = dragOffset
     ? `translate3d(${dragOffset.dx}px, ${dragOffset.dy}px, 0) rotate(${effectiveRot}deg)`
     : `rotate(${effectiveRot}deg)`;

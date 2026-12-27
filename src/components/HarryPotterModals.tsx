@@ -1843,7 +1843,7 @@ export const HarrySpellOverlay: React.FC<HarrySpellOverlayProps> = ({
 
   const cleanName = recipientName.replace(/^For\s+/i, '').trim() || 'Shreshtha';
   const displayedWish = spellWish || `Happy 16th Birthday, ${cleanName}!`;
-  const canEditWish = isEditMode || inlineEditing;
+  const canEditWish = isEditMode && inlineEditing;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -2038,7 +2038,7 @@ export const HarrySpellOverlay: React.FC<HarrySpellOverlayProps> = ({
             <Sparkles className="w-3.5 h-3.5" />
             <span>Cast Spell Again</span>
           </button>
-          {onUpdateWish && (
+          {isEditMode && onUpdateWish && (
             <button
               type="button"
               onClick={() => setInlineEditing((prev) => !prev)}

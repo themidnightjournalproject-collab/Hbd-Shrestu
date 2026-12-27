@@ -48,7 +48,7 @@ export const StickerNode: React.FC<StickerNodeProps> = ({
   } | null>(null);
   const didDragRef = useRef(false);
 
-  const canDrag = true;
+  const canDrag = isEditMode;
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (!canDrag) return;
@@ -158,7 +158,7 @@ export const StickerNode: React.FC<StickerNodeProps> = ({
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
       onPointerCancel={handlePointerUp}
-      title={!isEditMode && clickHint ? `${clickHint} · Drag to move` : 'Drag to move sticker'}
+      title={isEditMode ? 'Drag to move sticker' : clickHint}
       style={{
         left: `${sticker.x}%`,
         top: `${sticker.y}%`,
@@ -167,7 +167,13 @@ export const StickerNode: React.FC<StickerNodeProps> = ({
       }}
       className={`group absolute select-none ${
         (isSelected && isEditMode) || dragOffset ? 'z-50' : 'z-30'
-      } cursor-grab active:cursor-grabbing hover:z-40 ${
+      } ${
+        canDrag
+          ? 'cursor-grab active:cursor-grabbing hover:z-40'
+          : isClickable
+            ? 'cursor-pointer hover:z-40'
+            : ''
+      } ${
         !isEditMode && isClickable && !dragOffset
           ? 'hover:scale-[1.04] transition-transform duration-150'
           : ''

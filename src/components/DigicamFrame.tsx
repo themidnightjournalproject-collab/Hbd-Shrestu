@@ -48,19 +48,20 @@ export const DigicamFrame: React.FC<DigicamFrameProps> = ({
 
   const handleScreenClick = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (!imageSrc || imgError) {
-      inputRef.current?.click();
+    if (isEditMode) {
+      if (!imageSrc || imgError || !isVideo) {
+        inputRef.current?.click();
+      }
       return;
     }
-    if (isEditMode && !isVideo) {
-      inputRef.current?.click();
-    } else if (!isVideo) {
+    if (imageSrc && !imgError && !isVideo) {
       onOpenLightbox?.();
     }
   };
 
   const handleDropPhoto = (e: React.DragEvent) => {
     setIsDragOver(false);
+    if (!isEditMode) return;
     const file = e.dataTransfer.files?.[0];
     if (file && isMediaFile(file)) {
       e.preventDefault();
@@ -82,6 +83,7 @@ export const DigicamFrame: React.FC<DigicamFrameProps> = ({
     return (
       <div
         onDragOver={(e) => {
+          if (!isEditMode) return;
           if (e.dataTransfer.types.includes('Files')) {
             e.preventDefault();
             e.stopPropagation();
@@ -106,8 +108,18 @@ export const DigicamFrame: React.FC<DigicamFrameProps> = ({
         <div
           data-no-drag="true"
           onClick={handleScreenClick}
-          title={imageSrc && !imgError ? 'Click to view or swap photo' : 'Click or drop photo onto camera screen'}
-          className={`absolute left-[8.5%] top-[14.5%] w-[58.5%] h-[66.5%] rounded-[2px] overflow-hidden cursor-pointer group bg-[#12141a] ${
+          title={
+            isEditMode
+              ? imageSrc && !imgError
+                ? 'Click to view or swap photo'
+                : 'Click or drop photo onto camera screen'
+              : imageSrc && !imgError && !isVideo
+                ? 'Click to view photo'
+                : caption || 'Camera memory'
+          }
+          className={`absolute left-[8.5%] top-[14.5%] w-[58.5%] h-[66.5%] rounded-[2px] overflow-hidden ${
+            isEditMode || (imageSrc && !imgError && !isVideo) ? 'cursor-pointer' : 'cursor-default'
+          } group bg-[#12141a] ${
             isDragOver ? 'ring-2 ring-[#8e74f0]' : ''
           }`}
         >
@@ -148,11 +160,13 @@ export const DigicamFrame: React.FC<DigicamFrameProps> = ({
               </>
             )
           ) : (
-            <div className="w-full h-full flex flex-col items-center justify-center gap-1 p-1.5 text-center bg-gradient-to-b from-[#232736] to-[#141720] text-[#e7e9ef] hover:text-white">
-              <Camera className="w-4 h-4 opacity-85 text-[#a9b4e8]" />
-              <span className="font-handwriting text-sm leading-none">
-                Tap or drop photo
-              </span>
+            <div className="w-full h-full flex flex-col items-center justify-center gap-1 p-1.5 text-center bg-gradient-to-b from-[#232736] to-[#141720] text-[#e7e9ef]">
+              <Camera className="w-4 h-4 opacity-70 text-[#a9b4e8]" />
+              {isEditMode && (
+                <span className="font-handwriting text-sm leading-none">
+                  Tap or drop photo
+                </span>
+              )}
             </div>
           )}
 
@@ -259,6 +273,7 @@ export const DigicamFrame: React.FC<DigicamFrameProps> = ({
   return (
     <div
       onDragOver={(e) => {
+        if (!isEditMode) return;
         if (e.dataTransfer.types.includes('Files')) {
           e.preventDefault();
           e.stopPropagation();
@@ -328,7 +343,7 @@ export const DigicamFrame: React.FC<DigicamFrameProps> = ({
           )
         ) : (
           <div className="w-full h-full flex items-center justify-center text-[#b5b0a6] font-handwriting text-lg">
-            Attach Photo / Video
+            {isEditMode ? 'Attach Photo / Video' : '35mm Proof'}
           </div>
         )}
 

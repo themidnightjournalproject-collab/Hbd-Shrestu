@@ -1,12 +1,7 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
-  Archive,
   Book,
-  BookOpen,
-  Check,
   Contrast,
-  Pencil,
-  Sparkles,
 } from 'lucide-react';
 import { DEFAULT_SCRAPBOOK } from './data/defaultScrapbook';
 import {
@@ -15,34 +10,14 @@ import {
   PlayableModalKind,
   PolaroidItem,
   ScrapbookBook,
-  ScrapbookCheckpoint,
   ScrapbookSpread,
   SelectedItemRef,
-  SpreadTheme,
   StickerItem,
-  StickerKind,
   StickyNoteItem,
 } from './types/scrapbook';
-import { detectMediaAspect, processUploadedPhoto } from './utils/imageUtils';
-import { deleteVideoBlob, processUploadedMedia } from './utils/mediaStorage';
-import {
-  countAttachedPhotos,
-  createCheckpoint,
-  deleteCheckpoint,
-  exportScrapbookBackup,
-  listCheckpoints,
-  loadScrapbook,
-  parseBackupFile,
-  saveScrapbook,
-} from './utils/storage';
+import { loadScrapbook, saveScrapbook } from './utils/storage';
 import { FlippingBook } from './components/FlippingBook';
 import { LeftPageFace, RightPageFace } from './components/BookPageFaces';
-import { CraftDrawer } from './components/CraftDrawer';
-import { BackupModal } from './components/BackupModal';
-import {
-  EphemeraCategory,
-  STICKER_CATALOG,
-} from './components/ScrapbookStickers';
 import {
   PhotoLightboxModal,
   PopupCakeModal,
@@ -72,8 +47,8 @@ import {
 import { VintageScrapbookBackdrop } from './components/VintageScrapbookBackdrop';
 
 const SEED_BACKUP_URL =
-  '/assets/aistudio/for-shreshtha-scrapbook-backup-2026-12-27__2__d3729726.json';
-const SEED_BACKUP_VERSION = '2026-12-27T09:38:29.179Z';
+  '/assets/aistudio/for-shreshtha-scrapbook-backup-2026-12-27__3__d2b67fe0.json';
+const SEED_BACKUP_VERSION = '2026-12-27T10:18:11.771Z';
 const SEED_MARKER_KEY = 'birthday_keepsake_seed_version';
 
 function stripButterflyPopup(book: ScrapbookBook): ScrapbookBook {
@@ -834,12 +809,8 @@ export default function App() {
   const [isLoaded, setIsLoaded] = useState(false);
   // 0 = closed hardcover; 1..spreads.length = open two-page spread
   const [openSheet, setOpenSheet] = useState(0);
-  const [isEditMode, setIsEditMode] = useState(false);
-  const [selectedItem, setSelectedItem] = useState<SelectedItemRef | null>(null);
-  const [isCraftOpen, setIsCraftOpen] = useState(false);
-  const [isBackupOpen, setIsBackupOpen] = useState(false);
-  const [checkpoints, setCheckpoints] = useState<ScrapbookCheckpoint[]>([]);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const isEditMode = false;
+  const selectedItem: SelectedItemRef | null = null;
   const [lightboxPhotoId, setLightboxPhotoId] = useState<string | null>(null);
   const [secretModal, setSecretModal] = useState<SecretModalPayload | null>(null);
   const [playableModal, setPlayableModal] = useState<PlayableModalKind | null>(null);
@@ -848,35 +819,10 @@ export default function App() {
   const [harrySpellOpen, setHarrySpellOpen] = useState(false);
   const [dobbyFreed, setDobbyFreed] = useState(false);
 
-  const saveTimerRef = useRef<number | null>(null);
-
   useEffect(() => {
     let active = true;
     async function init() {
       try {
-        const cps = await listCheckpoints();
-        let seededVersion: string | null = null;
-        try {
-          seededVersion = localStorage.getItem(SEED_MARKER_KEY);
-        } catch {
-          seededVersion = null;
-        }
-
-        if (seededVersion === SEED_BACKUP_VERSION) {
-          const saved = await loadScrapbook();
-          if (!active) return;
-          if (saved && Array.isArray(saved.spreads) && saved.spreads.length > 0) {
-            try {
-              setBook(stripButterflyPopup(normalizeBook(saved)));
-              setCheckpoints(Array.isArray(cps) ? cps : []);
-              return;
-            } catch {
-              // Fall through to re-seed from exact backup JSON
-            }
-          }
-        }
-
-        // Load exact attached backup JSON (with butterfly pop-up removed)
         try {
           const seeded = await fetchSeedBackup();
           if (!active) return;
@@ -888,7 +834,6 @@ export default function App() {
             // Ignore localStorage quota issues
           }
         } catch {
-          // Fallback to existing IndexedDB or default template if fetch fails
           const saved = await loadScrapbook();
           if (!active) return;
           if (saved && Array.isArray(saved.spreads) && saved.spreads.length > 0) {
@@ -897,7 +842,6 @@ export default function App() {
             setBook(stripButterflyPopup(DEFAULT_SCRAPBOOK));
           }
         }
-        setCheckpoints(Array.isArray(cps) ? cps : []);
       } catch {
         if (active) {
           setBook(stripButterflyPopup(DEFAULT_SCRAPBOOK));
@@ -915,31 +859,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (!isLoaded) return;
-    if (saveTimerRef.current) {
-      window.clearTimeout(saveTimerRef.current);
-    }
-    saveTimerRef.current = window.setTimeout(async () => {
-      await saveScrapbook(book);
-    }, 450);
-
-    return () => {
-      if (saveTimerRef.current) {
-        window.clearTimeout(saveTimerRef.current);
-      }
-    };
-  }, [book, isLoaded]);
-
-  useEffect(() => {
-    setSelectedItem(null);
-  }, [openSheet, isEditMode]);
-
-  useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setSelectedItem(null);
-        return;
-      }
       const tag = (e.target as HTMLElement)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.key === 'ArrowRight') {
@@ -952,18 +872,10 @@ export default function App() {
     return () => window.removeEventListener('keydown', handleKey);
   }, [book.spreads.length]);
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
-    window.setTimeout(() => {
-      setToastMessage((curr) => (curr === msg ? null : curr));
-    }, 2800);
-  };
-
   const isBookOpen = openSheet > 0 && openSheet <= book.spreads.length;
   const isAwayFromFrontCover = openSheet > 0;
   const safeSpreadIndex = Math.max(0, Math.min(openSheet - 1, book.spreads.length - 1));
   const activeSpread = book.spreads[safeSpreadIndex];
-  const photoCount = useMemo(() => countAttachedPhotos(book), [book]);
 
   const lightboxPhotos: LightboxPhotoEntry[] = useMemo(() => {
     const entries: LightboxPhotoEntry[] = [];
@@ -1067,517 +979,15 @@ export default function App() {
     return idx >= 0 ? idx : null;
   }, [lightboxPhotoId, lightboxPhotos]);
 
-  const updateSpread = (spreadId: string, patch: Partial<ScrapbookSpread>) => {
-    setBook((prev) => ({
-      ...prev,
-      updatedAt: new Date().toISOString(),
-      spreads: prev.spreads.map((sp) =>
-        sp.id === spreadId ? { ...sp, ...patch } : sp
-      ),
-    }));
-  };
-
-  const handleUpdatePolaroid = (spreadId: string, id: string, patch: Partial<PolaroidItem>) => {
-    const target = book.spreads.find((s) => s.id === spreadId);
-    if (!target) return;
-    updateSpread(spreadId, {
-      polaroids: target.polaroids.map((p) => (p.id === id ? { ...p, ...patch } : p)),
-    });
-  };
-
-  const handleDeletePolaroid = (spreadId: string, id: string) => {
-    const target = book.spreads.find((s) => s.id === spreadId);
-    if (!target) return;
-    const removed = target.polaroids.find((p) => p.id === id);
-    if (removed?.imageSrc) {
-      void deleteVideoBlob(removed.imageSrc);
-    }
-    updateSpread(spreadId, {
-      polaroids: target.polaroids.filter((p) => p.id !== id),
-    });
-    setSelectedItem((curr) => (curr?.id === id ? null : curr));
-  };
-
-  const handleUploadPolaroidPhoto = async (spreadId: string, id: string, file: File) => {
-    try {
-      const { src, mediaType } = await processUploadedMedia(file);
-      const detectedAspect = await detectMediaAspect(src, mediaType);
-      handleUpdatePolaroid(spreadId, id, {
-        imageSrc: src,
-        mediaType,
-        aspect: detectedAspect,
-        photoFit: { fitMode: 'smart', zoom: 1, offsetX: 0, offsetY: 0 },
-      });
-      setIsEditMode(true);
-      setSelectedItem({ spreadId, type: 'polaroid', id });
-      showToast(
-        mediaType === 'video'
-          ? 'Video clipping attached (Smart Fit)'
-          : 'Photo attached & Smart Fitted'
-      );
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not load media');
-    }
-  };
-
-  const handleUploadCoverPhoto = async (file: File) => {
-    try {
-      const dataUrl = await processUploadedPhoto(file);
-      setBook((prev) => ({
-        ...prev,
-        coverPhoto: dataUrl,
-        coverPhotoFit: { scale: 1, offsetX: 0, offsetY: 0, fitMode: 'cover' },
-        updatedAt: new Date().toISOString(),
-      }));
-      showToast('Cover photo added');
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not load image');
-    }
-  };
-
-  const handleClearCoverPhoto = () => {
-    setBook((prev) => ({
-      ...prev,
-      coverPhoto: '',
-      coverPhotoFit: { scale: 1, offsetX: 0, offsetY: 0, fitMode: 'cover' },
-      updatedAt: new Date().toISOString(),
-    }));
-    showToast('Cover photo removed');
-  };
-
-  const handleAttachNewPhotos = async (
-    spreadId: string,
-    files: FileList | null,
-    side: PageSide = 'left',
-    x?: number,
-    y?: number
-  ) => {
-    if (!files || files.length === 0) return;
-    const target = book.spreads.find((s) => s.id === spreadId) || activeSpread;
-    if (!isBookOpen) setOpenSheet(1);
-
-    const created: PolaroidItem[] = [];
-    let videoCount = 0;
-    for (let i = 0; i < files.length; i++) {
-      const file = files[i];
-      try {
-        const { src, mediaType } = await processUploadedMedia(file);
-        const detectedAspect = await detectMediaAspect(src, mediaType);
-        if (mediaType === 'video') videoCount += 1;
-        const offset = i * 5;
-        created.push({
-          id: `pol-${Date.now()}-${i}`,
-          side,
-          x: x ?? Math.min(54, 14 + ((target.polaroids.length + i) % 3) * 14 + offset),
-          y: y ?? Math.min(60, 18 + ((target.polaroids.length + i) % 3) * 12),
-          rotation: (i % 2 === 0 ? -1 : 1) * (2 + (i % 4)),
-          imageSrc: src,
-          mediaType,
-          caption: file.name.replace(/\.[^/.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 28),
-          tapeStyle:
-            target.theme === 'indian'
-              ? 'saffron'
-              : target.theme === 'italian'
-                ? 'sage'
-                : 'burgundy',
-          aspect: detectedAspect,
-          photoFit: { fitMode: 'smart', zoom: 1, offsetX: 0, offsetY: 0 },
-        });
-      } catch {
-        // skip invalid file
-      }
-    }
-    if (created.length > 0) {
-      updateSpread(target.id, {
-        polaroids: [...target.polaroids, ...created],
-      });
-      setIsEditMode(true);
-      setSelectedItem({
-        spreadId: target.id,
-        type: 'polaroid',
-        id: created[0].id,
-      });
-      showToast(
-        videoCount === created.length
-          ? `Added ${videoCount} video clipping${videoCount > 1 ? 's' : ''}`
-          : videoCount > 0
-            ? `Added ${created.length} photos & videos (Smart Fit)`
-            : `Added ${created.length} Polaroid${created.length > 1 ? 's' : ''} (Smart Fit)`
-      );
-    }
-  };
-
-  const handleTogglePhotoMonochrome = (photoId: string) => {
-    setBook((prev) => ({
-      ...prev,
-      updatedAt: new Date().toISOString(),
-      spreads: prev.spreads.map((sp) => {
-        if (sp.polaroids.some((p) => p.id === photoId)) {
-          return {
-            ...sp,
-            polaroids: sp.polaroids.map((p) =>
-              p.id === photoId ? { ...p, monochrome: !p.monochrome } : p
-            ),
-          };
-        }
-        if (sp.filmStrip?.frames?.some((f) => f.id === photoId)) {
-          return {
-            ...sp,
-            filmStrip: {
-              ...sp.filmStrip,
-              frames: sp.filmStrip.frames.map((f) =>
-                f.id === photoId ? { ...f, monochrome: !f.monochrome } : f
-              ),
-            },
-          };
-        }
-        if (photoId === `digicam-${sp.id}`) {
-          return {
-            ...sp,
-            digicam: { ...sp.digicam, monochrome: !sp.digicam.monochrome },
-          };
-        }
-        if (sp.denimPhotoStrip?.frames?.some((f) => f.id === photoId)) {
-          return {
-            ...sp,
-            denimPhotoStrip: {
-              ...sp.denimPhotoStrip,
-              frames: sp.denimPhotoStrip.frames.map((f) =>
-                f.id === photoId ? { ...f, monochrome: !f.monochrome } : f
-              ),
-            },
-          };
-        }
-        if (photoId === `pocket-slot-${sp.id}-photo1`) {
-          const curr = sp.customTexts?.finPocketPhoto1Mono === 'true';
-          return {
-            ...sp,
-            customTexts: {
-              ...(sp.customTexts || {}),
-              finPocketPhoto1Mono: curr ? 'false' : 'true',
-            },
-          };
-        }
-        if (photoId === `pocket-slot-${sp.id}-photo2`) {
-          const curr = sp.customTexts?.finPocketPhoto2Mono === 'true';
-          return {
-            ...sp,
-            customTexts: {
-              ...(sp.customTexts || {}),
-              finPocketPhoto2Mono: curr ? 'false' : 'true',
-            },
-          };
-        }
-        if (photoId.startsWith('pocket-photo-')) {
-          const cid = photoId.slice('pocket-photo-'.length);
-          if (sp.pocketItems?.some((ci) => ci.id === cid)) {
-            return {
-              ...sp,
-              pocketItems: sp.pocketItems.map((ci) =>
-                ci.id === cid ? { ...ci, monochrome: !ci.monochrome } : ci
-              ),
-            };
-          }
-        }
-        return sp;
-      }),
-    }));
-  };
-
-  const handleAddNote = (side: PageSide = 'left') => {
-    if (!isBookOpen) setOpenSheet(1);
-    const newNote: StickyNoteItem = {
-      id: `note-${Date.now()}`,
-      side,
-      x: 16 + (activeSpread.notes.length % 3) * 8,
-      y: 44 + (activeSpread.notes.length % 2) * 8,
-      rotation: activeSpread.notes.length % 2 === 0 ? -2 : 2,
-      title: 'Note',
-      body: 'Write a memory here...',
-      variant:
-        activeSpread.theme === 'italian'
-          ? 'sage'
-          : activeSpread.theme === 'indian'
-            ? 'blush'
-            : 'cream',
-    };
-    updateSpread(activeSpread.id, {
-      notes: [...activeSpread.notes, newNote],
-    });
-    setIsEditMode(true);
-    setSelectedItem({ spreadId: activeSpread.id, type: 'note', id: newNote.id });
-    showToast('Added scrap note');
-  };
-
-  const handleUpdateNote = (spreadId: string, id: string, patch: Partial<StickyNoteItem>) => {
-    const target = book.spreads.find((s) => s.id === spreadId);
-    if (!target) return;
-    updateSpread(spreadId, {
-      notes: target.notes.map((n) => (n.id === id ? { ...n, ...patch } : n)),
-    });
-  };
-
-  const handleDeleteNote = (spreadId: string, id: string) => {
-    const target = book.spreads.find((s) => s.id === spreadId);
-    if (!target) return;
-    updateSpread(spreadId, {
-      notes: target.notes.filter((n) => n.id !== id),
-    });
-    setSelectedItem((curr) => (curr?.id === id ? null : curr));
-  };
-
-  const handleAddSticker = (kind: StickerKind, side: PageSide = 'left') => {
-    if (!isBookOpen) setOpenSheet(1);
-    const count = (activeSpread.stickers || []).length;
-    const newSticker: StickerItem = {
-      id: `st-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-      kind,
-      side,
-      x: 18 + (count % 4) * 14,
-      y: 16 + (count % 3) * 18,
-      rotation: (count % 2 === 0 ? -1 : 1) * ((count % 3) * 6 + 4),
-      scale: 1,
-    };
-    updateSpread(activeSpread.id, {
-      stickers: [...(activeSpread.stickers || []), newSticker],
-    });
-    setIsEditMode(true);
-    setSelectedItem({
-      spreadId: activeSpread.id,
-      type: 'sticker',
-      id: newSticker.id,
-    });
-    showToast('Sticker placed on page');
-  };
-
-  const handleUpdateSticker = (spreadId: string, id: string, patch: Partial<StickerItem>) => {
-    const target = book.spreads.find((s) => s.id === spreadId);
-    if (!target) return;
-    updateSpread(spreadId, {
-      stickers: (target.stickers || []).map((st) =>
-        st.id === id ? { ...st, ...patch } : st
-      ),
-    });
-  };
-
-  const handleDeleteSticker = (spreadId: string, id: string) => {
-    const target = book.spreads.find((s) => s.id === spreadId);
-    if (!target) return;
-    updateSpread(spreadId, {
-      stickers: (target.stickers || []).filter((st) => st.id !== id),
-    });
-    setSelectedItem((curr) => (curr?.id === id ? null : curr));
-  };
-
-  const handleScatterStickers = (category: EphemeraCategory) => {
-    if (!isBookOpen) setOpenSheet(1);
-    const pool = STICKER_CATALOG.filter((s) => s.category === category);
-    const shuffled = [...pool].sort(() => Math.random() - 0.5).slice(0, 4);
-    const scattered: StickerItem[] = shuffled.map((item, idx) => ({
-      id: `st-${Date.now()}-${idx}-${Math.floor(Math.random() * 1000)}`,
-      kind: item.kind,
-      side: idx % 2 === 0 ? 'left' : 'right',
-      x: 8 + Math.floor(Math.random() * 68),
-      y: 8 + Math.floor(Math.random() * 68),
-      rotation: Math.floor(Math.random() * 20) - 10,
-      scale: 0.85 + Math.round(Math.random() * 20) / 100,
-    }));
-    updateSpread(activeSpread.id, {
-      stickers: [...(activeSpread.stickers || []), ...scattered],
-    });
-    setIsEditMode(true);
-    showToast(`Layered ${scattered.length} ${category.toLowerCase()} items`);
-  };
-
-  const handleUploadFilmFrame = async (spreadId: string, frameId: string, file: File) => {
-    const target = book.spreads.find((s) => s.id === spreadId);
-    if (!target) return;
-    try {
-      const { src, mediaType } = await processUploadedMedia(file);
-      updateSpread(spreadId, {
-        filmStrip: {
-          ...target.filmStrip,
-          frames: target.filmStrip.frames.map((f) =>
-            f.id === frameId ? { ...f, imageSrc: src, mediaType } : f
-          ),
-        },
-      });
-      showToast(mediaType === 'video' ? 'Video added to film strip' : 'Photo added to film strip');
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not load media');
-    }
-  };
-
-  const handleUploadDigicamPhoto = async (spreadId: string, file: File) => {
-    const target = book.spreads.find((s) => s.id === spreadId);
-    if (!target) return;
-    try {
-      const { src, mediaType } = await processUploadedMedia(file);
-      updateSpread(spreadId, {
-        digicam: {
-          ...target.digicam,
-          imageSrc: src,
-          mediaType,
-        },
-      });
-      showToast(mediaType === 'video' ? 'Updated camera video' : 'Updated camera photo');
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not load media');
-    }
-  };
-
-  const handleAddSpread = (tabLabel: string, theme: SpreadTheme) => {
-    const newSpread: ScrapbookSpread = {
-      id: `spread-${Date.now()}`,
-      tabLabel: tabLabel.slice(0, 14),
-      theme,
-      paperStyle:
-        theme === 'hogwarts' || theme === 'italian' || theme === 'finale'
-          ? 'parchment'
-          : 'grid',
-      cutoutWord: tabLabel.slice(0, 12),
-      blackTag: 'KEEPSAKE',
-      speechBubble: 'favorite chapter!',
-      milestoneDigits: ['0', String(book.spreads.length + 1).slice(-1)],
-      letterSalutation: 'Story from this day,',
-      letterBody:
-        'Write down the funniest moments, inside jokes, and favorite memories from this chapter here.',
-      letterSignOff: 'Always Remembered',
-      ticketStub: {
-        label: `${tabLabel} · Keepsake`,
-        headline: tabLabel,
-        detailLeft: 'Admit Two',
-        detailRight: 'Scrapbook Edition',
-        stamp: 'KEPT',
-      },
-      polaroids: [
-        {
-          id: `pol-${Date.now()}-1`,
-          side: 'left',
-          x: 8,
-          y: 16,
-          rotation: -3,
-          imageSrc: '',
-          caption: 'tap to attach your photo',
-          tapeStyle: theme === 'indian' ? 'saffron' : theme === 'italian' ? 'sage' : 'gold',
-          aspect: 'landscape',
-        },
-      ],
-      stickers: [
-        {
-          id: `st-${Date.now()}-1`,
-          kind:
-            theme === 'hogwarts'
-              ? 'hp_snitch'
-              : theme === 'basketball'
-                ? 'bb_ball'
-                : theme === 'italian'
-                  ? 'it_pasta'
-                  : theme === 'indian'
-                    ? 'in_panipuri'
-                    : 'craft_sparkle',
-          side: 'right',
-          x: 72,
-          y: 70,
-          rotation: -6,
-          scale: 1,
-        },
-      ],
-      filmStrip: {
-        enabled: theme !== 'denim',
-        frames:
-          theme === 'denim'
-            ? []
-            : [
-                { id: `fs-${Date.now()}-1`, imageSrc: '', label: '01' },
-                { id: `fs-${Date.now()}-2`, imageSrc: '', label: '02' },
-                { id: `fs-${Date.now()}-3`, imageSrc: '', label: '03' },
-              ],
-      },
-      denimPhotoStrip:
-        theme === 'denim'
-          ? {
-              title: `${tabLabel.slice(0, 14)} Booth`,
-              frames: [
-                { id: `den-${Date.now()}-1`, imageSrc: '', label: 'Photo 1' },
-                { id: `den-${Date.now()}-2`, imageSrc: '', label: 'Photo 2' },
-                { id: `den-${Date.now()}-3`, imageSrc: '', label: 'Photo 3' },
-                { id: `den-${Date.now()}-4`, imageSrc: '', label: 'Photo 4' },
-              ],
-            }
-          : undefined,
-      digicam: { enabled: false, imageSrc: '', dateStamp: '', caption: '' },
-      notes: [],
-    };
-
-    const nextSheet = book.spreads.length + 1;
-    setBook((prev) => ({
-      ...prev,
-      spreads: [...prev.spreads, newSpread],
-    }));
-    setOpenSheet(nextSheet);
-    setIsEditMode(true);
-    showToast(`Added "${tabLabel}" page`);
-  };
-
-  const handleDeleteSpread = (id: string) => {
-    if (book.spreads.length <= 1) return;
-    setBook((prev) => ({
-      ...prev,
-      spreads: prev.spreads.filter((sp) => sp.id !== id),
-    }));
-    setOpenSheet((prev) => Math.max(1, Math.min(prev, book.spreads.length - 1)));
-  };
-
-  const handleCreateCheckpoint = async (label: string) => {
-    await saveScrapbook(book);
-    await createCheckpoint(book, label);
-    const updated = await listCheckpoints();
-    setCheckpoints(updated);
-  };
-
-  const handleRestoreCheckpoint = async (checkpoint: ScrapbookCheckpoint) => {
-    const restored = normalizeBook(structuredClone(checkpoint.book));
-    setBook(restored);
-    await saveScrapbook(restored);
-    setOpenSheet(1);
-  };
-
-  const handleDeleteCheckpoint = async (id: string) => {
-    await deleteCheckpoint(id);
-    const updated = await listCheckpoints();
-    setCheckpoints(updated);
-  };
-
-  const handleImportBackup = async (file: File) => {
-    const raw = await parseBackupFile(file);
-    const restored = stripButterflyPopup(normalizeBook(raw));
-    setBook(restored);
-    await saveScrapbook(restored);
-    setOpenSheet(1);
-    showToast('Book restored from backup');
-  };
-
-  const handleResetDefault = async () => {
-    try {
-      const seeded = await fetchSeedBackup();
-      setBook(seeded);
-      await saveScrapbook(seeded);
-      try {
-        localStorage.setItem(SEED_MARKER_KEY, SEED_BACKUP_VERSION);
-      } catch {
-        // ignore
-      }
-      setOpenSheet(1);
-      showToast('Original scrapbook backup restored');
-    } catch {
-      const fresh = stripButterflyPopup(structuredClone(DEFAULT_SCRAPBOOK));
-      setBook(fresh);
-      await saveScrapbook(fresh);
-      setOpenSheet(1);
-      showToast('Starter book restored');
-    }
-  };
+  const noop = () => {};
+  const noopUpdateSpread = (_spreadId: string, _patch: Partial<ScrapbookSpread>) => {};
+  const noopUpdatePolaroid = (_spreadId: string, _id: string, _patch: Partial<PolaroidItem>) => {};
+  const noopDeleteById = (_spreadId: string, _id: string) => {};
+  const noopUploadById = (_spreadId: string, _id: string, _file: File) => {};
+  const noopDropPhoto = (_spreadId: string, _side: PageSide, _file: File, _x: number, _y: number) => {};
+  const noopUpdateNote = (_spreadId: string, _id: string, _patch: Partial<StickyNoteItem>) => {};
+  const noopUpdateSticker = (_spreadId: string, _id: string, _patch: Partial<StickerItem>) => {};
+  const noopUploadFile = (_spreadId: string, _file: File) => {};
 
   return (
     <div className="min-h-screen desk-wood text-[#221f1b] flex flex-col justify-center relative overflow-hidden">
@@ -1595,24 +1005,6 @@ export default function App() {
         </div>
       )}
 
-      {/* Top Edit Mode Helper Banner */}
-      {isEditMode && (
-        <div className="no-print fixed top-3 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-4 py-2 bg-[#1e2d5c]/95 text-[#f5f3ff] border border-[#7c8ec4] rounded-xs shadow-xl backdrop-blur-xs max-w-[92vw]">
-          <Pencil className="w-3.5 h-3.5 text-[#ffc72c] shrink-0" />
-          <span className="font-mono-tabular text-[11px] tracking-wide truncate">
-            Edit Mode Active · Edit any text inline, drag photos, or pull corner handles to resize
-          </span>
-          <button
-            type="button"
-            onClick={() => setIsEditMode(false)}
-            className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 bg-[#f5f3ff] hover:bg-white text-[#1e2d5c] font-mono-tabular text-[10px] font-bold uppercase tracking-wider rounded-xs cursor-pointer"
-          >
-            <Check className="w-3 h-3" />
-            Done
-          </button>
-        </div>
-      )}
-
       {/* ================= FULL-DESK 3D FLIPPABLE BOOK STAGE ================= */}
       <main className="no-print relative z-10 w-full px-3 sm:px-8 lg:px-10 py-8 pb-20 flex items-center justify-center">
         <div className="flex-1 min-w-0">
@@ -1623,10 +1015,8 @@ export default function App() {
             selectedItem={selectedItem}
             discoveredEggs={discoveredEggs}
             openedEnvelope={openedEnvelope}
-            onSelectItem={(spreadId, item) =>
-              setSelectedItem({ spreadId, ...item })
-            }
-            onClearSelection={() => setSelectedItem(null)}
+            onSelectItem={noop}
+            onClearSelection={noop}
             onOpenLightbox={(photoId) => setLightboxPhotoId(photoId)}
             onOpenSecretModal={(payload) => setSecretModal(payload)}
             onOpenPlayableModal={(kind) => setPlayableModal(kind)}
@@ -1635,31 +1025,20 @@ export default function App() {
             }
             onMarkEnvelopeOpened={() => setOpenedEnvelope(true)}
             onChangeOpenSheet={setOpenSheet}
-            onUpdateBookMeta={(patch) =>
-              setBook((prev) => ({
-                ...prev,
-                ...patch,
-                updatedAt: new Date().toISOString(),
-              }))
-            }
-            onUploadCoverPhoto={handleUploadCoverPhoto}
-            onClearCoverPhoto={handleClearCoverPhoto}
-            onUpdateSpread={updateSpread}
-            onUpdatePolaroid={handleUpdatePolaroid}
-            onDeletePolaroid={handleDeletePolaroid}
-            onUploadPolaroidPhoto={handleUploadPolaroidPhoto}
-            onDropNewPhoto={(spreadId, side, file, x, y) => {
-              const dt = new DataTransfer();
-              dt.items.add(file);
-              handleAttachNewPhotos(spreadId, dt.files, side, x, y);
-            }}
-            onUpdateNote={handleUpdateNote}
-            onDeleteNote={handleDeleteNote}
-            onUpdateSticker={handleUpdateSticker}
-            onDeleteSticker={handleDeleteSticker}
-            onUploadFilmFrame={handleUploadFilmFrame}
-            onUploadDigicamPhoto={handleUploadDigicamPhoto}
-            onEnableEditMode={() => setIsEditMode(true)}
+            onUpdateBookMeta={noop}
+            onUploadCoverPhoto={noop}
+            onClearCoverPhoto={noop}
+            onUpdateSpread={noopUpdateSpread}
+            onUpdatePolaroid={noopUpdatePolaroid}
+            onDeletePolaroid={noopDeleteById}
+            onUploadPolaroidPhoto={noopUploadById}
+            onDropNewPhoto={noopDropPhoto}
+            onUpdateNote={noopUpdateNote}
+            onDeleteNote={noopDeleteById}
+            onUpdateSticker={noopUpdateSticker}
+            onDeleteSticker={noopDeleteById}
+            onUploadFilmFrame={noopUploadById}
+            onUploadDigicamPhoto={noopUploadFile}
             dobbyFreed={dobbyFreed}
             onFreeDobby={() => setDobbyFreed(true)}
             onTriggerHarrySpell={() => setHarrySpellOpen(true)}
@@ -1681,96 +1060,27 @@ export default function App() {
           </button>
         )}
 
-        <button
-          type="button"
-          onClick={() => setIsEditMode((prev) => !prev)}
-          className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border rounded-xs shadow-md transition-colors whitespace-nowrap cursor-pointer ${
-            isEditMode
-              ? 'bg-[#2b2017] border-[#2b2017] text-[#f4eee0]'
-              : 'bg-[#f4eee0]/95 border-[#967754] text-[#2b2017] hover:bg-[#fcf8ef]'
-          }`}
-        >
-          {isEditMode ? (
-            <>
-              <BookOpen className="w-3.5 h-3.5" />
-              Done Editing
-            </>
-          ) : (
-            <>
-              <Pencil className="w-3.5 h-3.5" />
-              Edit Text &amp; Layout
-            </>
-          )}
-        </button>
-
         {isBookOpen && (
-          <>
-            <button
-              type="button"
-              onClick={() =>
-                setBook((prev) => ({
-                  ...prev,
-                  monochromeMode: !prev.monochromeMode,
-                  updatedAt: new Date().toISOString(),
-                }))
-              }
-              title="Toggle classic silver-gelatin monochrome filter across all scrapbook photos"
-              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border rounded-xs shadow-md transition-colors whitespace-nowrap cursor-pointer ${
-                book.monochromeMode
-                  ? 'bg-[#1c1f2e] border-[#11131d] text-[#f5f3fa]'
-                  : 'bg-[#f4eee0]/95 border-[#967754] text-[#2b2017] hover:bg-[#fcf8ef]'
-              }`}
-            >
-              <Contrast className="w-3.5 h-3.5" />
-              {book.monochromeMode ? 'Monochrome On' : 'Monochrome'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setIsCraftOpen((prev) => !prev)}
-              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border rounded-xs shadow-md transition-colors whitespace-nowrap cursor-pointer ${
-                isCraftOpen
-                  ? 'bg-[#8f2e28] border-[#8f2e28] text-[#f4eee0]'
-                  : 'bg-[#f4eee0]/95 border-[#967754] text-[#2b2017] hover:bg-[#fcf8ef]'
-              }`}
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              Ephemera &amp; Photos
-            </button>
-          </>
+          <button
+            type="button"
+            onClick={() =>
+              setBook((prev) => ({
+                ...prev,
+                monochromeMode: !prev.monochromeMode,
+              }))
+            }
+            title="Toggle classic silver-gelatin monochrome filter across all scrapbook photos"
+            className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium border rounded-xs shadow-md transition-colors whitespace-nowrap cursor-pointer ${
+              book.monochromeMode
+                ? 'bg-[#1c1f2e] border-[#11131d] text-[#f5f3fa]'
+                : 'bg-[#f4eee0]/95 border-[#967754] text-[#2b2017] hover:bg-[#fcf8ef]'
+            }`}
+          >
+            <Contrast className="w-3.5 h-3.5" />
+            {book.monochromeMode ? 'Monochrome On' : 'Monochrome'}
+          </button>
         )}
       </div>
-
-      {/* Bottom-Right Save & Backup Button */}
-      <div className="no-print fixed bottom-4 right-4 sm:right-6 z-40">
-        <button
-          type="button"
-          onClick={() => setIsBackupOpen(true)}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium bg-[#2b2017] hover:bg-[#3d2e21] text-[#f4eee0] border border-[#1a130d] rounded-xs shadow-md transition-colors whitespace-nowrap cursor-pointer"
-        >
-          <Archive className="w-3.5 h-3.5" />
-          Save &amp; Backup
-        </button>
-      </div>
-
-      {/* Craft & Stickers Pouch */}
-      <CraftDrawer
-        isOpen={isCraftOpen && isBookOpen}
-        spreads={book.spreads}
-        activeIndex={safeSpreadIndex}
-        onClose={() => setIsCraftOpen(false)}
-        onAddSticker={handleAddSticker}
-        onScatterStickers={handleScatterStickers}
-        onAttachPhotos={(files, side) =>
-          handleAttachNewPhotos(activeSpread.id, files, side)
-        }
-        onAddNote={handleAddNote}
-        onSelectSpread={(idx) => {
-          setOpenSheet(idx + 1);
-          setIsCraftOpen(false);
-        }}
-        onAddSpread={handleAddSpread}
-        onDeleteSpread={handleDeleteSpread}
-      />
 
       {/* Full Printable Keepsake */}
       <div className="hidden print:block space-y-8 p-4">
@@ -1811,22 +1121,11 @@ export default function App() {
         ))}
       </div>
 
-      {/* Toast */}
-      {toastMessage && (
-        <div
-          role="status"
-          className="no-print fixed top-4 right-4 z-50 bg-[#221f1b] text-[#fbf7ef] text-xs font-medium px-3.5 py-2 rounded-md shadow-lg"
-        >
-          {toastMessage}
-        </div>
-      )}
-
       {/* Enlarged Photo Album Lightbox */}
       <PhotoLightboxModal
         photos={lightboxPhotos}
         activeIndex={activeLightboxIndex}
         globalMonochrome={Boolean(book.monochromeMode)}
-        onTogglePhotoMonochrome={handleTogglePhotoMonochrome}
         onClose={() => setLightboxPhotoId(null)}
         onSelectIndex={(idx) => {
           const item = lightboxPhotos[idx];
@@ -1891,20 +1190,10 @@ export default function App() {
       <HogwartsCastleModal
         isOpen={playableModal === 'hogwarts_castle'}
         recipientName={book.recipientName}
-        isEditMode={isEditMode}
+        isEditMode={false}
         customStories={
           (book.spreads.find((s) => s.theme === 'hogwarts') || activeSpread)?.customTexts
         }
-        onSaveStory={(roomId, story) => {
-          const target = book.spreads.find((s) => s.theme === 'hogwarts') || activeSpread;
-          if (!target) return;
-          updateSpread(target.id, {
-            customTexts: {
-              ...(target.customTexts || {}),
-              [`castleStory_${roomId}`]: story,
-            },
-          });
-        }}
         onClose={() => setPlayableModal(null)}
       />
       <ClassWorkModal
@@ -1925,7 +1214,7 @@ export default function App() {
       <PopupCakeModal
         isOpen={playableModal === 'popup_cake'}
         recipientName={book.recipientName}
-        isEditMode={isEditMode}
+        isEditMode={false}
         cakeHeadline={
           (book.spreads.find((s) => s.popupCake?.enabled && s.popupCake?.variant === 'cake')
             ?.popupCake || {
@@ -1938,59 +1227,17 @@ export default function App() {
             wishMessage: 'Sixteen candles, zero limits—here is to our wildest, happiest chapter yet!',
           }).wishMessage
         }
-        onSave={(patch) => {
-          const target =
-            book.spreads.find((s) => s.popupCake?.enabled && s.popupCake?.variant === 'cake') ||
-            activeSpread;
-          if (!target?.popupCake) return;
-          updateSpread(target.id, {
-            popupCake: {
-              ...target.popupCake,
-              ...patch,
-            },
-          });
-        }}
         onClose={() => setPlayableModal(null)}
       />
       <HarrySpellOverlay
         isOpen={harrySpellOpen}
         recipientName={book.recipientName}
-        isEditMode={isEditMode}
+        isEditMode={false}
         spellWish={
           (book.spreads.find((s) => s.theme === 'hogwarts') || activeSpread)?.customTexts
             ?.spellWish
         }
-        onUpdateWish={(spellWish) => {
-          const target = book.spreads.find((s) => s.theme === 'hogwarts') || activeSpread;
-          if (!target) return;
-          updateSpread(target.id, {
-            customTexts: {
-              ...(target.customTexts || {}),
-              spellWish,
-            },
-          });
-        }}
         onClose={() => setHarrySpellOpen(false)}
-      />
-
-      {/* Save & Backup Modal */}
-      <BackupModal
-        isOpen={isBackupOpen}
-        book={book}
-        checkpoints={checkpoints}
-        photoCount={photoCount}
-        lastSavedAt={book.updatedAt}
-        onClose={() => setIsBackupOpen(false)}
-        onCreateCheckpoint={handleCreateCheckpoint}
-        onRestoreCheckpoint={handleRestoreCheckpoint}
-        onDeleteCheckpoint={handleDeleteCheckpoint}
-        onDownloadBackup={() => exportScrapbookBackup(book)}
-        onImportBackup={handleImportBackup}
-        onResetDefault={handleResetDefault}
-        onPrintBook={() => {
-          setIsBackupOpen(false);
-          window.setTimeout(() => window.print(), 150);
-        }}
       />
     </div>
   );
