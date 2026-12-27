@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Film, Pause, Play, Volume2, VolumeX } from 'lucide-react';
+import { Film, Play, Volume2, VolumeX } from 'lucide-react';
 import { isVideoSrc, resolveMediaUrl } from '../utils/mediaStorage';
 
 export function useResolvedMediaUrl(src?: string | null, mediaType?: 'image' | 'video') {
@@ -134,7 +134,6 @@ export const ScrapbookVideoFrame: React.FC<ScrapbookVideoFrameProps> = ({
     if (!el) return;
     if (el.paused) {
       el.play().catch(() => {
-        // Fallback to muted play if browser autoplay/audio policy blocks unmuted
         el.muted = true;
         setIsMuted(true);
         el.play().catch(() => {});
@@ -154,7 +153,10 @@ export const ScrapbookVideoFrame: React.FC<ScrapbookVideoFrameProps> = ({
   };
 
   return (
-    <div className="relative w-full h-full overflow-hidden bg-[#14172b]">
+    <div
+      className="relative w-full h-full overflow-hidden bg-[#14172b] cursor-pointer"
+      onClick={isPlaying ? togglePlay : undefined}
+    >
       <video
         ref={videoRef}
         src={resolvedUrl}
@@ -173,29 +175,25 @@ export const ScrapbookVideoFrame: React.FC<ScrapbookVideoFrameProps> = ({
         className={className}
       />
 
-      {/* Play / Pause Control Right Inside the Photo Area */}
-      <button
-        type="button"
-        data-no-drag="true"
-        onClick={togglePlay}
-        aria-label={isPlaying ? 'Pause video clipping' : 'Play video clipping'}
-        title={isPlaying ? 'Pause video' : 'Play video'}
-        className={`absolute inset-0 z-10 flex items-center justify-center transition-opacity cursor-pointer focus:outline-none ${
-          isPlaying ? 'opacity-0 hover:opacity-100 bg-black/15' : 'opacity-100 bg-black/22 hover:bg-black/30'
-        }`}
-      >
-        <span
-          className={`${
-            compact ? 'w-8 h-8' : 'w-10 h-10'
-          } rounded-full bg-[#243066]/90 hover:bg-[#4f367a]/95 border border-white/85 text-white flex items-center justify-center shadow-[0_6px_18px_rgba(12,16,42,0.5)] transition-transform active:scale-95`}
+      {/* Play Button (disappears completely once video starts playing) */}
+      {!isPlaying && (
+        <button
+          type="button"
+          data-no-drag="true"
+          onClick={togglePlay}
+          aria-label="Play video clipping"
+          title="Play video"
+          className="absolute inset-0 z-10 flex items-center justify-center bg-black/22 hover:bg-black/30 transition-opacity cursor-pointer focus:outline-none"
         >
-          {isPlaying ? (
-            <Pause className={compact ? 'w-3.5 h-3.5 fill-current' : 'w-4 h-4 fill-current'} />
-          ) : (
+          <span
+            className={`${
+              compact ? 'w-8 h-8' : 'w-10 h-10'
+            } rounded-full bg-[#243066]/90 hover:bg-[#4f367a]/95 border border-white/85 text-white flex items-center justify-center shadow-[0_6px_18px_rgba(12,16,42,0.5)] transition-transform active:scale-95`}
+          >
             <Play className={compact ? 'w-3.5 h-3.5 ml-0.5 fill-current' : 'w-4 h-4 ml-0.5 fill-current'} />
-          )}
-        </span>
-      </button>
+          </span>
+        </button>
+      )}
 
       {/* Mute / Unmute Corner Button While Playing */}
       {isPlaying && (
@@ -205,7 +203,7 @@ export const ScrapbookVideoFrame: React.FC<ScrapbookVideoFrameProps> = ({
           onClick={toggleMute}
           aria-label={isMuted ? 'Unmute video' : 'Mute video'}
           title={isMuted ? 'Unmute' : 'Mute'}
-          className="absolute bottom-1.5 left-1.5 z-20 p-1 rounded-full bg-[#151a36]/82 hover:bg-[#2a3875] border border-white/40 text-white cursor-pointer"
+          className="absolute bottom-1.5 left-1.5 z-20 p-1 rounded-full bg-[#151a36]/82 hover:bg-[#2a3875] border border-white/40 text-white cursor-pointer shadow-md"
         >
           {isMuted ? <VolumeX className="w-3 h-3" /> : <Volume2 className="w-3 h-3" />}
         </button>

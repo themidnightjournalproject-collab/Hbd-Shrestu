@@ -793,13 +793,16 @@ function normalizeBook(candidate: ScrapbookBook): ScrapbookBook {
   return {
     ...DEFAULT_SCRAPBOOK,
     ...candidate,
-    version: 27,
+    version: 28,
     monochromeMode: Boolean(candidate.monochromeMode),
     recipientName,
     coverColor,
     coverPhoto: candidate.coverPhoto || '',
     coverPhotoFit: candidate.coverPhotoFit || { scale: 1, offsetX: 0, offsetY: 0 },
-    coverLabel: candidate.coverLabel || DEFAULT_SCRAPBOOK.coverLabel,
+    coverLabel:
+      !candidate.coverLabel || candidate.coverLabel === 'A Handmade Birthday Keepsake'
+        ? 'Happy 16th Birthday'
+        : candidate.coverLabel,
     coverYear: (candidate.coverYear || DEFAULT_SCRAPBOOK.coverYear)
       .replace(/December 08/g, 'December 28')
       .replace(/Dec 08/g, 'Dec 28'),

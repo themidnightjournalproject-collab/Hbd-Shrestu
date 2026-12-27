@@ -3,7 +3,7 @@ import { ScrapbookBook } from '../types/scrapbook';
 export const DEFAULT_SCRAPBOOK: ScrapbookBook = {
   version: 27,
   recipientName: 'For Shreshtha',
-  coverLabel: 'A Handmade Birthday Keepsake',
+  coverLabel: 'Happy Sweet Sixteen',
   coverYear: 'December 28 · Vol. I',
   coverColor: 'kraft',
   coverPhoto: '',
